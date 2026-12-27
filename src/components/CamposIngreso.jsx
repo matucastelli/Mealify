@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { LARGO_CODIGO, LARGO_CONTRASENA, limpiarCodigo } from "../lib/ingreso.js";
+import { CANTIDAD_REGLAS, LARGO_CODIGO, LARGO_CONTRASENA, limpiarCodigo, revisarContrasena } from "../lib/ingreso.js";
 
 export function CampoEmail({ valor, error, autoFocus, onCambiar }) {
     return (
@@ -20,16 +20,18 @@ export function CampoEmail({ valor, error, autoFocus, onCambiar }) {
     );
 }
 
-// `nueva`: para elegir una contraseña (crear la cuenta o cambiarla) en lugar de escribir la actual
-export function CampoContrasena({ etiqueta = "Contraseña", nueva = false, valor, error, autoFocus, onCambiar }) {
+// `ayuda` va entre el campo y el error
+export function CampoContrasena({
+    id = "ingreso-contrasena", etiqueta = "Contraseña", nueva = false, valor, error, ayuda, etiquetaOjo = "Mostrar contraseña", autoFocus, onCambiar,
+}) {
     const [visible, setVisible] = useState(false);
-    const descripcion = [nueva && "ingreso-contrasena-ayuda", error && "ingreso-contrasena-error"].filter(Boolean).join(" ");
+    const descripcion = [ayuda && `${id}-ayuda`, error && `${id}-error`].filter(Boolean).join(" ");
     return (
         <div className="campo-perfil campo-ingreso">
-            <label htmlFor="ingreso-contrasena">{etiqueta}</label>
+            <label htmlFor={id}>{etiqueta}</label>
             <div className="campo-con-ojo">
                 <input
-                    id="ingreso-contrasena"
+                    id={id}
                     type={visible ? "text" : "password"}
                     autoComplete={nueva ? "new-password" : "current-password"}
                     autoFocus={autoFocus}
@@ -38,13 +40,56 @@ export function CampoContrasena({ etiqueta = "Contraseña", nueva = false, valor
                     aria-describedby={descripcion || undefined}
                     onChange={e => onCambiar(e.target.value)}
                 />
-                <button type="button" aria-label="Mostrar contraseña" aria-pressed={visible} onClick={() => setVisible(!visible)}>
+                <button type="button" aria-label={etiquetaOjo} aria-pressed={visible} onClick={() => setVisible(!visible)}>
                     <i className={`fa-regular ${visible ? "fa-eye-slash" : "fa-eye"}`} aria-hidden="true"></i>
                 </button>
             </div>
-            {nueva && <p id="ingreso-contrasena-ayuda" className="campo-ayuda">Mínimo {LARGO_CONTRASENA} caracteres</p>}
-            {error && <p id="ingreso-contrasena-error" className="mensaje-error">{error}</p>}
+            {ayuda && <div id={`${id}-ayuda`}>{ayuda}</div>}
+            {error && <p id={`${id}-error`} className="mensaje-error">{error}</p>}
         </div>
+    );
+}
+
+// Barra que se llena con cada regla cumplida, y al lado qué falta. Con un error a la vista el texto
+// se oculta, porque dirían lo mismo
+function SeguridadContrasena({ contrasena, conError }) {
+    const { cumplidas, falta } = revisarContrasena(contrasena);
+    const texto = contrasena === "" ? `${LARGO_CONTRASENA} caracteres o más, con mayúscula, minúscula, número y símbolo`
+        : falta === null ? "Listo: tiene todo lo necesario"
+        : `${cumplidas === CANTIDAD_REGLAS - 1 ? "Casi: falta" : "Falta"} ${falta}`;
+    return (
+        <>
+            <div className={`barra-seguridad ${falta === null ? "completa" : ""}`} aria-hidden="true">
+                {Array.from({ length: CANTIDAD_REGLAS }, (_, i) => <span key={i} className={i < cumplidas ? "cumplida" : ""}></span>)}
+            </div>
+            <p role="status" className="campo-ayuda">{!conError && texto}</p>
+        </>
+    );
+}
+
+// Los dos campos para elegir una contraseña: al crear la cuenta, al recuperarla y al cambiarla
+export function CamposContrasenaNueva({ etiqueta, contrasena, repetida, errores, autoFocus, onContrasena, onRepetida }) {
+    return (
+        <>
+            <CampoContrasena
+                etiqueta={etiqueta}
+                nueva
+                autoFocus={autoFocus}
+                valor={contrasena}
+                error={errores.contrasena}
+                ayuda={<SeguridadContrasena contrasena={contrasena} conError={Boolean(errores.contrasena)} />}
+                onCambiar={onContrasena}
+            />
+            <CampoContrasena
+                id="ingreso-repetida"
+                etiqueta="Repetí la contraseña"
+                etiquetaOjo="Mostrar contraseña repetida"
+                nueva
+                valor={repetida}
+                error={errores.repetida}
+                onCambiar={onRepetida}
+            />
+        </>
     );
 }
 

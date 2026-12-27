@@ -4,13 +4,37 @@
 export const LARGO_CODIGO = 6;
 export const LARGO_CONTRASENA = 8;
 
+// Lo que tiene que tener una contraseña nueva. Solo cuentan las letras sin tilde y los símbolos
+// que acepta Supabase: con otros, la app diría que está bien y Supabase la rechazaría.
+// El largo va último porque al sumar lo que falta también crece
+const REGLAS_CONTRASENA = [
+    {
+        cumple: contrasena => /[a-z]/.test(contrasena) && /[A-Z]/.test(contrasena),
+        falta: contrasena => /[a-z]/.test(contrasena) ? "una mayúscula" : "una minúscula",
+    },
+    { cumple: contrasena => /[0-9]/.test(contrasena), falta: () => "un número" },
+    { cumple: contrasena => /[!@#$%^&*()_+\-=[\]{};'\\:"|<>?,./`~]/.test(contrasena), falta: () => "un símbolo, como ! o #" },
+    { cumple: contrasena => contrasena.length >= LARGO_CONTRASENA, falta: () => `llegar a ${LARGO_CONTRASENA} caracteres` },
+];
+
+export const CANTIDAD_REGLAS = REGLAS_CONTRASENA.length;
+
+// Cuántas reglas cumple y qué le falta (lo primero de la lista, o null si no falta nada)
+export function revisarContrasena(contrasena) {
+    const pendientes = REGLAS_CONTRASENA.filter(regla => !regla.cumple(contrasena));
+    return {
+        cumplidas: CANTIDAD_REGLAS - pendientes.length,
+        falta: pendientes[0]?.falta(contrasena) ?? null,
+    };
+}
+
 const MENSAJES = {
     invalid_credentials: "El mail o la contraseña no coinciden.",
     email_not_confirmed: "Falta confirmar tu mail.",
     email_exists: "Ya hay una cuenta con ese mail. Entrá o recuperá tu contraseña.",
     user_already_exists: "Ya hay una cuenta con ese mail. Entrá o recuperá tu contraseña.",
     email_address_invalid: "Revisá que el mail esté bien escrito.",
-    weak_password: `La contraseña es muy fácil. Usá al menos ${LARGO_CONTRASENA} caracteres.`,
+    weak_password: "Esa contraseña es muy fácil de adivinar. Elegí otra.",
     same_password: "Esa ya es tu contraseña. Elegí una distinta.",
     // Supabase usa el mismo código para un código vencido y para uno mal escrito
     otp_expired: "El código no es correcto o ya venció. Revisalo o pedí otro.",
@@ -36,7 +60,20 @@ export function validarContrasena(contrasena) {
 }
 
 export function validarContrasenaNueva(contrasena) {
-    if (contrasena.length < LARGO_CONTRASENA) return `Usá al menos ${LARGO_CONTRASENA} caracteres.`;
+    if (contrasena === "") return "Elegí una contraseña.";
+    const { falta } = revisarContrasena(contrasena);
+    if (falta) return `Falta ${falta}.`;
+}
+
+export function validarRepetida(contrasena, repetida) {
+    if (repetida === "") return "Escribí la contraseña otra vez.";
+    if (repetida !== contrasena) return "Las contraseñas no coinciden.";
+}
+
+// Los errores de los dos campos con los que se elige una contraseña. Recién se comparan si la primera está bien
+export function validarNuevaYRepetida(contrasena, repetida) {
+    const error = validarContrasenaNueva(contrasena);
+    return { contrasena: error, repetida: error ? undefined : validarRepetida(contrasena, repetida) };
 }
 
 export function validarCodigo(codigo) {

@@ -1,13 +1,13 @@
 # Progreso de Mealify
 
-> Última actualización: 2026-12-27 · Rama de trabajo: `mejoras-critica` · Último commit de código: `feat: borrar la cuenta desde la app y sumar la página de privacidad` (3.6)
+> Última actualización: 2026-12-27 · Rama de trabajo: `mejoras-critica` · Último commit de código: `feat: pedir contraseñas más seguras y escribirlas dos veces`
 
 ## Estado actual
 El 2026-10-21 se armó el plan **Mealify fitness**, que suma recetas propias y macros con objetivo, y lo mezcla con lo que quedó pendiente de la crítica. La etapa 1 (contraste del naranja) está mergeada (PR #13). La etapa 2 (macros, objetivo y peso) tiene el diseño aprobado (`docs/superpowers/specs/2026-10-21-macros-objetivo-design.md`) y el plan de implementación (`docs/superpowers/plans/2026-10-26-macros-objetivo.md`). El 2.1 (nutrición en el detalle, PR #14) y el 2.2 (perfil, objetivo y bienvenida) junto con la entrada más dinámica (portada en cascada, cortina, bienvenida animada; PR #15) están mergeados y en producción. El 2.3 (registro de peso) y dos arreglos de Buscar (título en celular, recetas centradas) están mergeados (PR #16) y en producción. El 2.4 (macros en el planificador) está mergeado (PR #17) y en producción. El 2.5 (lista de compras por porción y personas) está mergeado (PR #18) y en producción: **la etapa 2 está terminada**. La etapa 3 (cuentas y base de datos) tiene el diseño aprobado (`docs/superpowers/specs/2026-12-26-cuentas-base-datos-design.md`) y el plan en 6 PRs (`docs/superpowers/plans/2026-12-26-cuentas-base-datos.md`); el 3.1 (base de datos y seguridad) está mergeado (PR #19) y en producción, sin cambios visibles en la app. El 3.2 (ingreso y cuenta) está mergeado (PR #20). El 3.3 (los datos se guardan en la cuenta) está mergeado (PR #21). El 3.4 (migración de los datos del dispositivo) está mergeado (PR #22). El 3.5 (app limitada sin cuenta) y el 3.6 (borrar la cuenta y página de privacidad) están mergeados (PR #23). Falta la revisión de detalles y el lanzamiento. Las cuentas siguen apagadas en producción. No hay código a medias.
 
 ## Próximo paso
 Revisión de detalles con el usuario, que quiere revisar **toda** la app:
-1. Contraseñas (ya decidido, falta programarlo): mínimo 8 caracteres con mayúscula, minúscula, número y símbolo, con una barra que se llena y dice qué falta; y escribirla dos veces al crear la cuenta, al restablecerla y al cambiarla. Hay que poner la misma regla en el panel de Supabase (lo hace el usuario).
+1. Contraseñas: programado y probado. Falta mergear el PR y que el usuario ponga la misma regla en el panel de Supabase (Sign In / Providers > Email > Password requirements, la opción con minúsculas, mayúsculas, números y símbolos).
 2. El resto de las pantallas, con una crítica de Impeccable. Está instalada en las dos compus (en DESKTOP-PA57B7I, dentro del proyecto y sin subir a git). La crítica anterior, del 2026-10-17, está en `.impeccable/critique/`.
 
 Al terminar, prender las cuentas para todos siguiendo "Lanzamiento" en `supabase/README.md`.
@@ -105,6 +105,8 @@ Al terminar, prender las cuentas para todos siguiendo "Lanzamiento" en `supabase
 
 ## Bitácora
 ### 2026-12-27
+- Contraseñas: `CamposContrasenaNueva` (barra de seguridad y repetir) al crear la cuenta, al recuperarla y al cambiarla; las reglas están en `src/lib/ingreso.js`. Quien ya tenía una contraseña más simple puede seguir entrando.
+- Corregido: los favoritos guardados en un mismo pedido volvían en cualquier orden, porque la base les ponía la misma hora. Ahora se guardan de a uno. Lo encontró `probar-nube.mjs`.
 - En DESKTOP-PA57B7I se instalaron Impeccable y, para todos los proyectos (`~/.claude/skills`), las skills del documento de referencia que faltaban: `mobile-native`, `emil-design-eng`, `improve-animations`, `brainstorming`, `writing-plans`, `systematic-debugging`, `verification-before-completion`, `finishing-a-development-branch` y `find-skills`. `animate` y `find-animation-opportunities` ya no existen: su autor las fusionó con las otras.
 - PR #23 (3.5 y 3.6) mergeado. En producción: `/privacidad.html` publicada, `/api/cuenta` rechaza pedidos sin sesión, y las cuentas siguen apagadas.
 - 3.6, segunda parte: "Borrar mi cuenta" en el menú (`ModalBorrarCuenta.jsx`), `privacidad.html` como segunda entrada de Vite, y links desde "Creá tu cuenta" y, con las cuentas prendidas, el pie de la portada. Actualizados `CLAUDE.md`, `README.md` y `supabase/README.md`. Probado en el navegador con cuenta simulada: palabra mal escrita, falla del servidor, cancelar, borrar, celular de 320px y cuentas apagadas.

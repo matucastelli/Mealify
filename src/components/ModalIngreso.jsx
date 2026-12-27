@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import Modal from "./Modal.jsx";
-import { CampoCodigo, CampoContrasena, CampoEmail } from "./CamposIngreso.jsx";
+import { CampoCodigo, CampoContrasena, CampoEmail, CamposContrasenaNueva } from "./CamposIngreso.jsx";
 import {
     cambiarContrasena, confirmarCodigoContrasena, confirmarCuenta, crearCuenta, entrar,
     entrarConGoogle, pedirCodigoContrasena, reenviarCodigoCuenta,
 } from "../lib/cuenta.js";
-import { LARGO_CODIGO, validarCodigo, validarContrasena, validarContrasenaNueva, validarEmail } from "../lib/ingreso.js";
+import { LARGO_CODIGO, validarCodigo, validarContrasena, validarEmail, validarNuevaYRepetida } from "../lib/ingreso.js";
 
 const TITULOS = {
     entrar: "Entrá a Mealify",
@@ -34,6 +34,7 @@ export default function ModalIngreso({ onCerrar, onListo }) {
     const [motivo, setMotivo] = useState(null);
     const [email, setEmail] = useState("");
     const [contrasena, setContrasena] = useState("");
+    const [repetida, setRepetida] = useState("");
     const [codigo, setCodigo] = useState("");
     const [errores, setErrores] = useState({});
     const [mensaje, setMensaje] = useState("");
@@ -55,6 +56,7 @@ export default function ModalIngreso({ onCerrar, onListo }) {
         setCodigo("");
         // La contraseña escrita solo sirve en su paso; el mail se conserva
         setContrasena("");
+        setRepetida("");
     }
 
     function irAlCodigo(nuevoMotivo) {
@@ -120,9 +122,8 @@ export default function ModalIngreso({ onCerrar, onListo }) {
     function validar() {
         const encontrados = {
             email: ["entrar", "crear", "recuperar"].includes(paso) ? validarEmail(email) : undefined,
-            contrasena: paso === "entrar" ? validarContrasena(contrasena)
-                : ["crear", "nueva"].includes(paso) ? validarContrasenaNueva(contrasena)
-                : undefined,
+            contrasena: paso === "entrar" ? validarContrasena(contrasena) : undefined,
+            ...(["crear", "nueva"].includes(paso) && validarNuevaYRepetida(contrasena, repetida)),
             codigo: paso === "codigo" ? validarCodigo(codigo) : undefined,
         };
         return Object.values(encontrados).some(Boolean) ? encontrados : null;
@@ -179,14 +180,18 @@ export default function ModalIngreso({ onCerrar, onListo }) {
                 {["entrar", "crear", "recuperar"].includes(paso) && (
                     <CampoEmail valor={email} error={errores.email} autoFocus={paso !== "entrar"} onCambiar={cambiar("email", setEmail)} />
                 )}
-                {["entrar", "crear", "nueva"].includes(paso) && (
-                    <CampoContrasena
+                {paso === "entrar" && (
+                    <CampoContrasena valor={contrasena} error={errores.contrasena} onCambiar={cambiar("contrasena", setContrasena)} />
+                )}
+                {(paso === "crear" || paso === "nueva") && (
+                    <CamposContrasenaNueva
                         etiqueta={paso === "nueva" ? "Contraseña nueva" : undefined}
-                        nueva={paso !== "entrar"}
                         autoFocus={paso === "nueva"}
-                        valor={contrasena}
-                        error={errores.contrasena}
-                        onCambiar={cambiar("contrasena", setContrasena)}
+                        contrasena={contrasena}
+                        repetida={repetida}
+                        errores={errores}
+                        onContrasena={cambiar("contrasena", setContrasena)}
+                        onRepetida={cambiar("repetida", setRepetida)}
                     />
                 )}
                 {paso === "codigo" && (

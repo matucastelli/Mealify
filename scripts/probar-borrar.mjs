@@ -32,7 +32,7 @@ function sinError({ data, error }) {
 // Un usuario con una fila en cada tabla
 async function crearUsuario() {
     const email = `prueba-borrar-${randomUUID()}@example.com`;
-    const password = randomUUID();
+    const password = `Aa1!${randomUUID()}`;
     const { user } = sinError(await admin.auth.admin.createUser({ email, password, email_confirm: true }));
     creados.push(user.id);
     const cliente = crearCliente(VITE_SUPABASE_CLAVE_PUBLICABLE);
