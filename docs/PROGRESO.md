@@ -108,6 +108,7 @@ Al terminar las etapas A y B, prender las cuentas para todos siguiendo "Lanzamie
 
 ## Bitácora
 ### 2026-12-27
+- Corregido en el panel de Supabase: entrar con Google desde el link de prueba llevaba a producción, porque faltaba la dirección de los previews en Redirect URLs. El usuario probó las cuentas en el link de prueba y anduvo todo lo demás.
 - El usuario guardó `VITE_CUENTAS` en Preview de Vercel, para ver las cuentas en el link de prueba de la rama (`https://mealify-git-mejoras-critica-matias-projects-e225ef03.vercel.app`, pide iniciar sesión en Vercel). El valor tiene que ser exactamente `si`; con otro, la app sale con las cuentas apagadas y sin aviso. En Production siguen apagadas hasta el lanzamiento, y ahí faltan también `VITE_SUPABASE_URL` y `VITE_SUPABASE_CLAVE_PUBLICABLE`.
 - A2: diccionario de unos 230 ingredientes; lo tildado y oculto de antes se pasa solo a los nombres nuevos, en el dispositivo y en la cuenta. PR #25 (A1) y PR #26 (A2) mergeados y revisados en producción.
 - A1: `useRecetasDetalle` distingue cargando, fallo y no existe; `AvisoFaltantes.jsx` en el plan y en la lista; prueba nueva `scripts/probar-recetas.mjs`.

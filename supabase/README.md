@@ -14,7 +14,7 @@ Lo que hay en esta carpeta se aplica a mano en el panel de Supabase; nada se des
 | SMTP | `smtp.gmail.com`, puerto 465, con la casilla de Mealify y su contraseña de aplicación |
 | Sign In / Providers > Google | Client ID y Client Secret de Google Cloud |
 | URL Configuration > Site URL | `https://mealify-mtt.vercel.app` |
-| URL Configuration > Redirect URLs | `https://mealify-mtt.vercel.app/**`, `http://localhost:5173/**`, `http://localhost:5174/**` y los previews de Vercel |
+| URL Configuration > Redirect URLs | `https://mealify-mtt.vercel.app/**`, `http://localhost:5173/**`, `http://localhost:5174/**` y `https://mealify-*-matias-projects-e225ef03.vercel.app/**` (los previews de Vercel) |
 
 Las reglas de la contraseña y el largo del código también están en `src/lib/ingreso.js`: si cambia uno, cambiar el otro.
 
