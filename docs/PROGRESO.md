@@ -3,10 +3,10 @@
 > Última actualización: 2026-12-26 · Rama de trabajo: `mejoras-critica` (igual a `main`) · Último commit en main: `6c6979d Merge pull request #18 from matucastelli/mejoras-critica`
 
 ## Estado actual
-El 2026-10-21 se armó el plan **Mealify fitness**, que suma recetas propias y macros con objetivo, y lo mezcla con lo que quedó pendiente de la crítica. La etapa 1 (contraste del naranja) está mergeada (PR #13). La etapa 2 (macros, objetivo y peso) tiene el diseño aprobado (`docs/superpowers/specs/2026-10-21-macros-objetivo-design.md`) y el plan de implementación (`docs/superpowers/plans/2026-10-26-macros-objetivo.md`). El 2.1 (nutrición en el detalle, PR #14) y el 2.2 (perfil, objetivo y bienvenida) junto con la entrada más dinámica (portada en cascada, cortina, bienvenida animada; PR #15) están mergeados y en producción. El 2.3 (registro de peso) y dos arreglos de Buscar (título en celular, recetas centradas) están mergeados (PR #16) y en producción. El 2.4 (macros en el planificador) está mergeado (PR #17) y en producción. El 2.5 (lista de compras por porción y personas) está mergeado (PR #18) y en producción: **la etapa 2 está terminada**. La etapa 3 (cuentas y base de datos) tiene el diseño aprobado (`docs/superpowers/specs/2026-12-26-cuentas-base-datos-design.md`) y el plan en 6 PRs (`docs/superpowers/plans/2026-12-26-cuentas-base-datos.md`); todavía no se programó ni se instaló nada. No hay código a medias.
+El 2026-10-21 se armó el plan **Mealify fitness**, que suma recetas propias y macros con objetivo, y lo mezcla con lo que quedó pendiente de la crítica. La etapa 1 (contraste del naranja) está mergeada (PR #13). La etapa 2 (macros, objetivo y peso) tiene el diseño aprobado (`docs/superpowers/specs/2026-10-21-macros-objetivo-design.md`) y el plan de implementación (`docs/superpowers/plans/2026-10-26-macros-objetivo.md`). El 2.1 (nutrición en el detalle, PR #14) y el 2.2 (perfil, objetivo y bienvenida) junto con la entrada más dinámica (portada en cascada, cortina, bienvenida animada; PR #15) están mergeados y en producción. El 2.3 (registro de peso) y dos arreglos de Buscar (título en celular, recetas centradas) están mergeados (PR #16) y en producción. El 2.4 (macros en el planificador) está mergeado (PR #17) y en producción. El 2.5 (lista de compras por porción y personas) está mergeado (PR #18) y en producción: **la etapa 2 está terminada**. La etapa 3 (cuentas y base de datos) tiene el diseño aprobado (`docs/superpowers/specs/2026-12-26-cuentas-base-datos-design.md`) y el plan en 6 PRs (`docs/superpowers/plans/2026-12-26-cuentas-base-datos.md`); el 3.1 (base de datos y seguridad) está programado y probado contra el Supabase real, y falta abrir y mergear su PR. No hay código a medias.
 
 ## Próximo paso
-PR 3.1 (base de datos y seguridad). Antes, el usuario crea el proyecto en Supabase y carga las claves en `.env` y en Vercel, como dice el plan. Las claves no se pegan en el chat.
+Abrir y mergear el PR del 3.1. Después del merge, revisar en Vercel que las tareas de `/api/mantener` corran (son tres por día, solo en producción). Luego, los bocetos del 3.2 (código y contraseña nueva, cuenta en el menú del celular) y lo que carga el usuario: Gmail nuevo como SMTP y credencial de Google.
 
 ## Plan en curso: Mealify fitness
 - [x] 1. Contraste del naranja (P1 de la crítica) (PR #13)
@@ -17,7 +17,7 @@ PR 3.1 (base de datos y seguridad). Antes, el usuario crea el proyecto en Supaba
   - [x] 2.4 Macros en el planificador (PR #17)
   - [x] 2.5 Lista de compras por porción y personas (PR #18)
 - [ ] 3. Cuentas de usuario y base de datos con Supabase (diseño: `docs/superpowers/specs/2026-12-26-cuentas-base-datos-design.md`; plan: `docs/superpowers/plans/2026-12-26-cuentas-base-datos.md`). Son 6 commits/PRs:
-  - [ ] 3.1 Base de datos y seguridad ← siguiente
+  - [ ] 3.1 Base de datos y seguridad ← hecho, falta mergear el PR
   - [ ] 3.2 Ingreso y cuenta (faltan bocetos: código y contraseña nueva, cuenta en el menú del celular)
   - [ ] 3.3 Datos en la cuenta
   - [ ] 3.4 Migración
@@ -79,7 +79,11 @@ PR 3.1 (base de datos y seguridad). Antes, el usuario crea el proyecto en Supaba
 - 2026-10-12: los commits se hacen en el orden del plan; aunque aparezca algo de un commit posterior (por ejemplo la grilla de favoritos, del 9), no se adelanta.
 
 ## Pendientes para la otra compu
-- Para retomar en cualquiera de las dos compus: `git fetch`, `git switch mejoras-critica` y `git pull --ff-only`. No cambiaron las dependencias, así que no hace falta `npm install`. Si `npm run dev` estaba corriendo, reiniciarlo.
+- En LAPTOP-2UJ4PI2A, agregar al `.env` las tres claves de Supabase: `VITE_SUPABASE_URL`, `VITE_SUPABASE_CLAVE_PUBLICABLE` y `SUPABASE_CLAVE_SECRETA` (están en el panel de Supabase). En DESKTOP-PA57B7I y en Vercel ya están.
+- `supabase/migraciones/001_cuentas.sql` ya se corrió en Supabase: no hay que volver a correrlo.
+- En Supabase falta poner 8 como largo mínimo de contraseña (hace falta para el 3.2).
+- Aparte de la etapa 3: `npm audit` marca 4 vulnerabilidades en `axios`, `vite` y dos paquetes que usan. Va en un PR propio, con `npm audit fix`.
+- Para retomar en cualquiera de las dos compus: `git fetch`, `git switch mejoras-critica` y `git pull --ff-only`. Con el 3.1 se sumó `@supabase/supabase-js`: hace falta `npm install`. Si `npm run dev` estaba corriendo, reiniciarlo.
 - En el navegador integrado de LAPTOP-2UJ4PI2A (local, puerto 5174) quedaron datos de prueba: perfil de hombre de 78,5 kg y un plan de lunes a jueves.
 - En el navegador integrado de DESKTOP-PA57B7I, en el preview del PR #16, quedaron datos de prueba: perfil de hombre de 78,5 kg y 8 pesos. En local no quedó nada.
 - Para volver a ver la bienvenida al probar: en la consola del navegador (F12) `localStorage.removeItem('perfil'); localStorage.removeItem('perfilOmitido');` y recargar.
@@ -90,6 +94,7 @@ PR 3.1 (base de datos y seguridad). Antes, el usuario crea el proyecto en Supaba
 
 ## Bitácora
 ### 2026-12-26
+- Commit 3.1: base de datos y seguridad. `supabase/migraciones/001_cuentas.sql` (cinco tablas con validaciones, RLS, permisos explícitos e `importar_datos` y `reemplazar_plan`), corrido por el usuario en su proyecto de Supabase (región São Paulo). `/api/mantener` con tres tareas diarias en `vercel.json` para que no se pause, protegido con `CRON_SECRET`. Se sumó `@supabase/supabase-js`. Verificado: el SQL en un Postgres temporal; `scripts/probar-rls.mjs` contra el proyecto real (43 casos, todos bien; crea dos usuarios de prueba y los borra); `/api/mantener` da 401 sin la clave correcta y 200 con ella; `npm run build` y la clave secreta no está en `dist/`; los tres scripts anteriores siguen bien. En la app no cambia nada todavía.
 - Diseño aprobado y plan de la etapa 3, con los límites de Supabase, Firebase, Neon, Vercel y Gmail revisados en su documentación. Aparte se vio que `ModalReceta.jsx` inserta HTML de Spoonacular sin limpiar cuando faltan los pasos separados: se arregla en el 3.2, antes de que haya sesiones guardadas en el navegador.
 - PR #18 mergeado (2.5): termina la etapa 2. Revisado en producción: receta repetida, personas de 2 a 3 y sin errores en la consola.
 - Commit 2.5: lista de compras por porción. `armarListaCompras` multiplica cada cantidad por veces en el plan × personas ÷ porciones que rinde (sin porciones, la receta entera) y redondea los restos de la división; `vecesEnElPlan` reemplaza a `idsDelPlan`. `personas` en `storage.js` y `useCompras`. Franja `CocinoPara` en `ListaCompras.jsx`. `scripts/probar-compras.mjs` (7 casos, todos bien). Verificado en el navegador integrado: receta repetida, 1 → 2 personas, límites 1 y 12, guardado al recargar, teclado, marcados viejos (`nombre|unidad`), plan vacío, a 1024, 768, 390 y 320px sin scroll horizontal; `npm run build`. Las "Empanadillas chinas" rinden 24, así que una porción es una sola empanadilla (igual que en los macros).

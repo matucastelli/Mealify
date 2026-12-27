@@ -1,0 +1,194 @@
+// Comprueba en el Supabase real que cada usuario acceda solo a lo suyo.
+// Crea dos usuarios de prueba (sin mandar mails) y los borra al terminar.
+// Uso: node scripts/probar-rls.mjs (necesita las claves de Supabase en .env)
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
+
+process.loadEnvFile(".env");
+const { VITE_SUPABASE_URL: url, VITE_SUPABASE_CLAVE_PUBLICABLE: publicable, SUPABASE_CLAVE_SECRETA: secreta } = process.env;
+
+const crearCliente = (clave) => createClient(url, clave, { auth: { persistSession: false, autoRefreshToken: false } });
+const admin = crearCliente(secreta);
+
+let fallas = 0;
+async function caso(nombre, prueba) {
+    try {
+        await prueba();
+        console.log(`ok    ${nombre}`);
+    } catch (error) {
+        fallas++;
+        console.log(`FALLA ${nombre}\n      ${error.message.split("\n").join("\n      ")}`);
+    }
+}
+
+// Devuelve los datos o corta con el error de Supabase
+async function bien(consulta) {
+    const { data, error } = await consulta;
+    assert.equal(error, null, `no esperaba el error ${error?.code}: ${error?.message}`);
+    return data;
+}
+
+async function rechazado(consulta, codigo) {
+    const { error } = await consulta;
+    assert.equal(error?.code, codigo, `esperaba el error ${codigo} y vino ${error?.code ?? "ninguno"}: ${error?.message ?? ""}`);
+    return error;
+}
+
+const SIN_PERMISO = "42501";
+const VALIDACION = "23514";
+const ERROR_DE_FUNCION = "P0001";
+
+const receta = (id) => ({ id, title: "Pollo Turbo", image: "https://img.spoonacular.com/recipes/663971-312x231.jpg", imageType: "jpg" });
+
+// Una fila de cada tabla, un cambio válido y la columna que identifica la fila
+const TABLAS = {
+    perfiles: { fila: { sexo: "mujer", edad: 30, altura: 165, actividad: "ligera", meta: "mantener" }, cambio: { edad: 31 } },
+    favoritos: { fila: { receta_id: "663971", receta: receta(663971) }, cambio: { creado: "2026-01-01T00:00:00Z" } },
+    plan: { fila: { dia: "lunes", franja: "cena", receta_id: "663971", orden: 0 }, cambio: { orden: 5 } },
+    compras: { fila: { clave: "chicken", estado: "marcada" }, cambio: { estado: "oculta" } },
+    pesos: { fila: { fecha: "2026-12-01", kg: 60.5 }, cambio: { kg: 61 } },
+};
+
+const idsCreados = [];
+async function crearUsuario(nombre) {
+    const email = `prueba-rls-${nombre}-${randomUUID()}@example.com`;
+    const password = randomUUID();
+    const { user } = await bien(admin.auth.admin.createUser({ email, password, email_confirm: true }));
+    idsCreados.push(user.id);
+    const cliente = crearCliente(publicable);
+    await bien(cliente.auth.signInWithPassword({ email, password }));
+    return { id: user.id, cliente };
+}
+
+try {
+    const ana = await crearUsuario("a");
+    const beto = await crearUsuario("b");
+    const visita = crearCliente(publicable);
+
+    for (const [tabla, { fila, cambio }] of Object.entries(TABLAS)) {
+        const deAna = { ...fila, usuario_id: ana.id };
+        const leerDeAna = async () => (await bien(ana.cliente.from(tabla).select()))[0];
+
+        await caso(`${tabla}: Ana crea y lee lo suyo`, async () => {
+            await bien(ana.cliente.from(tabla).insert(fila));
+            const filas = await bien(ana.cliente.from(tabla).select());
+            assert.equal(filas.length, 1);
+            assert.equal(filas[0].usuario_id, ana.id);
+        });
+        await caso(`${tabla}: Beto no lee lo de Ana`, async () => {
+            assert.deepEqual(await bien(beto.cliente.from(tabla).select()), []);
+            assert.deepEqual(await bien(beto.cliente.from(tabla).select().eq("usuario_id", ana.id)), []);
+        });
+        await caso(`${tabla}: Beto no crea a nombre de Ana`, () => rechazado(beto.cliente.from(tabla).insert(deAna), SIN_PERMISO));
+        await caso(`${tabla}: Beto no cambia ni borra lo de Ana`, async () => {
+            const antes = await leerDeAna();
+            assert.deepEqual(await bien(beto.cliente.from(tabla).update(cambio).eq("usuario_id", ana.id).select()), []);
+            assert.deepEqual(await bien(beto.cliente.from(tabla).delete().eq("usuario_id", ana.id).select()), []);
+            assert.deepEqual(await leerDeAna(), antes);
+        });
+        await caso(`${tabla}: Ana no pasa su fila a Beto`, () =>
+            rechazado(ana.cliente.from(tabla).update({ usuario_id: beto.id }).eq("usuario_id", ana.id), SIN_PERMISO));
+        await caso(`${tabla}: sin sesión no se lee, crea, cambia ni borra`, async () => {
+            await rechazado(visita.from(tabla).select(), SIN_PERMISO);
+            await rechazado(visita.from(tabla).insert(deAna), SIN_PERMISO);
+            await rechazado(visita.from(tabla).update(cambio).eq("usuario_id", ana.id), SIN_PERMISO);
+            await rechazado(visita.from(tabla).delete().eq("usuario_id", ana.id), SIN_PERMISO);
+        });
+        await caso(`${tabla}: Ana cambia y borra lo suyo`, async () => {
+            assert.equal((await bien(ana.cliente.from(tabla).update(cambio).eq("usuario_id", ana.id).select())).length, 1);
+            assert.equal((await bien(ana.cliente.from(tabla).delete().eq("usuario_id", ana.id).select())).length, 1);
+        });
+    }
+
+    await caso("los datos inválidos se rechazan", async () => {
+        const { cliente } = ana;
+        await rechazado(cliente.from("perfiles").insert({ edad: 5 }), VALIDACION);
+        await rechazado(cliente.from("perfiles").insert({ personas: 13 }), VALIDACION);
+        await rechazado(cliente.from("perfiles").insert({ reparto: { proteinaPorKg: 9, grasasPct: 25 } }), VALIDACION);
+        await rechazado(cliente.from("perfiles").insert({ reparto: {} }), VALIDACION);
+        await rechazado(cliente.from("plan").insert({ dia: "feriado", franja: "cena", receta_id: "1" }), VALIDACION);
+        await rechazado(cliente.from("plan").insert({ dia: "lunes", franja: "cena", receta_id: "<script>" }), VALIDACION);
+        await rechazado(cliente.from("favoritos").insert({ receta_id: "1", receta: receta(2) }), VALIDACION);
+        await rechazado(cliente.from("pesos").insert({ fecha: "2026-12-01", kg: 5 }), VALIDACION);
+    });
+
+    const datos = {
+        perfil: { sexo: "hombre", edad: 28, altura: 178, actividad: "moderada", meta: "bajar", reparto: null },
+        personas: 2,
+        perfil_omitido: false,
+        favoritos: [receta(663971), receta(716429)],
+        plan: [
+            { dia: "lunes", franja: "cena", receta_id: "663971", orden: 0 },
+            { dia: "lunes", franja: "cena", receta_id: "716429", orden: 1 },
+        ],
+        compras: [{ clave: "garlic", estado: "marcada" }],
+        pesos: [{ fecha: "2026-12-01", kg: 79.4 }, { fecha: "2026-12-20", kg: 78.5 }],
+    };
+    const contar = async (cliente) => {
+        const cuentas = {};
+        for (const tabla of Object.keys(TABLAS)) cuentas[tabla] = (await bien(cliente.from(tabla).select())).length;
+        return cuentas;
+    };
+    const VACIA = { perfiles: 0, favoritos: 0, plan: 0, compras: 0, pesos: 0 };
+    const LLENA = { perfiles: 1, favoritos: 2, plan: 2, compras: 1, pesos: 2 };
+
+    await caso("importar_datos con un dato inválido al final no deja nada a medias", async () => {
+        await rechazado(ana.cliente.rpc("importar_datos", { datos: { ...datos, pesos: [{ fecha: "2026-12-01", kg: 5 }] } }), VALIDACION);
+        assert.deepEqual(await contar(ana.cliente), VACIA);
+    });
+    await caso("importar_datos sube todo, solo a la cuenta propia", async () => {
+        await bien(ana.cliente.rpc("importar_datos", { datos }));
+        assert.deepEqual(await contar(ana.cliente), LLENA);
+        assert.deepEqual(await contar(beto.cliente), VACIA);
+        const [perfil] = await bien(ana.cliente.from("perfiles").select());
+        assert.equal(perfil.personas, 2);
+        assert.equal(perfil.reparto, null);
+        const favoritos = await bien(ana.cliente.from("favoritos").select().order("creado"));
+        assert.deepEqual(favoritos.map(f => f.receta.id), [663971, 716429]);
+    });
+    await caso("importar_datos no pisa una cuenta con datos", async () => {
+        const error = await rechazado(ana.cliente.rpc("importar_datos", { datos }), ERROR_DE_FUNCION);
+        assert.equal(error.message, "cuenta_con_datos");
+    });
+    await caso("reemplazar_plan con un dato inválido o sin lista deja el plan como estaba", async () => {
+        const { cliente } = ana;
+        await rechazado(cliente.rpc("reemplazar_plan", { nuevo_plan: [{ dia: "feriado", franja: "cena", receta_id: "1", orden: 0 }], nuevas_compras: [] }), VALIDACION);
+        await rechazado(cliente.rpc("reemplazar_plan", { nuevo_plan: null, nuevas_compras: [] }), ERROR_DE_FUNCION);
+        assert.deepEqual(await contar(cliente), LLENA);
+    });
+    await caso("reemplazar_plan cambia solo el plan y las compras propias", async () => {
+        await bien(beto.cliente.from("plan").insert({ dia: "martes", franja: "almuerzo", receta_id: "665781" }));
+        const nuevo = [{ dia: "domingo", franja: "almuerzo", receta_id: "638693", orden: 0 }];
+        await bien(ana.cliente.rpc("reemplazar_plan", { nuevo_plan: nuevo, nuevas_compras: [] }));
+        const plan = await bien(ana.cliente.from("plan").select("dia, franja, receta_id, orden"));
+        assert.deepEqual(plan, nuevo);
+        assert.deepEqual(await contar(ana.cliente), { ...LLENA, plan: 1, compras: 0 });
+        assert.equal((await contar(beto.cliente)).plan, 1);
+    });
+    await caso("sin sesión no se usan las funciones", async () => {
+        await rechazado(visita.rpc("importar_datos", { datos }), SIN_PERMISO);
+        await rechazado(visita.rpc("reemplazar_plan", { nuevo_plan: [], nuevas_compras: [] }), SIN_PERMISO);
+    });
+    await caso("borrar la cuenta borra todos sus datos", async () => {
+        await bien(admin.auth.admin.deleteUser(ana.id));
+        idsCreados.splice(idsCreados.indexOf(ana.id), 1);
+        for (const tabla of Object.keys(TABLAS)) {
+            assert.deepEqual(await bien(admin.from(tabla).select().eq("usuario_id", ana.id)), [], tabla);
+        }
+    });
+} catch (error) {
+    fallas++;
+    console.log(`FALLA la preparación: ${error.message}`);
+} finally {
+    for (const id of idsCreados) {
+        const { error } = await admin.auth.admin.deleteUser(id);
+        if (error) {
+            fallas++;
+            console.log(`FALLA no se pudo borrar el usuario de prueba ${id}: ${error.message}`);
+        }
+    }
+}
+
+console.log(fallas === 0 ? "\nTodo bien" : `\n${fallas} con fallas`);
+process.exitCode = fallas === 0 ? 0 : 1;
