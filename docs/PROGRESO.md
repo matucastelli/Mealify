@@ -22,7 +22,7 @@ Terminar el 3.2: el usuario configura el panel de Supabase, el Gmail nuevo y la 
   - [ ] 3.3 Datos en la cuenta
   - [ ] 3.4 Migración
   - [ ] 3.5 App limitada sin cuenta
-  - [ ] 3.6 Borrar la cuenta y lanzamiento (falta boceto: confirmación)
+  - [ ] 3.6 Borrar la cuenta y lanzamiento (faltan: boceto de la confirmación, página de privacidad y publicar la app en Google)
 - [ ] 4. Recetas propias: ingredientes con autocompletado de Spoonacular y macros con `/recipes/analyze`, guardadas ya en la base de datos. Antes de programar falta el brainstorming de detalle (dónde se crean, cómo se editan y se borran).
 - [ ] 5. Resultados de búsqueda (P2 de la crítica): "Sin categoría", filtros que desaparecen y ★ flotando.
 
@@ -38,6 +38,7 @@ Terminar el 3.2: el usuario configura el panel de Supabase, el Gmail nuevo y la 
 - [x] 9. Pulido visual (tipografía en controles, grilla de favoritos, mockup de la landing) (PR #12)
 
 ## Decisiones
+- 2026-12-27: la app de Google queda en modo de prueba hasta el 3.6 — para publicarla, Google exige una página principal y una política de privacidad, que todavía no existe. Mientras tanto se prueba con mails cargados como usuarios de prueba.
 - 2026-12-26: ingreso (elegido sobre bocetos): el código del mail se escribe en seis casilleros (por detrás es un solo campo, para que ande pegar y el autocompletado); recuperar la contraseña es en dos pasos, código y después contraseña nueva; en celular, la cuenta va al pie del menú lateral con todo a la vista. "Borrar mi cuenta" aparece recién en el 3.6.
 - 2026-12-26: etapa 3 con **Supabase** (comparado con Firebase y Neon): SQL para las recetas propias e ingreso directo desde el navegador. Su plan gratis se pausa tras 7 días con poca actividad; se evita con tareas diarias de Vercel. Se aprobó sumar `@supabase/supabase-js`, que se instala en el 3.1.
 - 2026-12-26: se entra con Google o con email y contraseña. Los mails salen de un Gmail nuevo, creado solo para Mealify, porque el correo de Supabase no manda a usuarios reales y Resend exige un dominio propio.

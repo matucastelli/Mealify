@@ -61,6 +61,8 @@ Son 6 PRs. Hasta el 3.6, las cuentas solo se ven en local y en los previews (`VI
 **Verificación**: recorrido sin cuenta completo; datos viejos intactos hasta entrar; bienvenida una sola vez y no encima de la ventana de migración; teclado, contraste y anchos.
 
 ## 3.6 Borrar la cuenta y lanzamiento
+**Antes de lanzar:** hacer la página de política de privacidad (qué se guarda, para qué, y cómo borrarlo; diseño y texto a elegir con el usuario), cargarla en Google Auth Platform > Desarrollo de la marca y publicar la app. Google no deja publicarla sin eso.
+
 **Boceto pendiente**: confirmación para borrar la cuenta.
 
 - `api/cuenta.js`: solo acepta `DELETE`, comprueba la sesión en Supabase y borra a ese usuario con la clave secreta. El id nunca viene del pedido.
