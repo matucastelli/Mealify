@@ -8,7 +8,7 @@ El 2026-10-21 se armó el plan **Mealify fitness**, que suma recetas propias y m
 ## Próximo paso
 Revisión de detalles con el usuario, que quiere revisar **toda** la app:
 1. Contraseñas: listo y mergeado (PR #24). Falta que el usuario ponga la misma regla en el panel de Supabase (Sign In / Providers > Email > Password requirements, la opción con minúsculas, mayúsculas, números y símbolos).
-2. El resto de las pantallas: la crítica de Impeccable dio 22/40 con 50 hallazgos (`.impeccable/critique/2026-12-27T17-41-48Z__index-html.md`). El plan para los 50 está en `docs/superpowers/plans/2026-12-27-mejoras-critica.md`: 18 PRs en tres etapas. El **A1** (las recetas del plan no desaparecen) está mergeado (PR #25). El **A2** (ingredientes con nombres de verdad) está programado y probado, y va en el PR siguiente al #25: al retomar, comprobar que esté mergeado y mirar la lista de compras en producción. Sigue el **A3**: deshacer en el plan y en favoritos, que empieza por sus bocetos si el plan los pide.
+2. El resto de las pantallas: la crítica de Impeccable dio 22/40 con 50 hallazgos (`.impeccable/critique/2026-12-27T17-41-48Z__index-html.md`). El plan para los 50 está en `docs/superpowers/plans/2026-12-27-mejoras-critica.md`: 18 PRs en tres etapas. El **A1** (las recetas del plan no desaparecen) está mergeado (PR #25). El **A2** (ingredientes con nombres de verdad) está mergeado (PR #26) y publicado. Sigue el **A3**: deshacer en el plan y en favoritos (el plan no pide bocetos).
 
 Al terminar las etapas A y B, prender las cuentas para todos siguiendo "Lanzamiento" en `supabase/README.md`.
 
@@ -97,7 +97,7 @@ Al terminar las etapas A y B, prender las cuentas para todos siguiendo "Lanzamie
 - `supabase/migraciones/001_cuentas.sql` ya se corrió en Supabase: no hay que volver a correrlo.
 - El panel de Supabase se configura una sola vez (`supabase/README.md`): no depende de la compu. En el `.env` de cada compu va `VITE_CUENTAS=si` para ver las cuentas en local.
 - Aparte de la etapa 3: `npm audit` marca 4 vulnerabilidades en `axios`, `vite` y dos paquetes que usan. Va en un PR propio, con `npm audit fix`.
-- Para retomar en cualquiera de las dos compus: `git fetch`, `git switch mejoras-critica` y `git pull --ff-only`. Si el PR del A2 ya se mergeó, traer también `main`: `git merge --ff-only origin/main`. Con el 3.1 se sumó `@supabase/supabase-js`: hace falta `npm install`. Si `npm run dev` estaba corriendo, reiniciarlo.
+- Para retomar en cualquiera de las dos compus: `git fetch`, `git switch mejoras-critica` y `git pull --ff-only`. Con el 3.1 se sumó `@supabase/supabase-js`: hace falta `npm install`. Si `npm run dev` estaba corriendo, reiniciarlo.
 - En el navegador integrado de LAPTOP-2UJ4PI2A (local, puerto 5174) quedaron datos de prueba: perfil de hombre de 78,5 kg y un plan de lunes a jueves.
 - En el navegador integrado de DESKTOP-PA57B7I, en el preview del PR #16, quedaron datos de prueba: perfil de hombre de 78,5 kg y 8 pesos. En local no quedó nada.
 - Para volver a ver la bienvenida al probar: en la consola del navegador (F12) `localStorage.removeItem('perfil'); localStorage.removeItem('perfilOmitido');` y recargar.
@@ -108,7 +108,7 @@ Al terminar las etapas A y B, prender las cuentas para todos siguiendo "Lanzamie
 
 ## Bitácora
 ### 2026-12-27
-- A2: diccionario de unos 230 ingredientes; lo tildado y oculto de antes se pasa solo a los nombres nuevos, en el dispositivo y en la cuenta. PR #25 (A1) mergeado y revisado en producción.
+- A2: diccionario de unos 230 ingredientes; lo tildado y oculto de antes se pasa solo a los nombres nuevos, en el dispositivo y en la cuenta. PR #25 (A1) y PR #26 (A2) mergeados y revisados en producción.
 - A1: `useRecetasDetalle` distingue cargando, fallo y no existe; `AvisoFaltantes.jsx` en el plan y en la lista; prueba nueva `scripts/probar-recetas.mjs`.
 - PR #24 mergeado (contraseñas y orden de los favoritos). Plan de mejoras de la crítica armado: A, los 7 graves; B, lo necesario antes de abrir las cuentas; C, pantalla por pantalla.
 - Crítica de Impeccable de toda la app, con dos revisiones independientes: 22/40 (en octubre, 25/40, con menos pantallas). Lo más grave: una receta del plan que no carga desaparece sin aviso (F1).
