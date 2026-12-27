@@ -1,12 +1,12 @@
 # Progreso de Mealify
 
-> Última actualización: 2026-12-26 · Rama de trabajo: `mejoras-critica` · Último commit: `feat: lista de compras por porción y personas` (falta el PR) · Último commit en main: `b5bb844 Merge pull request #17 from matucastelli/mejoras-critica`
+> Última actualización: 2026-12-26 · Rama de trabajo: `mejoras-critica` · Último commit: `feat: lista de compras por porción y personas` (PR #18 abierto) · Último commit en main: `b5bb844 Merge pull request #17 from matucastelli/mejoras-critica`
 
 ## Estado actual
-El 2026-10-21 se armó el plan **Mealify fitness**, que suma recetas propias y macros con objetivo, y lo mezcla con lo que quedó pendiente de la crítica. La etapa 1 (contraste del naranja) está mergeada (PR #13). La etapa 2 (macros, objetivo y peso) tiene el diseño aprobado (`docs/superpowers/specs/2026-10-21-macros-objetivo-design.md`) y el plan de implementación (`docs/superpowers/plans/2026-10-26-macros-objetivo.md`). El 2.1 (nutrición en el detalle, PR #14) y el 2.2 (perfil, objetivo y bienvenida) junto con la entrada más dinámica (portada en cascada, cortina, bienvenida animada; PR #15) están mergeados y en producción. El 2.3 (registro de peso) y dos arreglos de Buscar (título en celular, recetas centradas) están mergeados (PR #16) y en producción. El 2.4 (macros en el planificador) está mergeado (PR #17) y en producción. El 2.5 (lista de compras por porción y personas) está commiteado y subido en `mejoras-critica`; falta que el usuario lo pruebe en local y abrir el PR.
+El 2026-10-21 se armó el plan **Mealify fitness**, que suma recetas propias y macros con objetivo, y lo mezcla con lo que quedó pendiente de la crítica. La etapa 1 (contraste del naranja) está mergeada (PR #13). La etapa 2 (macros, objetivo y peso) tiene el diseño aprobado (`docs/superpowers/specs/2026-10-21-macros-objetivo-design.md`) y el plan de implementación (`docs/superpowers/plans/2026-10-26-macros-objetivo.md`). El 2.1 (nutrición en el detalle, PR #14) y el 2.2 (perfil, objetivo y bienvenida) junto con la entrada más dinámica (portada en cascada, cortina, bienvenida animada; PR #15) están mergeados y en producción. El 2.3 (registro de peso) y dos arreglos de Buscar (título en celular, recetas centradas) están mergeados (PR #16) y en producción. El 2.4 (macros en el planificador) está mergeado (PR #17) y en producción. El 2.5 (lista de compras por porción y personas) está probado por el usuario en local y en el PR #18, sin mergear.
 
 ## Próximo paso
-Probar el 2.5 en local, abrir el PR y mergearlo con "Create a merge commit"; después, `git pull origin main` en `mejoras-critica`. Con eso termina la etapa 2 y sigue la 3 (cuentas de usuario y base de datos), que necesita su diseño antes de programar.
+Mergear el PR #18 (https://github.com/matucastelli/Mealify/pull/18) con "Create a merge commit"; después, `git pull origin main` en `mejoras-critica`. Con eso termina la etapa 2 y sigue la 3 (cuentas de usuario y base de datos), que necesita su diseño antes de programar.
 
 ## Plan en curso: Mealify fitness
 - [x] 1. Contraste del naranja (P1 de la crítica) (PR #13)
@@ -15,7 +15,7 @@ Probar el 2.5 en local, abrir el PR y mergearlo con "Create a merge commit"; des
   - [x] 2.2 Perfil y objetivo (pestaña "Mi progreso" y bienvenida) y entrada más dinámica (PR #15)
   - [x] 2.3 Registro de peso (gráfico y aviso de 7 días) y arreglos de Buscar (PR #16)
   - [x] 2.4 Macros en el planificador (PR #17)
-  - [ ] 2.5 Lista de compras por porción y personas ← commiteado, falta el PR
+  - [ ] 2.5 Lista de compras por porción y personas ← PR #18 abierto
 - [ ] 3. Cuentas de usuario + base de datos, para usar la app desde varios dispositivos (se migra lo guardado en el navegador). Candidato: Supabase; antes de sumarlo se consulta y se revisan los límites del plan gratis.
 - [ ] 4. Recetas propias: ingredientes con autocompletado de Spoonacular y macros con `/recipes/analyze`, guardadas ya en la base de datos. Antes de programar falta el brainstorming de detalle (dónde se crean, cómo se editan y se borran).
 - [ ] 5. Resultados de búsqueda (P2 de la crítica): "Sin categoría", filtros que desaparecen y ★ flotando.
