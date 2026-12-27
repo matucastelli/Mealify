@@ -19,7 +19,7 @@
 - Lo que cambia cómo se ve lleva **boceto**: se muestran opciones y se programa la elegida.
 - Los mocks nuevos se suben solo si el usuario lo confirma.
 - Cada merge a `main` sale a producción, donde las cuentas siguen apagadas hasta el lanzamiento: todo tiene que andar con `VITE_CUENTAS` prendida y apagada.
-- Antes de cada commit: `for s in compras ingreso macros pesos cuenta; do node scripts/probar-$s.mjs; done` sin fallas, `npm run build` ok con las cuentas prendidas y apagadas, y revisión en el navegador a 1440, 390 y 320 px, con teclado.
+- Antes de cada commit: `for s in compras ingreso macros pesos cuenta recetas; do node scripts/probar-$s.mjs; done` sin fallas, `npm run build` ok con las cuentas prendidas y apagadas, y revisión en el navegador a 1440, 390 y 320 px, con teclado.
 
 ## Casos que hay que cuidar
 1. **Spoonacular sin cuota con un plan cargado en un dispositivo nuevo**: se ven todas las recetas como "no pudimos cargarla"; nada parece borrado (A1).
@@ -33,15 +33,15 @@
 # Etapa A: los graves
 
 ## A1. Las recetas del plan no desaparecen (F1)
-**Boceto:** tarjeta de una receta que no cargó y aviso en la lista de compras.
+**Boceto:** elegidos B (un solo aviso arriba del plan) y 1 (franja ámbar en la lista), con "Reintentar" en naranja sólido y letra más grande.
 **Archivos:** `src/lib/cacheRecetas.js`, `src/hooks/useRecetasDetalle.js`, `src/App.jsx`, `Planificador.jsx`, `ListaCompras.jsx`, `style.css`; prueba nueva `scripts/probar-recetas.mjs`.
 
 **Interfaces**
 - `estadoReceta(id)` en `cacheRecetas.js` → `"lista" | "noExiste" | "fallo" | "cargando"`.
-- `useRecetasDetalle(ids)` → `{ recetas, fallidas: Set<string>, cargando, reintentar() }`. En `recetas`, una fallida va como `null`: así ya la cuentan como "sin datos" `macrosDelDia` y la tarjeta "Receta no disponible".
+- `useRecetasDetalle(ids)` → `{ recetas, fallidas: Set<string>, cargando, reintentando, reintentar() }`. En `recetas`, una fallida va como `null`: así ya la cuentan como "sin datos" `macrosDelDia` y la tarjeta "Receta no disponible".
 
 **Pasos**
-- [ ] Prueba, con `globalThis.fetch` simulado:
+- [x] Prueba, con `globalThis.fetch` simulado:
 ```js
 caso("una receta que falla queda como fallo, no como cargando", async () => {
     await assert.rejects(obtenerRecetaCacheada("1"));      // fetch → 500
@@ -56,10 +56,10 @@ caso("sin id en la respuesta, no existe", async () => {    // fetch → {}
     assert.equal(estadoReceta("2"), "noExiste");
 });
 ```
-- [ ] `Planificador`: mostrar **todos** los ids de la franja (sacar el filtro `recetas.has`). Cargando: tarjeta gris con "Cargando…". Fallida: "No pudimos cargarla", con Reintentar, Mover y Quitar. No existe: "Receta no disponible" y Quitar.
-- [ ] El título de una fallida sale de los favoritos si está ahí. No se guarda nada nuevo en el plan.
-- [ ] `ListaCompras`: con recetas fallidas, un aviso "Faltan los ingredientes de 1 receta" con Reintentar, arriba de los ingredientes que sí hay. "Agregá recetas al plan" solo si el plan está vacío. Reintentar una no vacía la lista mientras carga.
-- [ ] En el navegador: `/api/detalle` con error para todas y para una sola; reintentar cuando vuelve; quitar una fallida.
+- [x] `Planificador`: mostrar **todos** los ids de la franja (sacar el filtro `recetas.has`). Cargando: tarjeta gris con "Cargando…". Fallida: "No pudimos cargarla", con Mover y Quitar; "Reintentar" va en el aviso y las pide todas juntas. No existe: "Receta no disponible" y Quitar.
+- [x] El título de una fallida sale de los favoritos si está ahí. No se guarda nada nuevo en el plan.
+- [x] `ListaCompras`: con recetas fallidas, un aviso "Faltan los ingredientes de 1 receta" con Reintentar, arriba de los ingredientes que sí hay. "Agregá recetas al plan" solo si el plan está vacío. Reintentar una no vacía la lista mientras carga.
+- [x] En el navegador: `/api/detalle` con error para todas y para una sola; reintentar cuando vuelve; quitar una fallida.
 
 ## A2. Ingredientes con nombres de verdad (F2)
 Se resuelve en el cliente, a partir del nombre en inglés que ya trae cada receta: no gasta cuota de Spoonacular ni de DeepL y corrige también las recetas ya guardadas.

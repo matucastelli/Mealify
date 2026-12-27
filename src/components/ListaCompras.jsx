@@ -1,14 +1,17 @@
 import { agruparPorPasillo } from "../lib/listaCompras.js";
 import { MAX_PERSONAS } from "../lib/constantes.js";
+import AvisoFaltantes from "./AvisoFaltantes.jsx";
 
-export default function ListaCompras({ oculto, ingredientes, cargando, marcadas, personas, hayOcultas, onCambiarPersonas, onToggleCompra, onLimpiar, onRestaurar }) {
+// `fallidas` son las recetas del plan que no se pudieron traer y `noDisponibles` las que ya no existen:
+// sus ingredientes faltan en la lista, y hay que decirlo
+export default function ListaCompras({ oculto, planVacio, ingredientes, cargando, fallidas, noDisponibles, reintentando, onReintentar, marcadas, personas, hayOcultas, onCambiarPersonas, onToggleCompra, onLimpiar, onRestaurar }) {
     const comprados = ingredientes.filter(ingrediente => marcadas.includes(ingrediente.clave)).length;
 
     return (
         <section id="compras" className={`seccion ${oculto ? "oculto" : ""}`}>
             <div className="seccion-cabecera">
                 <div>
-                    <h2>Lista de compras</h2>
+                    <h2 tabIndex={-1}>Lista de compras</h2>
                     <p>Ingredientes de las recetas de tu plan semanal.</p>
                     {!cargando && ingredientes.length > 0 && (
                         <p className="compras-contador">{comprados} de {ingredientes.length} comprados</p>
@@ -21,12 +24,23 @@ export default function ListaCompras({ oculto, ingredientes, cargando, marcadas,
                     <button id="btnLimpiarCompras" className="btn-limpiar-compras" onClick={onLimpiar}>Limpiar marcados</button>
                 </div>
             </div>
+            <AvisoFaltantes
+                texto={reintentando ? "Volviendo a cargar tus recetas…" : textoFaltantes(fallidas, "que no pudimos cargar")}
+                reintentando={reintentando}
+                onReintentar={onReintentar}
+            />
+            <AvisoFaltantes texto={textoFaltantes(noDisponibles, noDisponibles === 1 ? "que ya no está disponible" : "que ya no están disponibles")} />
             {!cargando && ingredientes.length > 0 && <CocinoPara personas={personas} onCambiar={onCambiarPersonas} />}
             <div id="listaCompras">
-                <ContenidoLista ingredientes={ingredientes} cargando={cargando} marcadas={marcadas} onToggleCompra={onToggleCompra} />
+                <ContenidoLista planVacio={planVacio} hayFaltantes={fallidas + noDisponibles > 0 || reintentando} ingredientes={ingredientes} cargando={cargando} marcadas={marcadas} onToggleCompra={onToggleCompra} />
             </div>
         </section>
     );
+}
+
+function textoFaltantes(cantidad, motivo) {
+    if (cantidad === 0) return "";
+    return `Faltan los ingredientes de ${cantidad === 1 ? "1 receta" : `${cantidad} recetas`} ${motivo}.`;
 }
 
 // En los límites los botones no se deshabilitan del todo, así no se pierde el foco del teclado
@@ -58,16 +72,18 @@ function CocinoPara({ personas, onCambiar }) {
     );
 }
 
-function ContenidoLista({ ingredientes, cargando, marcadas, onToggleCompra }) {
+function ContenidoLista({ planVacio, hayFaltantes, ingredientes, cargando, marcadas, onToggleCompra }) {
     if (cargando) {
         return <div className="estado-vacio"><p>Cargando ingredientes...</p></div>;
     }
 
     if (ingredientes.length === 0) {
+        // El aviso de arriba ya dice por qué no hay nada
+        if (hayFaltantes) return null;
         return (
             <div className="estado-vacio">
                 <i className="fa-solid fa-basket-shopping icono-lista-vacia"></i>
-                <p>Agregá recetas al plan para generar tu lista de compras.</p>
+                <p>{planVacio ? "Agregá recetas al plan para generar tu lista de compras." : "Ya limpiaste todos los ingredientes de tu plan."}</p>
             </div>
         );
     }

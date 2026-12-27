@@ -103,7 +103,8 @@ export default function App() {
     const veces = vecesEnElPlan(plan);
     // Sin cuenta el plan no se ve: no hace falta pedir sus recetas
     const idsPlan = sinCuenta ? [] : [...veces.keys()];
-    const { recetas: recetasPlan, cargando: cargandoPlan } = useRecetasDetalle(idsPlan);
+    const { recetas: recetasPlan, fallidas, cargando: cargandoPlan, reintentando, reintentar } = useRecetasDetalle(idsPlan);
+    const noDisponibles = idsPlan.filter(id => recetasPlan.get(id) === null && !fallidas.has(id)).length;
     const ingredientes = armarListaCompras(idsPlan.map(id => recetasPlan.get(id)), ocultas, { veces, personas });
 
     async function mostrarRecetasIniciales() {
@@ -415,6 +416,10 @@ export default function App() {
                             oculto={seccionActiva !== "planificador"}
                             plan={plan}
                             recetas={recetasPlan}
+                            fallidas={fallidas}
+                            reintentando={reintentando}
+                            onReintentar={reintentar}
+                            favoritos={favoritos}
                             objetivo={objetivo}
                             onIrAProgreso={() => setSeccionActiva("progreso")}
                             onVerReceta={abrirDetalleReceta}
@@ -425,8 +430,13 @@ export default function App() {
                         />
                         <ListaCompras
                             oculto={seccionActiva !== "compras"}
+                            planVacio={idsPlan.length === 0}
                             ingredientes={ingredientes}
                             cargando={cargandoPlan}
+                            fallidas={fallidas.size}
+                            noDisponibles={noDisponibles}
+                            reintentando={reintentando}
+                            onReintentar={reintentar}
                             marcadas={marcadas}
                             personas={personas}
                             onCambiarPersonas={cambiarPersonas}
