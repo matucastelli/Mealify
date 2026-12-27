@@ -73,5 +73,10 @@ Son 6 PRs. Hasta el 3.6, las cuentas solo se ven en local y en los previews (`VI
 
 **Verificación**: borrar sin sesión y con una sesión inválida da 401; después de borrar no queda ninguna fila; `probar-rls.mjs` otra vez; en producción, crear una cuenta, migrar, usarla en dos dispositivos y borrarla. A las dos semanas, revisar que el proyecto no se pausó.
 
+## Revisión de detalles (antes de prender las cuentas en producción)
+Pedida por el usuario el 2026-12-27: con todo programado, recorrer la app pantalla por pantalla y decidir juntos qué mejorar. Ideas anotadas hasta ahora:
+- Pedir la contraseña dos veces al restablecerla (ver también al crear la cuenta y al cambiarla).
+- Contraseñas más seguras que solo 8 caracteres: símbolos, números, mayúsculas. La regla tiene que ser la misma en la app (`src/lib/ingreso.js`) y en Supabase.
+
 ## Orden y dependencias
 3.1 → 3.2 → 3.3 → 3.4 → 3.5 → 3.6. Cada uno necesita el anterior. La etapa 4 arranca después del 3.6.

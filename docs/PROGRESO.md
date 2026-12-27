@@ -6,7 +6,7 @@
 El 2026-10-21 se armó el plan **Mealify fitness**, que suma recetas propias y macros con objetivo, y lo mezcla con lo que quedó pendiente de la crítica. La etapa 1 (contraste del naranja) está mergeada (PR #13). La etapa 2 (macros, objetivo y peso) tiene el diseño aprobado (`docs/superpowers/specs/2026-10-21-macros-objetivo-design.md`) y el plan de implementación (`docs/superpowers/plans/2026-10-26-macros-objetivo.md`). El 2.1 (nutrición en el detalle, PR #14) y el 2.2 (perfil, objetivo y bienvenida) junto con la entrada más dinámica (portada en cascada, cortina, bienvenida animada; PR #15) están mergeados y en producción. El 2.3 (registro de peso) y dos arreglos de Buscar (título en celular, recetas centradas) están mergeados (PR #16) y en producción. El 2.4 (macros en el planificador) está mergeado (PR #17) y en producción. El 2.5 (lista de compras por porción y personas) está mergeado (PR #18) y en producción: **la etapa 2 está terminada**. La etapa 3 (cuentas y base de datos) tiene el diseño aprobado (`docs/superpowers/specs/2026-12-26-cuentas-base-datos-design.md`) y el plan en 6 PRs (`docs/superpowers/plans/2026-12-26-cuentas-base-datos.md`); el 3.1 (base de datos y seguridad) está mergeado (PR #19) y en producción, sin cambios visibles en la app. El 3.2 (ingreso y cuenta) está programado, configurado y probado en local con Google y mails de verdad: falta mergear su PR. No hay código a medias.
 
 ## Próximo paso
-Mergear el PR del 3.2 y seguir con el 3.3 (datos en la cuenta). Queda probar en local "¿Olvidaste tu contraseña?" con un mail de verdad.
+Mergear el PR del 3.2 y seguir con el 3.3 (datos en la cuenta).
 
 ## Plan en curso: Mealify fitness
 - [x] 1. Contraste del naranja (P1 de la crítica) (PR #13)
@@ -23,6 +23,7 @@ Mergear el PR del 3.2 y seguir con el 3.3 (datos en la cuenta). Queda probar en 
   - [ ] 3.4 Migración
   - [ ] 3.5 App limitada sin cuenta
   - [ ] 3.6 Borrar la cuenta y lanzamiento (faltan: boceto de la confirmación, página de privacidad y publicar la app en Google)
+  - [ ] Revisión de detalles con el usuario, con el 3.6 programado y antes de prender las cuentas en producción (lista en el plan de la etapa 3)
 - [ ] 4. Recetas propias: ingredientes con autocompletado de Spoonacular y macros con `/recipes/analyze`, guardadas ya en la base de datos. Antes de programar falta el brainstorming de detalle (dónde se crean, cómo se editan y se borran).
 - [ ] 5. Resultados de búsqueda (P2 de la crítica): "Sin categoría", filtros que desaparecen y ★ flotando.
 
@@ -96,7 +97,7 @@ Mergear el PR del 3.2 y seguir con el 3.3 (datos en la cuenta). Queda probar en 
 
 ## Bitácora
 ### 2026-12-27
-- 3.2 configurado por el usuario en Supabase (SMTP con el Gmail de Mealify, plantillas, direcciones) y en Google Cloud (modo de prueba). Verificado en local contra el Supabase real: alta con código por mail e ingreso con Google; por script: código de 6 números y rechazo de contraseñas de menos de 8. Falta probar el mail de recuperar la contraseña.
+- 3.2 configurado por el usuario en Supabase (SMTP con el Gmail de Mealify, plantillas, direcciones) y en Google Cloud (modo de prueba). Verificado en local contra el Supabase real: alta con código por mail e ingreso con Google; por script: código de 6 números y rechazo de contraseñas de menos de 8. El usuario confirmó que todo anda, también en local con mails de verdad.
 
 ### 2026-12-26
 - Commit 3.2: ingreso y cuenta, visibles solo con `VITE_CUENTAS=si`. `ModalIngreso.jsx` (entrar, crear cuenta, código, recuperar), `CamposIngreso.jsx`, `ModalContrasena.jsx`, `MenuCuenta.jsx` (escritorio y celular), `useSesion`, `src/lib/supabase.js`, `cuenta.js` e `ingreso.js`; plantillas de mail en `supabase/plantillas/`. `ModalReceta.jsx` ya no inserta el HTML de Spoonacular: lo muestra como texto (`textoHtml.js`). Verificado en el navegador integrado con un servidor de ingreso simulado: errores, código mal y vacío, reenviar, cuenta sin confirmar, recuperar, cambiar contraseña, Google bien y cancelado, sin conexión, recarga y cerrar sesión; teclado y foco; 320, 390, 768, 1024 y 1440px sin scroll horizontal; contraste mínimo 5,24:1. Contra el Supabase real, por script: código bueno, malo y reusado, recuperar y cambiar la contraseña. Con las cuentas apagadas la app no cambia y la librería no entra en el build; prendidas suma unos 57 KB comprimidos. Falta: mails y Google de verdad.
