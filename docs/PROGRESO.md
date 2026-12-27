@@ -1,22 +1,22 @@
 # Progreso de Mealify
 
-> Última actualización: 2026-12-26 · Rama de trabajo: `mejoras-critica` · Último commit: `feat: lista de compras por porción y personas` (PR #18 abierto) · Último commit en main: `b5bb844 Merge pull request #17 from matucastelli/mejoras-critica`
+> Última actualización: 2026-12-26 · Rama de trabajo: `mejoras-critica` (igual a `main`) · Último commit en main: `6c6979d Merge pull request #18 from matucastelli/mejoras-critica`
 
 ## Estado actual
-El 2026-10-21 se armó el plan **Mealify fitness**, que suma recetas propias y macros con objetivo, y lo mezcla con lo que quedó pendiente de la crítica. La etapa 1 (contraste del naranja) está mergeada (PR #13). La etapa 2 (macros, objetivo y peso) tiene el diseño aprobado (`docs/superpowers/specs/2026-10-21-macros-objetivo-design.md`) y el plan de implementación (`docs/superpowers/plans/2026-10-26-macros-objetivo.md`). El 2.1 (nutrición en el detalle, PR #14) y el 2.2 (perfil, objetivo y bienvenida) junto con la entrada más dinámica (portada en cascada, cortina, bienvenida animada; PR #15) están mergeados y en producción. El 2.3 (registro de peso) y dos arreglos de Buscar (título en celular, recetas centradas) están mergeados (PR #16) y en producción. El 2.4 (macros en el planificador) está mergeado (PR #17) y en producción. El 2.5 (lista de compras por porción y personas) está probado por el usuario en local y en el PR #18, sin mergear.
+El 2026-10-21 se armó el plan **Mealify fitness**, que suma recetas propias y macros con objetivo, y lo mezcla con lo que quedó pendiente de la crítica. La etapa 1 (contraste del naranja) está mergeada (PR #13). La etapa 2 (macros, objetivo y peso) tiene el diseño aprobado (`docs/superpowers/specs/2026-10-21-macros-objetivo-design.md`) y el plan de implementación (`docs/superpowers/plans/2026-10-26-macros-objetivo.md`). El 2.1 (nutrición en el detalle, PR #14) y el 2.2 (perfil, objetivo y bienvenida) junto con la entrada más dinámica (portada en cascada, cortina, bienvenida animada; PR #15) están mergeados y en producción. El 2.3 (registro de peso) y dos arreglos de Buscar (título en celular, recetas centradas) están mergeados (PR #16) y en producción. El 2.4 (macros en el planificador) está mergeado (PR #17) y en producción. El 2.5 (lista de compras por porción y personas) está mergeado (PR #18) y en producción: **la etapa 2 está terminada**. No hay código a medias.
 
 ## Próximo paso
-Mergear el PR #18 (https://github.com/matucastelli/Mealify/pull/18) con "Create a merge commit"; después, `git pull origin main` en `mejoras-critica`. Con eso termina la etapa 2 y sigue la 3 (cuentas de usuario y base de datos), que necesita su diseño antes de programar.
+Etapa 3: cuentas de usuario y base de datos. Antes de programar, hacer el diseño con el usuario: qué se guarda, cómo se inicia sesión, cómo se migra lo del navegador, y revisar los límites del plan gratis de Supabase (candidato, sin decidir).
 
 ## Plan en curso: Mealify fitness
 - [x] 1. Contraste del naranja (P1 de la crítica) (PR #13)
-- [ ] 2. ← en curso. Macros, objetivo y peso (diseño: `docs/superpowers/specs/2026-10-21-macros-objetivo-design.md`; plan: `docs/superpowers/plans/2026-10-26-macros-objetivo.md`). Son 5 commits/PRs:
+- [x] 2. Macros, objetivo y peso (diseño: `docs/superpowers/specs/2026-10-21-macros-objetivo-design.md`; plan: `docs/superpowers/plans/2026-10-26-macros-objetivo.md`). Son 5 commits/PRs:
   - [x] 2.1 Nutrición en el detalle (servidor, mocks, caches, ★ y "Agregar al plan" en el modal) (PR #14)
   - [x] 2.2 Perfil y objetivo (pestaña "Mi progreso" y bienvenida) y entrada más dinámica (PR #15)
   - [x] 2.3 Registro de peso (gráfico y aviso de 7 días) y arreglos de Buscar (PR #16)
   - [x] 2.4 Macros en el planificador (PR #17)
-  - [ ] 2.5 Lista de compras por porción y personas ← PR #18 abierto
-- [ ] 3. Cuentas de usuario + base de datos, para usar la app desde varios dispositivos (se migra lo guardado en el navegador). Candidato: Supabase; antes de sumarlo se consulta y se revisan los límites del plan gratis.
+  - [x] 2.5 Lista de compras por porción y personas (PR #18)
+- [ ] 3. ← siguiente. Cuentas de usuario + base de datos, para usar la app desde varios dispositivos (se migra lo guardado en el navegador). Candidato: Supabase; antes de sumarlo se consulta y se revisan los límites del plan gratis.
 - [ ] 4. Recetas propias: ingredientes con autocompletado de Spoonacular y macros con `/recipes/analyze`, guardadas ya en la base de datos. Antes de programar falta el brainstorming de detalle (dónde se crean, cómo se editan y se borran).
 - [ ] 5. Resultados de búsqueda (P2 de la crítica): "Sin categoría", filtros que desaparecen y ★ flotando.
 
@@ -78,6 +78,7 @@ Mergear el PR #18 (https://github.com/matucastelli/Mealify/pull/18) con "Create 
 
 ## Bitácora
 ### 2026-12-26
+- PR #18 mergeado (2.5): termina la etapa 2. Revisado en producción: receta repetida, personas de 2 a 3 y sin errores en la consola.
 - Commit 2.5: lista de compras por porción. `armarListaCompras` multiplica cada cantidad por veces en el plan × personas ÷ porciones que rinde (sin porciones, la receta entera) y redondea los restos de la división; `vecesEnElPlan` reemplaza a `idsDelPlan`. `personas` en `storage.js` y `useCompras`. Franja `CocinoPara` en `ListaCompras.jsx`. `scripts/probar-compras.mjs` (7 casos, todos bien). Verificado en el navegador integrado: receta repetida, 1 → 2 personas, límites 1 y 12, guardado al recargar, teclado, marcados viejos (`nombre|unidad`), plan vacío, a 1024, 768, 390 y 320px sin scroll horizontal; `npm run build`. Las "Empanadillas chinas" rinden 24, así que una porción es una sola empanadilla (igual que en los macros).
 - Si Vite sirve una versión vieja de un archivo recién editado (se vio con `storage.js`), reiniciar `npm run dev`.
 - DESKTOP-PA57B7I sincronizada: `mejoras-critica` y `main` al día con GitHub (traen el 2.4). Sin dependencias nuevas. Revisado: `npm run build`, los dos scripts de prueba, las keys de Spoonacular y DeepL responden, y el planificador con macros funciona en local. Próximo: bocetos del 2.5.
