@@ -8,10 +8,10 @@ import { diferencias, filasDesdeLocal, localDesdeFilas, tieneDatos } from "./dat
 function describirDias(plan) {
     const indices = DIAS.flatMap((dia, i) => plan.some(fila => fila.dia === dia.valor) ? [i] : []);
     const nombres = indices.map(i => DIAS[i].nombre.toLowerCase());
-    if (nombres.length <= 1) return nombres.join("");
+    if (nombres.length <= 1) return enumerar(nombres);
     const seguidos = indices.at(-1) - indices[0] === indices.length - 1;
     if (seguidos && nombres.length > 2) return `${nombres[0]} a ${nombres.at(-1)}`;
-    return `${nombres.slice(0, -1).join(", ")} y ${nombres.at(-1)}`;
+    return enumerar(nombres);
 }
 
 const describirPlan = (plan) => ({ recetas: plan.length, dias: describirDias(plan) });
@@ -53,6 +53,25 @@ function contar(cantidad, singular, plural) {
     return cantidad > 0 ? [`${cantidad} ${cantidad === 1 ? singular : plural}`] : [];
 }
 
+// "a, b y c"
+function enumerar(partes) {
+    return partes.length <= 1 ? partes.join("") : `${partes.slice(0, -1).join(", ")} y ${partes.at(-1)}`;
+}
+
+// "Tenés 5 favoritos y un plan guardados acá. Entrá y los pasamos a tu cuenta.", o "" si no hay nada
+export function describirGuardado({ favoritos, plan, pesos, perfil }) {
+    const conPlan = Object.values(plan).some(franjas => Object.values(franjas).some(ids => ids.length > 0));
+    const partes = [
+        ...contar(favoritos.length, "favorito", "favoritos"),
+        ...(conPlan ? ["un plan"] : []),
+        ...contar(pesos.length, "peso", "pesos"),
+        ...(perfil != null ? ["tu perfil"] : []),
+    ];
+    if (partes.length === 0) return "";
+    const unoSolo = partes.length === 1 && favoritos.length <= 1 && pesos.length <= 1;
+    return `Tenés ${enumerar(partes)} ${unoSolo ? "guardado" : "guardados"} acá. Entrá y ${unoSolo ? "lo" : "los"} pasamos a tu cuenta.`;
+}
+
 // "5 favoritos, 3 pesos y tu perfil", o "" si no se pierde nada.
 // Las compras viajan con el plan: con el del dispositivo no se pierden
 export function describirPerdidas({ favoritos, pesos, perfil, compras }, planElegido) {
@@ -62,7 +81,7 @@ export function describirPerdidas({ favoritos, pesos, perfil, compras }, planEle
         ...(perfil ? ["tu perfil"] : []),
         ...(planElegido === "dispositivo" ? [] : contar(compras, "compra tildada u oculta", "compras tildadas u ocultas")),
     ];
-    return partes.length <= 1 ? partes.join("") : `${partes.slice(0, -1).join(", ")} y ${partes.at(-1)}`;
+    return enumerar(partes);
 }
 
 //   nube:          { traer, importar, reemplazarPlan }

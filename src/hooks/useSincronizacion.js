@@ -12,6 +12,7 @@ const releerTodo = () => lectores.forEach(releer => releer());
 
 let mostrarAviso = () => {};
 let mostrarPregunta = () => {};
+let anotarCarga = () => {};
 
 const nube = supabase == null ? null : crearNube(supabase);
 const copia = { leer: leerDatosLocales, escribir: escribirDatosLocales, dueno: getCuentaLocal, cambiarDueno: cambiarCuentaLocal };
@@ -22,6 +23,7 @@ const sincronizador = nube == null ? null : crearSincronizador({
     copia,
     alTraer: releerTodo,
     alFallar: () => mostrarAviso({ texto: "No pudimos guardar el cambio. Probá de nuevo." }),
+    alCargar: usuarioId => anotarCarga(usuarioId),
 });
 
 const migrador = nube == null ? null : crearMigrador({
@@ -73,7 +75,10 @@ function elegirConexion(estado, usuarioId) {
 
     const cuenta = estado === "conCuenta" ? usuarioId : null;
     const conectada = sincronizador.conectadaA();
-    if (conectada !== cuenta) sincronizador.desconectar();
+    if (conectada !== cuenta) {
+        sincronizador.desconectar();
+        anotarCarga(null);
+    }
     if (cuenta == null) migrador.cancelar();
 
     // Al salir o entrar con otra cuenta no queda la copia de la anterior: la compu puede ser
@@ -89,14 +94,17 @@ function elegirConexion(estado, usuarioId) {
 }
 
 // Conecta la copia local con la cuenta y la actualiza al volver a la app. `migracion` es lo que
-// hay que preguntar al entrar con datos en el dispositivo y en la cuenta, o null
+// hay que preguntar al entrar con datos en el dispositivo y en la cuenta, o null. `cargada` dice
+// si ya llegó lo de la cuenta: antes, que falte algo no significa que la cuenta no lo tenga
 export function useSincronizacion({ estado, usuario }, onAviso) {
     const usuarioId = usuario?.id;
     const [migracion, setMigracion] = useState(null);
+    const [cuentaCargada, setCuentaCargada] = useState(null);
 
     useEffect(() => {
         mostrarAviso = onAviso;
         mostrarPregunta = setMigracion;
+        anotarCarga = setCuentaCargada;
     });
 
     useEffect(() => {
@@ -125,5 +133,6 @@ export function useSincronizacion({ estado, usuario }, onAviso) {
         };
     }, []);
 
-    return { migracion, elegirPlan: plan => migrador.elegir(plan) };
+    const cargada = usuarioId != null && cuentaCargada === usuarioId;
+    return { migracion, cargada, elegirPlan: plan => migrador.elegir(plan) };
 }

@@ -4,9 +4,10 @@
 //   nube:   { traer(usuarioId), guardar(usuarioId, cambio) }
 //   copia:  { leer(), escribir(datos), dueno(), cambiarDueno(usuarioId) }
 //   alTraer: la copia cambió, hay que volver a leerla. alFallar: no se pudo guardar un cambio
+//   alCargar(usuarioId): la copia ya es la de la cuenta (una vez por conexión)
 import { aplicarCambio, diferencias, filasDesdeLocal, localDesdeFilas } from "./datosCuenta.js";
 
-export function crearSincronizador({ nube, copia, alTraer, alFallar }) {
+export function crearSincronizador({ nube, copia, alTraer, alFallar, alCargar = () => {} }) {
     let conexion = null;
 
     // Otra pestaña pudo cerrar sesión o entrar con otra cuenta, y la copia es de todas
@@ -40,10 +41,12 @@ export function crearSincronizador({ nube, copia, alTraer, alFallar }) {
         // Lo que se cambió mientras tanto se suma a lo que llegó
         const pendientes = copiaBorrada(c) ? [] : cambiosPendientes(c);
         mostrar(c, pendientes.reduce(aplicarCambio, filas));
+        const primeraVez = !c.cargada;
         c.base = filas;
         c.cargada = true;
         c.hayCambios = pendientes.length > 0;
         copia.cambiarDueno(c.usuarioId);
+        if (primeraVez) alCargar(c.usuarioId);
     }
 
     async function guardar(c) {

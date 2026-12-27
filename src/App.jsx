@@ -26,6 +26,7 @@ import ModalElegirReceta from "./components/ModalElegirReceta.jsx";
 import ModalIngreso from "./components/ModalIngreso.jsx";
 import ModalContrasena from "./components/ModalContrasena.jsx";
 import ModalMigracion from "./components/ModalMigracion.jsx";
+import InvitacionCuenta from "./components/InvitacionCuenta.jsx";
 import Aviso from "./components/Aviso.jsx";
 import Cortina from "./components/Cortina.jsx";
 
@@ -88,7 +89,9 @@ export default function App() {
     // Ventana de la cuenta abierta: "ingreso", "contrasena" o null
     const [ventanaCuenta, setVentanaCuenta] = useState(null);
     const { estado: estadoSesion, usuario } = useSesion();
-    const { migracion, elegirPlan } = useSincronizacion({ estado: estadoSesion, usuario }, setAviso);
+    const { migracion, cargada, elegirPlan } = useSincronizacion({ estado: estadoSesion, usuario }, setAviso);
+    // Sin cuenta solo se puede buscar y ver recetas. Mientras se lee la sesión todavía no se sabe
+    const sinCuenta = cuentasPrendidas && estadoSesion === "sinCuenta";
     const faltaAvisarVuelta = useRef(vuelveDeGoogle);
 
     const { favoritos, alternarFavorito } = useFavoritos();
@@ -97,7 +100,8 @@ export default function App() {
     const { perfil, objetivo, pesos, omitido, guardar: guardarPerfil, cargarPeso, borrarPeso, omitir: omitirPerfil } = usePerfil();
 
     const veces = vecesEnElPlan(plan);
-    const idsPlan = [...veces.keys()];
+    // Sin cuenta el plan no se ve: no hace falta pedir sus recetas
+    const idsPlan = sinCuenta ? [] : [...veces.keys()];
     const { recetas: recetasPlan, cargando: cargandoPlan } = useRecetasDetalle(idsPlan);
     const ingredientes = armarListaCompras(idsPlan.map(id => recetasPlan.get(id)), ocultas, { veces, personas });
 
@@ -125,6 +129,27 @@ export default function App() {
         window.history.replaceState(null, "", window.location.pathname);
         setAviso({ texto: estadoSesion === "conCuenta" ? "Ya entraste a tu cuenta" : "No pudimos entrar con Google. Probá de nuevo." });
     }, [estadoSesion]);
+
+    // Con cuentas, la bienvenida se ofrece después de entrar, cuando ya se sabe que la cuenta no
+    // tiene perfil. Una vez por cuenta: si no se pudo guardar el "Ahora no", no insiste
+    const bienvenidaOfrecidaA = useRef(null);
+    const hayVentana = ventanaCuenta != null || migracion != null || modalRecetaAbierto
+        || recetaParaAsignar != null || movimiento != null || franjaParaAgregar != null;
+    const ofrecerBienvenida = cargada && perfil == null && !omitido && mostrarApp && faseCortina == null && !hayVentana;
+    useEffect(() => {
+        if (!ofrecerBienvenida || bienvenidaOfrecidaA.current === usuario.id) return;
+        bienvenidaOfrecidaA.current = usuario.id;
+        setBienvenidaAbierta(true);
+    }, [ofrecerBienvenida, usuario]);
+
+    // La sesión pudo cerrarse desde otra pestaña: no queda abierto nada que necesite la cuenta
+    useEffect(() => {
+        if (!sinCuenta) return;
+        setBienvenidaAbierta(false);
+        setRecetaParaAsignar(null);
+        setMovimiento(null);
+        setFranjaParaAgregar(null);
+    }, [sinCuenta]);
 
     async function buscar(termino) {
         // Si llega la respuesta de una búsqueda vieja (o ya se volvió al inicio), se descarta
@@ -268,8 +293,8 @@ export default function App() {
         }
         setFaseCortina(null);
         // La primera vez se piden los datos para el objetivo (se puede saltear). Se abre
-        // recién ahora, así no queda debajo de la cortina
-        if (perfil == null && !omitido && migracion == null) setBienvenidaAbierta(true);
+        // recién ahora, así no queda debajo de la cortina. Con cuentas, después de entrar
+        if (!cuentasPrendidas && perfil == null && !omitido) setBienvenidaAbierta(true);
     }
 
     // La bienvenida no se cierra: pasa a mostrar el objetivo calculado
@@ -303,6 +328,12 @@ export default function App() {
         setRecetaParaAsignar(recetaDetalle.id);
     }
 
+    // Si está abierto el detalle, se cierra antes: así no quedan dos ventanas apiladas
+    function pedirIngreso() {
+        setModalRecetaAbierto(false);
+        setVentanaCuenta("ingreso");
+    }
+
     function terminarVentanaCuenta(texto) {
         setVentanaCuenta(null);
         setAviso({ texto });
@@ -327,15 +358,15 @@ export default function App() {
     const cuenta = cuentasPrendidas ? {
         estado: estadoSesion,
         usuario,
-        onEntrar: () => setVentanaCuenta("ingreso"),
+        onEntrar: pedirIngreso,
         onCambiarContrasena: () => setVentanaCuenta("contrasena"),
         onSalir: () => salir(),
     } : null;
 
     const accionesReceta = {
-        onToggleFavorito: alternarFavorito,
+        onToggleFavorito: sinCuenta ? pedirIngreso : alternarFavorito,
         onVerReceta: abrirDetalleReceta,
-        onAgregarPlan: setRecetaParaAsignar,
+        onAgregarPlan: sinCuenta ? pedirIngreso : setRecetaParaAsignar,
     };
 
     return (
@@ -358,55 +389,63 @@ export default function App() {
                     idCargandoDetalle={idCargandoDetalle}
                     accionesReceta={accionesReceta}
                 />
-                <Favoritos
-                    oculto={seccionActiva !== "favoritos"}
-                    favoritos={favoritos}
-                    idCargandoDetalle={idCargandoDetalle}
-                    accionesReceta={accionesReceta}
-                    onIrABuscar={() => setSeccionActiva("buscar")}
-                />
-                <Planificador
-                    oculto={seccionActiva !== "planificador"}
-                    plan={plan}
-                    recetas={recetasPlan}
-                    objetivo={objetivo}
-                    onIrAProgreso={() => setSeccionActiva("progreso")}
-                    onVerReceta={abrirDetalleReceta}
-                    onEliminar={eliminar}
-                    onSoltar={soltarEnPlan}
-                    onAbrirMover={abrirMover}
-                    onAbrirAgregar={(dia, franja) => setFranjaParaAgregar({ dia, franja })}
-                />
-                <ListaCompras
-                    oculto={seccionActiva !== "compras"}
-                    ingredientes={ingredientes}
-                    cargando={cargandoPlan}
-                    marcadas={marcadas}
-                    personas={personas}
-                    onCambiarPersonas={cambiarPersonas}
-                    onToggleCompra={alternarCompra}
-                    hayOcultas={ocultas.length > 0}
-                    onLimpiar={limpiarMarcadas}
-                    onRestaurar={restaurar}
-                />
-                <MiProgreso
-                    oculto={seccionActiva !== "progreso"}
-                    perfil={perfil}
-                    objetivo={objetivo}
-                    pesos={pesos}
-                    onGuardar={guardarPerfil}
-                    onCargarPeso={cargarPeso}
-                    onBorrarPeso={borrarPeso}
-                    onAviso={setAviso}
-                />
+                {sinCuenta ? (
+                    seccionActiva !== "buscar" && (
+                        <InvitacionCuenta seccion={seccionActiva} datos={{ favoritos, plan, pesos, perfil }} onEntrar={pedirIngreso} />
+                    )
+                ) : (
+                    <>
+                        <Favoritos
+                            oculto={seccionActiva !== "favoritos"}
+                            favoritos={favoritos}
+                            idCargandoDetalle={idCargandoDetalle}
+                            accionesReceta={accionesReceta}
+                            onIrABuscar={() => setSeccionActiva("buscar")}
+                        />
+                        <Planificador
+                            oculto={seccionActiva !== "planificador"}
+                            plan={plan}
+                            recetas={recetasPlan}
+                            objetivo={objetivo}
+                            onIrAProgreso={() => setSeccionActiva("progreso")}
+                            onVerReceta={abrirDetalleReceta}
+                            onEliminar={eliminar}
+                            onSoltar={soltarEnPlan}
+                            onAbrirMover={abrirMover}
+                            onAbrirAgregar={(dia, franja) => setFranjaParaAgregar({ dia, franja })}
+                        />
+                        <ListaCompras
+                            oculto={seccionActiva !== "compras"}
+                            ingredientes={ingredientes}
+                            cargando={cargandoPlan}
+                            marcadas={marcadas}
+                            personas={personas}
+                            onCambiarPersonas={cambiarPersonas}
+                            onToggleCompra={alternarCompra}
+                            hayOcultas={ocultas.length > 0}
+                            onLimpiar={limpiarMarcadas}
+                            onRestaurar={restaurar}
+                        />
+                        <MiProgreso
+                            oculto={seccionActiva !== "progreso"}
+                            perfil={perfil}
+                            objetivo={objetivo}
+                            pesos={pesos}
+                            onGuardar={guardarPerfil}
+                            onCargarPeso={cargarPeso}
+                            onBorrarPeso={borrarPeso}
+                            onAviso={setAviso}
+                        />
+                    </>
+                )}
             </div>
 
             <ModalReceta
                 abierto={modalRecetaAbierto}
                 receta={recetaDetalle}
                 esFavorito={favoritos.some(fav => fav.id === recetaDetalle?.id)}
-                onToggleFavorito={alternarFavoritoDetalle}
-                onAgregarPlan={agregarAlPlanDesdeDetalle}
+                onToggleFavorito={sinCuenta ? pedirIngreso : alternarFavoritoDetalle}
+                onAgregarPlan={sinCuenta ? pedirIngreso : agregarAlPlanDesdeDetalle}
                 onCerrar={() => setModalRecetaAbierto(false)}
             />
             <ModalAsignar
@@ -438,6 +477,8 @@ export default function App() {
                 onCerrar={() => setFranjaParaAgregar(null)}
             />
             <Bienvenida
+                // Con otra cuenta arranca de cero, sin lo que cargó la anterior
+                key={usuario?.id}
                 abierta={bienvenidaAbierta}
                 objetivo={objetivo}
                 onGuardar={terminarBienvenida}

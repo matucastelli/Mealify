@@ -2784,6 +2784,34 @@ footer {
     margin-bottom: var(--espaciado-chico);
 }
 
+/* Sin cuenta, en las secciones que la necesitan */
+.invitacion {
+    max-width: 480px;
+    margin: var(--espaciado-grande) auto;
+    padding: var(--espaciado-medio);
+    text-align: center;
+}
+
+.invitacion-icono {
+    font-size: 2rem;
+    color: var(--color-primario-claro);
+}
+
+.invitacion h2 {
+    margin: var(--espaciado-chico-medio) 0 4px;
+    font-size: 1.25rem;
+}
+
+.invitacion p {
+    margin-bottom: var(--espaciado-chico-medio);
+    color: #595959;
+}
+
+.invitacion .btn-principal {
+    margin-top: var(--espaciado-chico);
+    padding-inline: var(--espaciado-grande);
+}
+
 /* Elegir entre el plan de la cuenta y el del dispositivo */
 .migracion-planes {
     display: grid;
