@@ -1,3 +1,5 @@
+import { MAX_PERSONAS } from "./constantes.js";
+
 export function getFavoritos() {
     const datosGuardados = localStorage.getItem("favoritos");
     if (datosGuardados == null) {
@@ -116,6 +118,25 @@ export function restaurarCompras() {
     localStorage.removeItem("comprasOcultas");
     localStorage.removeItem("comprasMarcadas");
 }
+
+// Para cuántas personas se cocina: solo cambia las cantidades de la lista de compras
+export function getPersonas() {
+    try {
+        const personas = Number(localStorage.getItem("personas"));
+        return Number.isInteger(personas) && personas >= 1 && personas <= MAX_PERSONAS ? personas : 1;
+    } catch {
+        return 1;
+    }
+}
+
+export function guardarPersonas(personas) {
+    try {
+        localStorage.setItem("personas", String(personas));
+    } catch {
+        // localStorage lleno o no disponible: queda solo en memoria
+    }
+}
+
 // Perfil para el objetivo diario: { sexo, edad, altura, peso, actividad, meta, reparto }.
 // `reparto: null` es el recomendado. null si todavía no se cargó
 export function getPerfil() {

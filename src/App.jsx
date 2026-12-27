@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { buscarRecetas, obtenerRecetasRandom } from "./lib/api.js";
 import { obtenerRecetaCacheada } from "./lib/cacheRecetas.js";
-import { armarListaCompras, idsDelPlan } from "./lib/listaCompras.js";
+import { armarListaCompras, vecesEnElPlan } from "./lib/listaCompras.js";
 import { describirFranja } from "./lib/constantes.js";
 import { useFavoritos } from "./hooks/useFavoritos.js";
 import { usePlanSemanal } from "./hooks/usePlanSemanal.js";
@@ -78,12 +78,13 @@ export default function App() {
 
     const { favoritos, alternarFavorito } = useFavoritos();
     const { plan, asignar, eliminar, mover } = usePlanSemanal();
-    const { marcadas, ocultas, alternarCompra, limpiarMarcadas, mostrar, restaurar } = useCompras();
+    const { marcadas, ocultas, personas, alternarCompra, limpiarMarcadas, mostrar, restaurar, cambiarPersonas } = useCompras();
     const { perfil, objetivo, pesos, omitido, guardar: guardarPerfil, cargarPeso, borrarPeso, omitir: omitirPerfil } = usePerfil();
 
-    const idsPlan = idsDelPlan(plan);
+    const veces = vecesEnElPlan(plan);
+    const idsPlan = [...veces.keys()];
     const { recetas: recetasPlan, cargando: cargandoPlan } = useRecetasDetalle(idsPlan);
-    const ingredientes = armarListaCompras(idsPlan.map(id => recetasPlan.get(id)), ocultas);
+    const ingredientes = armarListaCompras(idsPlan.map(id => recetasPlan.get(id)), ocultas, { veces, personas });
 
     async function mostrarRecetasIniciales() {
         const idBusqueda = ++ultimaBusqueda.current;
@@ -325,6 +326,8 @@ export default function App() {
                     ingredientes={ingredientes}
                     cargando={cargandoPlan}
                     marcadas={marcadas}
+                    personas={personas}
+                    onCambiarPersonas={cambiarPersonas}
                     onToggleCompra={alternarCompra}
                     hayOcultas={ocultas.length > 0}
                     onLimpiar={limpiarMarcadas}

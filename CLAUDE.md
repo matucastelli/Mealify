@@ -8,7 +8,7 @@ Deploy: Vercel (push a main = deploy automático a producción).
 - API: Spoonacular, siempre a través de funciones serverless en /api (la key nunca va al cliente)
 - Íconos: Font Awesome (CDN). Tipografía: Poppins en toda la app (los controles la heredan con `font-family: inherit`)
 - Estilos: style.css global (se importa en src/main.jsx); los componentes usan las mismas clases/IDs que la versión vanilla
-- Persistencia: localStorage (favoritos, plan, comprasMarcadas, comprasOcultas), sessionStorage (cache recetas iniciales)
+- Persistencia: localStorage (favoritos, plan, comprasMarcadas, comprasOcultas, personas, perfil, perfilOmitido, pesos), sessionStorage (cache recetas iniciales)
 
 ## Estructura
 - src/App.jsx: estado de la app (sección activa, búsqueda, modales) y conexión entre componentes

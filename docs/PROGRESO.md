@@ -1,12 +1,12 @@
 # Progreso de Mealify
 
-> Última actualización: 2026-12-26 · Rama de trabajo: `mejoras-critica` (igual a `main`) · Último commit en main: `b5bb844 Merge pull request #17 from matucastelli/mejoras-critica`
+> Última actualización: 2026-12-26 · Rama de trabajo: `mejoras-critica` · Último commit: `feat: lista de compras por porción y personas` (falta el PR) · Último commit en main: `b5bb844 Merge pull request #17 from matucastelli/mejoras-critica`
 
 ## Estado actual
-El 2026-10-21 se armó el plan **Mealify fitness**, que suma recetas propias y macros con objetivo, y lo mezcla con lo que quedó pendiente de la crítica. La etapa 1 (contraste del naranja) está mergeada (PR #13). La etapa 2 (macros, objetivo y peso) tiene el diseño aprobado (`docs/superpowers/specs/2026-10-21-macros-objetivo-design.md`) y el plan de implementación (`docs/superpowers/plans/2026-10-26-macros-objetivo.md`). El 2.1 (nutrición en el detalle, PR #14) y el 2.2 (perfil, objetivo y bienvenida) junto con la entrada más dinámica (portada en cascada, cortina, bienvenida animada; PR #15) están mergeados y en producción. El 2.3 (registro de peso) y dos arreglos de Buscar (título en celular, recetas centradas) están mergeados (PR #16) y en producción. El 2.4 (macros en el planificador) está mergeado (PR #17) y en producción. No hay código a medias: `mejoras-critica` está igual a `main`.
+El 2026-10-21 se armó el plan **Mealify fitness**, que suma recetas propias y macros con objetivo, y lo mezcla con lo que quedó pendiente de la crítica. La etapa 1 (contraste del naranja) está mergeada (PR #13). La etapa 2 (macros, objetivo y peso) tiene el diseño aprobado (`docs/superpowers/specs/2026-10-21-macros-objetivo-design.md`) y el plan de implementación (`docs/superpowers/plans/2026-10-26-macros-objetivo.md`). El 2.1 (nutrición en el detalle, PR #14) y el 2.2 (perfil, objetivo y bienvenida) junto con la entrada más dinámica (portada en cascada, cortina, bienvenida animada; PR #15) están mergeados y en producción. El 2.3 (registro de peso) y dos arreglos de Buscar (título en celular, recetas centradas) están mergeados (PR #16) y en producción. El 2.4 (macros en el planificador) está mergeado (PR #17) y en producción. El 2.5 (lista de compras por porción y personas) está commiteado y subido en `mejoras-critica`; falta que el usuario lo pruebe en local y abrir el PR.
 
 ## Próximo paso
-Commit 2.5 (lista de compras por porción y personas), empezando por los bocetos (plan: `docs/superpowers/plans/2026-10-26-macros-objetivo.md`, sección 2.5). Es el último de la etapa 2.
+Probar el 2.5 en local, abrir el PR y mergearlo con "Create a merge commit"; después, `git pull origin main` en `mejoras-critica`. Con eso termina la etapa 2 y sigue la 3 (cuentas de usuario y base de datos), que necesita su diseño antes de programar.
 
 ## Plan en curso: Mealify fitness
 - [x] 1. Contraste del naranja (P1 de la crítica) (PR #13)
@@ -15,7 +15,7 @@ Commit 2.5 (lista de compras por porción y personas), empezando por los bocetos
   - [x] 2.2 Perfil y objetivo (pestaña "Mi progreso" y bienvenida) y entrada más dinámica (PR #15)
   - [x] 2.3 Registro de peso (gráfico y aviso de 7 días) y arreglos de Buscar (PR #16)
   - [x] 2.4 Macros en el planificador (PR #17)
-  - [ ] 2.5 Lista de compras por porción y personas ← siguiente
+  - [ ] 2.5 Lista de compras por porción y personas ← commiteado, falta el PR
 - [ ] 3. Cuentas de usuario + base de datos, para usar la app desde varios dispositivos (se migra lo guardado en el navegador). Candidato: Supabase; antes de sumarlo se consulta y se revisan los límites del plan gratis.
 - [ ] 4. Recetas propias: ingredientes con autocompletado de Spoonacular y macros con `/recipes/analyze`, guardadas ya en la base de datos. Antes de programar falta el brainstorming de detalle (dónde se crean, cómo se editan y se borran).
 - [ ] 5. Resultados de búsqueda (P2 de la crítica): "Sin categoría", filtros que desaparecen y ★ flotando.
@@ -32,6 +32,7 @@ Commit 2.5 (lista de compras por porción y personas), empezando por los bocetos
 - [x] 9. Pulido visual (tipografía en controles, grilla de favoritos, mockup de la landing) (PR #12)
 
 ## Decisiones
+- 2026-12-26: "Cocino para N personas" va en una franja naranja clara propia, arriba de la lista de compras (elegida sobre 3 bocetos), con "Una porción de cada receta por persona" y botones − y + de 44px; de 1 a 12 personas. Solo aparece si hay ingredientes. Una receta repetida en la semana se muestra como "Pollo Turbo ×2" en cada ingrediente (elegido sobre 2 bocetos).
 - 2026-10-30: los mocks nuevos de `mocks/` se suben solo si el usuario lo confirma; Claude pregunta antes de commitearlos (también en `CLAUDE.md`). Salió de que los de la prueba del 2.4 se subieron sin preguntar.
 - 2026-10-29: macros en el planificador (elegidos sobre bocetos: 3 de resumen y 3 de día). Resumen "A2": una tarjeta con el promedio de kcal por día en grande, "Objetivo: X kcal" con lápiz a Mi progreso y cuánto queda por encima o por debajo, y a la derecha una barra por macro contra el objetivo ("139 / 141 g"); alineada con el título de la sección y en una columna en celular. Día "B1": kcal "1.404 / 2.720" al lado del nombre (abajo si no entra), barra de color, estado ("En objetivo", "727 kcal de más", "Faltan 1.316 kcal") y los tres macros siempre a la vista, con nombre completo. Verde en objetivo (±10 %), rojo si se pasa, ámbar si falta. Una barra de macro que se pasa del objetivo queda llena en naranja (el ±10 % es solo para las kcal); decidido sin boceto, se puede cambiar.
 - 2026-10-27: los resultados de Buscar se centran en escritorio como Favoritos (columnas de 280 a 340px, la última fila arranca a la izquierda), y en celular el título de Buscar va a la izquierda como en las demás secciones (en escritorio sigue centrado, sobre el buscador). Pedido del usuario.
@@ -77,6 +78,8 @@ Commit 2.5 (lista de compras por porción y personas), empezando por los bocetos
 
 ## Bitácora
 ### 2026-12-26
+- Commit 2.5: lista de compras por porción. `armarListaCompras` multiplica cada cantidad por veces en el plan × personas ÷ porciones que rinde (sin porciones, la receta entera) y redondea los restos de la división; `vecesEnElPlan` reemplaza a `idsDelPlan`. `personas` en `storage.js` y `useCompras`. Franja `CocinoPara` en `ListaCompras.jsx`. `scripts/probar-compras.mjs` (7 casos, todos bien). Verificado en el navegador integrado: receta repetida, 1 → 2 personas, límites 1 y 12, guardado al recargar, teclado, marcados viejos (`nombre|unidad`), plan vacío, a 1024, 768, 390 y 320px sin scroll horizontal; `npm run build`. Las "Empanadillas chinas" rinden 24, así que una porción es una sola empanadilla (igual que en los macros).
+- Si Vite sirve una versión vieja de un archivo recién editado (se vio con `storage.js`), reiniciar `npm run dev`.
 - DESKTOP-PA57B7I sincronizada: `mejoras-critica` y `main` al día con GitHub (traen el 2.4). Sin dependencias nuevas. Revisado: `npm run build`, los dos scripts de prueba, las keys de Spoonacular y DeepL responden, y el planificador con macros funciona en local. Próximo: bocetos del 2.5.
 
 ### 2026-10-30
