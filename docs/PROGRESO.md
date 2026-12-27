@@ -3,10 +3,10 @@
 > Última actualización: 2026-12-26 · Rama de trabajo: `mejoras-critica` (igual a `main`) · Último commit en main: `6c6979d Merge pull request #18 from matucastelli/mejoras-critica`
 
 ## Estado actual
-El 2026-10-21 se armó el plan **Mealify fitness**, que suma recetas propias y macros con objetivo, y lo mezcla con lo que quedó pendiente de la crítica. La etapa 1 (contraste del naranja) está mergeada (PR #13). La etapa 2 (macros, objetivo y peso) tiene el diseño aprobado (`docs/superpowers/specs/2026-10-21-macros-objetivo-design.md`) y el plan de implementación (`docs/superpowers/plans/2026-10-26-macros-objetivo.md`). El 2.1 (nutrición en el detalle, PR #14) y el 2.2 (perfil, objetivo y bienvenida) junto con la entrada más dinámica (portada en cascada, cortina, bienvenida animada; PR #15) están mergeados y en producción. El 2.3 (registro de peso) y dos arreglos de Buscar (título en celular, recetas centradas) están mergeados (PR #16) y en producción. El 2.4 (macros en el planificador) está mergeado (PR #17) y en producción. El 2.5 (lista de compras por porción y personas) está mergeado (PR #18) y en producción: **la etapa 2 está terminada**. No hay código a medias.
+El 2026-10-21 se armó el plan **Mealify fitness**, que suma recetas propias y macros con objetivo, y lo mezcla con lo que quedó pendiente de la crítica. La etapa 1 (contraste del naranja) está mergeada (PR #13). La etapa 2 (macros, objetivo y peso) tiene el diseño aprobado (`docs/superpowers/specs/2026-10-21-macros-objetivo-design.md`) y el plan de implementación (`docs/superpowers/plans/2026-10-26-macros-objetivo.md`). El 2.1 (nutrición en el detalle, PR #14) y el 2.2 (perfil, objetivo y bienvenida) junto con la entrada más dinámica (portada en cascada, cortina, bienvenida animada; PR #15) están mergeados y en producción. El 2.3 (registro de peso) y dos arreglos de Buscar (título en celular, recetas centradas) están mergeados (PR #16) y en producción. El 2.4 (macros en el planificador) está mergeado (PR #17) y en producción. El 2.5 (lista de compras por porción y personas) está mergeado (PR #18) y en producción: **la etapa 2 está terminada**. La etapa 3 (cuentas y base de datos) tiene el diseño aprobado (`docs/superpowers/specs/2026-12-26-cuentas-base-datos-design.md`) y el plan en 6 PRs (`docs/superpowers/plans/2026-12-26-cuentas-base-datos.md`); todavía no se programó ni se instaló nada. No hay código a medias.
 
 ## Próximo paso
-Etapa 3: cuentas de usuario y base de datos. Antes de programar, hacer el diseño con el usuario: qué se guarda, cómo se inicia sesión, cómo se migra lo del navegador, y revisar los límites del plan gratis de Supabase (candidato, sin decidir).
+PR 3.1 (base de datos y seguridad). Antes, el usuario crea el proyecto en Supabase y carga las claves en `.env` y en Vercel, como dice el plan. Las claves no se pegan en el chat.
 
 ## Plan en curso: Mealify fitness
 - [x] 1. Contraste del naranja (P1 de la crítica) (PR #13)
@@ -16,7 +16,13 @@ Etapa 3: cuentas de usuario y base de datos. Antes de programar, hacer el diseñ
   - [x] 2.3 Registro de peso (gráfico y aviso de 7 días) y arreglos de Buscar (PR #16)
   - [x] 2.4 Macros en el planificador (PR #17)
   - [x] 2.5 Lista de compras por porción y personas (PR #18)
-- [ ] 3. ← siguiente. Cuentas de usuario + base de datos, para usar la app desde varios dispositivos (se migra lo guardado en el navegador). Candidato: Supabase; antes de sumarlo se consulta y se revisan los límites del plan gratis.
+- [ ] 3. Cuentas de usuario y base de datos con Supabase (diseño: `docs/superpowers/specs/2026-12-26-cuentas-base-datos-design.md`; plan: `docs/superpowers/plans/2026-12-26-cuentas-base-datos.md`). Son 6 commits/PRs:
+  - [ ] 3.1 Base de datos y seguridad ← siguiente
+  - [ ] 3.2 Ingreso y cuenta (faltan bocetos: código y contraseña nueva, cuenta en el menú del celular)
+  - [ ] 3.3 Datos en la cuenta
+  - [ ] 3.4 Migración
+  - [ ] 3.5 App limitada sin cuenta
+  - [ ] 3.6 Borrar la cuenta y lanzamiento (falta boceto: confirmación)
 - [ ] 4. Recetas propias: ingredientes con autocompletado de Spoonacular y macros con `/recipes/analyze`, guardadas ya en la base de datos. Antes de programar falta el brainstorming de detalle (dónde se crean, cómo se editan y se borran).
 - [ ] 5. Resultados de búsqueda (P2 de la crítica): "Sin categoría", filtros que desaparecen y ★ flotando.
 
@@ -32,6 +38,12 @@ Etapa 3: cuentas de usuario y base de datos. Antes de programar, hacer el diseñ
 - [x] 9. Pulido visual (tipografía en controles, grilla de favoritos, mockup de la landing) (PR #12)
 
 ## Decisiones
+- 2026-12-26: etapa 3 con **Supabase** (comparado con Firebase y Neon): SQL para las recetas propias e ingreso directo desde el navegador. Su plan gratis se pausa tras 7 días con poca actividad; se evita con tareas diarias de Vercel. Se aprobó sumar `@supabase/supabase-js`, que se instala en el 3.1.
+- 2026-12-26: se entra con Google o con email y contraseña. Los mails salen de un Gmail nuevo, creado solo para Mealify, porque el correo de Supabase no manda a usuarios reales y Resend exige un dominio propio.
+- 2026-12-26: sin cuenta la app queda limitada a buscar y ver recetas. En la cuenta se guarda todo (favoritos, plan, compras, personas, perfil y pesos) y se puede borrar.
+- 2026-12-26: si la cuenta y el dispositivo tienen datos distintos, gana la cuenta, pero se puede copiar el plan del dispositivo, que reemplaza al de la cuenta. Si la cuenta está vacía, se sube todo solo.
+- 2026-12-26: diseño de la etapa 3 (elegido sobre 3 bocetos de cada uno): ingreso en una ventana simple sobre la app, círculo con la inicial y menú arriba a la derecha, invitación dentro de cada sección sin cuenta, y ventana para elegir entre los dos planes al migrar.
+- 2026-12-26: las cuentas quedan apagadas en producción (`VITE_CUENTAS`) hasta el PR 3.6, porque cada merge sale a producción.
 - 2026-12-26: "Cocino para N personas" va en una franja naranja clara propia, arriba de la lista de compras (elegida sobre 3 bocetos), con "Una porción de cada receta por persona" y botones − y + de 44px; de 1 a 12 personas. Solo aparece si hay ingredientes. Una receta repetida en la semana se muestra como "Pollo Turbo ×2" en cada ingrediente (elegido sobre 2 bocetos).
 - 2026-10-30: los mocks nuevos de `mocks/` se suben solo si el usuario lo confirma; Claude pregunta antes de commitearlos (también en `CLAUDE.md`). Salió de que los de la prueba del 2.4 se subieron sin preguntar.
 - 2026-10-29: macros en el planificador (elegidos sobre bocetos: 3 de resumen y 3 de día). Resumen "A2": una tarjeta con el promedio de kcal por día en grande, "Objetivo: X kcal" con lápiz a Mi progreso y cuánto queda por encima o por debajo, y a la derecha una barra por macro contra el objetivo ("139 / 141 g"); alineada con el título de la sección y en una columna en celular. Día "B1": kcal "1.404 / 2.720" al lado del nombre (abajo si no entra), barra de color, estado ("En objetivo", "727 kcal de más", "Faltan 1.316 kcal") y los tres macros siempre a la vista, con nombre completo. Verde en objetivo (±10 %), rojo si se pasa, ámbar si falta. Una barra de macro que se pasa del objetivo queda llena en naranja (el ±10 % es solo para las kcal); decidido sin boceto, se puede cambiar.
@@ -78,6 +90,7 @@ Etapa 3: cuentas de usuario y base de datos. Antes de programar, hacer el diseñ
 
 ## Bitácora
 ### 2026-12-26
+- Diseño aprobado y plan de la etapa 3, con los límites de Supabase, Firebase, Neon, Vercel y Gmail revisados en su documentación. Aparte se vio que `ModalReceta.jsx` inserta HTML de Spoonacular sin limpiar cuando faltan los pasos separados: se arregla en el 3.2, antes de que haya sesiones guardadas en el navegador.
 - PR #18 mergeado (2.5): termina la etapa 2. Revisado en producción: receta repetida, personas de 2 a 3 y sin errores en la consola.
 - Commit 2.5: lista de compras por porción. `armarListaCompras` multiplica cada cantidad por veces en el plan × personas ÷ porciones que rinde (sin porciones, la receta entera) y redondea los restos de la división; `vecesEnElPlan` reemplaza a `idsDelPlan`. `personas` en `storage.js` y `useCompras`. Franja `CocinoPara` en `ListaCompras.jsx`. `scripts/probar-compras.mjs` (7 casos, todos bien). Verificado en el navegador integrado: receta repetida, 1 → 2 personas, límites 1 y 12, guardado al recargar, teclado, marcados viejos (`nombre|unidad`), plan vacío, a 1024, 768, 390 y 320px sin scroll horizontal; `npm run build`. Las "Empanadillas chinas" rinden 24, así que una porción es una sola empanadilla (igual que en los macros).
 - Si Vite sirve una versión vieja de un archivo recién editado (se vio con `storage.js`), reiniciar `npm run dev`.
