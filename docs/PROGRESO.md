@@ -8,7 +8,7 @@ El 2026-10-21 se armó el plan **Mealify fitness**, que suma recetas propias y m
 ## Próximo paso
 Revisión de detalles con el usuario, que quiere revisar **toda** la app:
 1. Contraseñas (ya decidido, falta programarlo): mínimo 8 caracteres con mayúscula, minúscula, número y símbolo, con una barra que se llena y dice qué falta; y escribirla dos veces al crear la cuenta, al restablecerla y al cambiarla. Hay que poner la misma regla en el panel de Supabase (lo hace el usuario).
-2. El resto de las pantallas, con una crítica de Impeccable. En LAPTOP-2UJ4PI2A ya está instalada; en DESKTOP-PA57B7I no (se instala con `npx impeccable install`). La crítica anterior, del 2026-10-17, está en `.impeccable/critique/`.
+2. El resto de las pantallas, con una crítica de Impeccable. Está instalada en las dos compus (en DESKTOP-PA57B7I, dentro del proyecto y sin subir a git). La crítica anterior, del 2026-10-17, está en `.impeccable/critique/`.
 
 Al terminar, prender las cuentas para todos siguiendo "Lanzamiento" en `supabase/README.md`.
 
@@ -105,6 +105,7 @@ Al terminar, prender las cuentas para todos siguiendo "Lanzamiento" en `supabase
 
 ## Bitácora
 ### 2026-12-27
+- En DESKTOP-PA57B7I se instalaron Impeccable y, para todos los proyectos (`~/.claude/skills`), las skills del documento de referencia que faltaban: `mobile-native`, `emil-design-eng`, `improve-animations`, `brainstorming`, `writing-plans`, `systematic-debugging`, `verification-before-completion`, `finishing-a-development-branch` y `find-skills`. `animate` y `find-animation-opportunities` ya no existen: su autor las fusionó con las otras.
 - PR #23 (3.5 y 3.6) mergeado. En producción: `/privacidad.html` publicada, `/api/cuenta` rechaza pedidos sin sesión, y las cuentas siguen apagadas.
 - 3.6, segunda parte: "Borrar mi cuenta" en el menú (`ModalBorrarCuenta.jsx`), `privacidad.html` como segunda entrada de Vite, y links desde "Creá tu cuenta" y, con las cuentas prendidas, el pie de la portada. Actualizados `CLAUDE.md`, `README.md` y `supabase/README.md`. Probado en el navegador con cuenta simulada: palabra mal escrita, falla del servidor, cancelar, borrar, celular de 320px y cuentas apagadas.
 - 3.6, primera parte: `api/cuenta.js` borra la cuenta y sus datos. Solo acepta DELETE, comprueba la sesión en Supabase y toma el id de ahí. Prueba nueva: `scripts/probar-borrar.mjs` (8 casos contra el Supabase real, con usuarios de prueba que se borran).
