@@ -1,13 +1,16 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { buscarRecetas, obtenerRecetasRandom } from "./lib/api.js";
 import { obtenerRecetaCacheada } from "./lib/cacheRecetas.js";
 import { armarListaCompras, vecesEnElPlan } from "./lib/listaCompras.js";
 import { describirFranja } from "./lib/constantes.js";
+import { cuentasPrendidas } from "./lib/supabase.js";
+import { cerrarSesion, PARAMETRO_VUELTA } from "./lib/cuenta.js";
 import { useFavoritos } from "./hooks/useFavoritos.js";
 import { usePlanSemanal } from "./hooks/usePlanSemanal.js";
 import { useCompras } from "./hooks/useCompras.js";
 import { useRecetasDetalle } from "./hooks/useRecetasDetalle.js";
 import { usePerfil } from "./hooks/usePerfil.js";
+import { useSesion } from "./hooks/useSesion.js";
 import Landing from "./components/Landing.jsx";
 import Header from "./components/Header.jsx";
 import Buscar from "./components/Buscar.jsx";
@@ -19,6 +22,8 @@ import Bienvenida from "./components/Bienvenida.jsx";
 import ModalReceta from "./components/ModalReceta.jsx";
 import ModalAsignar from "./components/ModalAsignar.jsx";
 import ModalElegirReceta from "./components/ModalElegirReceta.jsx";
+import ModalIngreso from "./components/ModalIngreso.jsx";
+import ModalContrasena from "./components/ModalContrasena.jsx";
 import Aviso from "./components/Aviso.jsx";
 import Cortina from "./components/Cortina.jsx";
 
@@ -47,8 +52,11 @@ function obtenerRecetasIniciales() {
     return promesaRecetasIniciales;
 }
 
+// Al volver de la página de Google se abre directo la app, sin pasar por la portada
+const vuelveDeGoogle = cuentasPrendidas && new URLSearchParams(window.location.search).has(PARAMETRO_VUELTA);
+
 export default function App() {
-    const [mostrarApp, setMostrarApp] = useState(false);
+    const [mostrarApp, setMostrarApp] = useState(vuelveDeGoogle);
     const [seccionActiva, setSeccionActiva] = useState("buscar");
 
     const [textoBusqueda, setTextoBusqueda] = useState("");
@@ -75,6 +83,10 @@ export default function App() {
     const [bienvenidaAbierta, setBienvenidaAbierta] = useState(false);
     // Fase de la cortina naranja entre la portada y la app: "cubriendo", "descubriendo" o null
     const [faseCortina, setFaseCortina] = useState(null);
+    // Ventana de la cuenta abierta: "ingreso", "contrasena" o null
+    const [ventanaCuenta, setVentanaCuenta] = useState(null);
+    const { estado: estadoSesion, usuario } = useSesion();
+    const faltaAvisarVuelta = useRef(vuelveDeGoogle);
 
     const { favoritos, alternarFavorito } = useFavoritos();
     const { plan, asignar, eliminar, mover } = usePlanSemanal();
@@ -98,6 +110,18 @@ export default function App() {
             setEstadoBusqueda("error");
         }
     }
+
+    useEffect(() => {
+        if (vuelveDeGoogle) mostrarRecetasIniciales();
+    }, []);
+
+    // Cuando ya se sabe si Google dejó la sesión iniciada: avisa y limpia la dirección
+    useEffect(() => {
+        if (!faltaAvisarVuelta.current || estadoSesion === "cargando") return;
+        faltaAvisarVuelta.current = false;
+        window.history.replaceState(null, "", window.location.pathname);
+        setAviso({ texto: estadoSesion === "conCuenta" ? "Ya entraste a tu cuenta" : "No pudimos entrar con Google. Probá de nuevo." });
+    }, [estadoSesion]);
 
     async function buscar(termino) {
         // Si llega la respuesta de una búsqueda vieja (o ya se volvió al inicio), se descarta
@@ -276,6 +300,28 @@ export default function App() {
         setRecetaParaAsignar(recetaDetalle.id);
     }
 
+    function terminarVentanaCuenta(texto) {
+        setVentanaCuenta(null);
+        setAviso({ texto });
+    }
+
+    async function salir() {
+        try {
+            await cerrarSesion();
+            setAviso({ texto: "Cerraste sesión" });
+        } catch (error) {
+            setAviso({ texto: error.message });
+        }
+    }
+
+    const cuenta = cuentasPrendidas ? {
+        estado: estadoSesion,
+        usuario,
+        onEntrar: () => setVentanaCuenta("ingreso"),
+        onCambiarContrasena: () => setVentanaCuenta("contrasena"),
+        onSalir: salir,
+    } : null;
+
     const accionesReceta = {
         onToggleFavorito: alternarFavorito,
         onVerReceta: abrirDetalleReceta,
@@ -287,7 +333,7 @@ export default function App() {
             <Landing oculto={mostrarApp} onEmpezar={empezar} />
 
             <div id="app" className={mostrarApp ? "" : "oculto"}>
-                <Header seccionActiva={seccionActiva} onCambiarSeccion={setSeccionActiva} onClickMarca={volverAlInicio} />
+                <Header seccionActiva={seccionActiva} onCambiarSeccion={setSeccionActiva} onClickMarca={volverAlInicio} cuenta={cuenta} />
                 <Buscar
                     oculto={seccionActiva !== "buscar"}
                     texto={textoBusqueda}
@@ -388,6 +434,8 @@ export default function App() {
                 onOmitir={omitirBienvenida}
                 onCerrar={() => setBienvenidaAbierta(false)}
             />
+            {ventanaCuenta === "ingreso" && <ModalIngreso onCerrar={() => setVentanaCuenta(null)} onListo={terminarVentanaCuenta} />}
+            {ventanaCuenta === "contrasena" && <ModalContrasena onCerrar={() => setVentanaCuenta(null)} onListo={terminarVentanaCuenta} />}
             <Cortina fase={faseCortina} onTerminarFase={terminarFaseCortina} />
             <Aviso aviso={aviso} onCerrar={() => setAviso(null)} />
         </>

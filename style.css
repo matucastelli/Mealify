@@ -2609,6 +2609,323 @@ footer {
     margin-top: var(--espaciado-medio);
 }
 
+/*-------- Cuenta --------*/
+
+/* Ventanas de ingreso y de contraseña */
+#modal-ingreso .modal-contenido,
+#modal-contrasena .modal-contenido {
+    max-width: 380px;
+}
+
+#modal-ingreso h3,
+#modal-contrasena h3 {
+    padding-right: var(--espaciado-medio);
+    font-size: 1.25rem;
+    line-height: 1.3;
+}
+
+#modal-contrasena h3 {
+    margin-bottom: var(--espaciado-medio);
+}
+
+.ingreso-paso,
+.ingreso-ayuda {
+    font-size: 0.8rem;
+    color: #595959;
+}
+
+.ingreso-texto {
+    margin: 4px 0 var(--espaciado-medio);
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+}
+
+.ingreso-ayuda {
+    text-align: center;
+}
+
+.ingreso-mensaje {
+    margin: var(--espaciado-chico) 0;
+    font-size: 0.85rem;
+}
+
+.btn-google {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--espaciado-chico);
+    width: 100%;
+    min-height: 44px;
+    margin-top: var(--espaciado-medio);
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--color-texto);
+    background-color: var(--color-fondo);
+    border: 1px solid #747775;
+    border-radius: var(--radio-borde);
+    cursor: pointer;
+}
+
+/* "o con tu email" entre dos líneas */
+.ingreso-separador {
+    display: flex;
+    align-items: center;
+    gap: var(--espaciado-chico);
+    margin: var(--espaciado-medio) 0;
+    font-size: 0.85rem;
+    color: #595959;
+}
+
+.ingreso-separador::before,
+.ingreso-separador::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background-color: var(--color-terciario);
+}
+
+#modal-ingreso .campo-perfil,
+#modal-contrasena .campo-perfil {
+    margin-bottom: var(--espaciado-chico-medio);
+}
+
+/* 16px: con menos, el celular hace zoom al tocar el campo */
+.campo-ingreso input {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 var(--espaciado-chico-medio);
+    font-size: 1rem;
+    background-color: var(--color-fondo);
+    border: 1px solid #8a8a8a;
+    border-radius: var(--radio-borde);
+}
+
+.campo-ingreso input[aria-invalid="true"],
+.casilleros.con-error .casillero {
+    border-color: #c0392b;
+}
+
+.campo-con-ojo {
+    position: relative;
+}
+
+.campo-con-ojo input {
+    padding-right: 48px;
+}
+
+.campo-con-ojo button {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 44px;
+    height: 44px;
+    color: #595959;
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+
+/* El campo real va encima, transparente; los casilleros solo muestran lo escrito */
+.casilleros {
+    position: relative;
+    display: flex;
+    gap: 6px;
+}
+
+.casilleros input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    font-size: 1rem;
+    opacity: 0;
+    cursor: text;
+}
+
+.casillero {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    height: 52px;
+    font-size: 1.4rem;
+    font-weight: 600;
+    border: 1px solid #8a8a8a;
+    border-radius: var(--radio-borde);
+}
+
+.casillero.activo {
+    border-color: var(--color-primario);
+    box-shadow: 0 0 0 1px var(--color-primario);
+}
+
+#modal-ingreso form .btn-principal,
+#modal-contrasena form .btn-principal {
+    width: 100%;
+    margin-top: 4px;
+}
+
+.ingreso-link {
+    display: block;
+    width: 100%;
+    font-size: 0.9rem;
+}
+
+.ingreso-cambio {
+    font-size: 0.9rem;
+    text-align: center;
+}
+
+.parrafo-receta {
+    margin-bottom: var(--espaciado-chico);
+}
+
+/* "Entrar", o el círculo con la inicial y su menú */
+.btn-entrar {
+    min-height: 44px;
+    padding: 0 var(--espaciado-medio);
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--color-primario);
+    background-color: transparent;
+    border: 1px solid var(--color-primario);
+    border-radius: var(--radio-borde);
+    cursor: pointer;
+}
+
+.cuenta {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.btn-cuenta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    background: none;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.cuenta-inicial {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    font-weight: 600;
+    color: var(--color-fondo);
+    background-color: var(--color-primario);
+    border-radius: 50%;
+}
+
+.cuenta-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    width: 260px;
+    padding: 4px 0;
+    background-color: var(--color-fondo);
+    border: 1px solid var(--color-terciario);
+    border-radius: var(--radio-borde);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+}
+
+.cuenta-menu .cuenta-datos {
+    padding: var(--espaciado-chico) var(--espaciado-medio);
+    margin-bottom: 4px;
+    font-weight: 500;
+    border-bottom: 1px solid var(--color-terciario);
+}
+
+.cuenta-email {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 0.85rem;
+    font-weight: 400;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cuenta-opcion {
+    display: flex;
+    align-items: center;
+    gap: var(--espaciado-chico);
+    width: 100%;
+    min-height: 44px;
+    padding: 0 var(--espaciado-medio);
+    font-size: 0.9rem;
+    color: var(--color-texto);
+    text-align: left;
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+
+.cuenta-opcion i {
+    width: 1.25rem;
+    text-align: center;
+}
+
+@media (hover: hover) {
+    .cuenta-opcion:hover,
+    .btn-entrar:hover {
+        background-color: var(--color-secundario);
+    }
+}
+
+/* Celular: al pie del menú lateral */
+.cuenta-movil {
+    margin-top: auto;
+    padding-top: var(--espaciado-medio);
+    border-top: 1px solid var(--color-terciario);
+}
+
+.cuenta-movil .btn-entrar {
+    width: 100%;
+}
+
+.cuenta-movil .cuenta-datos {
+    display: flex;
+    align-items: center;
+    gap: var(--espaciado-chico);
+}
+
+.cuenta-movil .cuenta-opcion {
+    padding: 0 var(--espaciado-chico);
+}
+
+@media (min-width: 768px) {
+    /* Los tabs quedan contra la derecha, al lado de la cuenta */
+    #header-principal.con-cuenta {
+        gap: var(--espaciado-medio);
+    }
+
+    #header-principal.con-cuenta #nav-principal {
+        margin-left: auto;
+    }
+}
+
+/* En tablet, los cinco tabs y la cuenta no entran con el tamaño de escritorio */
+@media (min-width: 768px) and (max-width: 1023px) {
+    #header-principal.con-cuenta {
+        gap: var(--espaciado-chico);
+    }
+
+    #header-principal.con-cuenta .tab {
+        padding: var(--espaciado-chico) 4px;
+        font-size: 0.95rem;
+    }
+}
+
+/*-------- Ends Cuenta --------*/
+
 /* Todos los botones responden al apretarlos: se achican un poco (va al final para ganarle
    al hover de .btn-pill). Se anima siempre */
 .btn-principal,
@@ -2619,7 +2936,9 @@ footer {
 .btn-filtro,
 .btn-favorito-detalle,
 .opciones-botones label,
-.btn-pill {
+.btn-pill,
+.btn-google,
+.btn-entrar {
     transition: transform 0.15s ease, background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -2631,6 +2950,8 @@ footer {
 .btn-filtro:active,
 .btn-favorito-detalle:active,
 .opciones-botones label:active,
-.btn-pill:active {
+.btn-pill:active,
+.btn-google:active,
+.btn-entrar:active {
     transform: scale(0.97);
 }

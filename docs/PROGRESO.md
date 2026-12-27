@@ -1,12 +1,12 @@
 # Progreso de Mealify
 
-> Última actualización: 2026-12-26 · Rama de trabajo: `mejoras-critica` (igual a `main`) · Último commit en main: `6c6979d Merge pull request #18 from matucastelli/mejoras-critica`
+> Última actualización: 2026-12-27 · Rama de trabajo: `mejoras-critica` · Último commit de código: `b550880 feat: ingreso con Google o email y cuenta en el encabezado`
 
 ## Estado actual
-El 2026-10-21 se armó el plan **Mealify fitness**, que suma recetas propias y macros con objetivo, y lo mezcla con lo que quedó pendiente de la crítica. La etapa 1 (contraste del naranja) está mergeada (PR #13). La etapa 2 (macros, objetivo y peso) tiene el diseño aprobado (`docs/superpowers/specs/2026-10-21-macros-objetivo-design.md`) y el plan de implementación (`docs/superpowers/plans/2026-10-26-macros-objetivo.md`). El 2.1 (nutrición en el detalle, PR #14) y el 2.2 (perfil, objetivo y bienvenida) junto con la entrada más dinámica (portada en cascada, cortina, bienvenida animada; PR #15) están mergeados y en producción. El 2.3 (registro de peso) y dos arreglos de Buscar (título en celular, recetas centradas) están mergeados (PR #16) y en producción. El 2.4 (macros en el planificador) está mergeado (PR #17) y en producción. El 2.5 (lista de compras por porción y personas) está mergeado (PR #18) y en producción: **la etapa 2 está terminada**. La etapa 3 (cuentas y base de datos) tiene el diseño aprobado (`docs/superpowers/specs/2026-12-26-cuentas-base-datos-design.md`) y el plan en 6 PRs (`docs/superpowers/plans/2026-12-26-cuentas-base-datos.md`); el 3.1 (base de datos y seguridad) está programado y probado contra el Supabase real, y falta abrir y mergear su PR. No hay código a medias.
+El 2026-10-21 se armó el plan **Mealify fitness**, que suma recetas propias y macros con objetivo, y lo mezcla con lo que quedó pendiente de la crítica. La etapa 1 (contraste del naranja) está mergeada (PR #13). La etapa 2 (macros, objetivo y peso) tiene el diseño aprobado (`docs/superpowers/specs/2026-10-21-macros-objetivo-design.md`) y el plan de implementación (`docs/superpowers/plans/2026-10-26-macros-objetivo.md`). El 2.1 (nutrición en el detalle, PR #14) y el 2.2 (perfil, objetivo y bienvenida) junto con la entrada más dinámica (portada en cascada, cortina, bienvenida animada; PR #15) están mergeados y en producción. El 2.3 (registro de peso) y dos arreglos de Buscar (título en celular, recetas centradas) están mergeados (PR #16) y en producción. El 2.4 (macros en el planificador) está mergeado (PR #17) y en producción. El 2.5 (lista de compras por porción y personas) está mergeado (PR #18) y en producción: **la etapa 2 está terminada**. La etapa 3 (cuentas y base de datos) tiene el diseño aprobado (`docs/superpowers/specs/2026-12-26-cuentas-base-datos-design.md`) y el plan en 6 PRs (`docs/superpowers/plans/2026-12-26-cuentas-base-datos.md`); el 3.1 (base de datos y seguridad) está mergeado (PR #19) y en producción, sin cambios visibles en la app. El 3.2 (ingreso y cuenta) está programado, configurado y probado en local con Google y mails de verdad: falta mergear su PR. No hay código a medias.
 
 ## Próximo paso
-Abrir y mergear el PR del 3.1. Después del merge, revisar en Vercel que las tareas de `/api/mantener` corran (son tres por día, solo en producción). Luego, los bocetos del 3.2 (código y contraseña nueva, cuenta en el menú del celular) y lo que carga el usuario: Gmail nuevo como SMTP y credencial de Google.
+Mergear el PR del 3.2 y seguir con el 3.3 (datos en la cuenta).
 
 ## Plan en curso: Mealify fitness
 - [x] 1. Contraste del naranja (P1 de la crítica) (PR #13)
@@ -17,12 +17,13 @@ Abrir y mergear el PR del 3.1. Después del merge, revisar en Vercel que las tar
   - [x] 2.4 Macros en el planificador (PR #17)
   - [x] 2.5 Lista de compras por porción y personas (PR #18)
 - [ ] 3. Cuentas de usuario y base de datos con Supabase (diseño: `docs/superpowers/specs/2026-12-26-cuentas-base-datos-design.md`; plan: `docs/superpowers/plans/2026-12-26-cuentas-base-datos.md`). Son 6 commits/PRs:
-  - [ ] 3.1 Base de datos y seguridad ← hecho, falta mergear el PR
-  - [ ] 3.2 Ingreso y cuenta (faltan bocetos: código y contraseña nueva, cuenta en el menú del celular)
+  - [x] 3.1 Base de datos y seguridad (PR #19)
+  - [ ] 3.2 Ingreso y cuenta ← listo, falta mergear el PR
   - [ ] 3.3 Datos en la cuenta
   - [ ] 3.4 Migración
   - [ ] 3.5 App limitada sin cuenta
-  - [ ] 3.6 Borrar la cuenta y lanzamiento (falta boceto: confirmación)
+  - [ ] 3.6 Borrar la cuenta y lanzamiento (faltan: boceto de la confirmación, página de privacidad y publicar la app en Google)
+  - [ ] Revisión de detalles con el usuario, con el 3.6 programado y antes de prender las cuentas en producción (lista en el plan de la etapa 3)
 - [ ] 4. Recetas propias: ingredientes con autocompletado de Spoonacular y macros con `/recipes/analyze`, guardadas ya en la base de datos. Antes de programar falta el brainstorming de detalle (dónde se crean, cómo se editan y se borran).
 - [ ] 5. Resultados de búsqueda (P2 de la crítica): "Sin categoría", filtros que desaparecen y ★ flotando.
 
@@ -38,6 +39,8 @@ Abrir y mergear el PR del 3.1. Después del merge, revisar en Vercel que las tar
 - [x] 9. Pulido visual (tipografía en controles, grilla de favoritos, mockup de la landing) (PR #12)
 
 ## Decisiones
+- 2026-12-27: la app de Google queda en modo de prueba hasta el 3.6 — para publicarla, Google exige una página principal y una política de privacidad, que todavía no existe. Mientras tanto se prueba con mails cargados como usuarios de prueba.
+- 2026-12-26: ingreso (elegido sobre bocetos): el código del mail se escribe en seis casilleros (por detrás es un solo campo, para que ande pegar y el autocompletado); recuperar la contraseña es en dos pasos, código y después contraseña nueva; en celular, la cuenta va al pie del menú lateral con todo a la vista. "Borrar mi cuenta" aparece recién en el 3.6.
 - 2026-12-26: etapa 3 con **Supabase** (comparado con Firebase y Neon): SQL para las recetas propias e ingreso directo desde el navegador. Su plan gratis se pausa tras 7 días con poca actividad; se evita con tareas diarias de Vercel. Se aprobó sumar `@supabase/supabase-js`, que se instala en el 3.1.
 - 2026-12-26: se entra con Google o con email y contraseña. Los mails salen de un Gmail nuevo, creado solo para Mealify, porque el correo de Supabase no manda a usuarios reales y Resend exige un dominio propio.
 - 2026-12-26: sin cuenta la app queda limitada a buscar y ver recetas. En la cuenta se guarda todo (favoritos, plan, compras, personas, perfil y pesos) y se puede borrar.
@@ -81,7 +84,7 @@ Abrir y mergear el PR del 3.1. Después del merge, revisar en Vercel que las tar
 ## Pendientes para la otra compu
 - En LAPTOP-2UJ4PI2A, agregar al `.env` las tres claves de Supabase: `VITE_SUPABASE_URL`, `VITE_SUPABASE_CLAVE_PUBLICABLE` y `SUPABASE_CLAVE_SECRETA` (están en el panel de Supabase). En DESKTOP-PA57B7I y en Vercel ya están.
 - `supabase/migraciones/001_cuentas.sql` ya se corrió en Supabase: no hay que volver a correrlo.
-- En Supabase falta poner 8 como largo mínimo de contraseña (hace falta para el 3.2).
+- El panel de Supabase se configura una sola vez (`supabase/README.md`): no depende de la compu. En el `.env` de cada compu va `VITE_CUENTAS=si` para ver las cuentas en local.
 - Aparte de la etapa 3: `npm audit` marca 4 vulnerabilidades en `axios`, `vite` y dos paquetes que usan. Va en un PR propio, con `npm audit fix`.
 - Para retomar en cualquiera de las dos compus: `git fetch`, `git switch mejoras-critica` y `git pull --ff-only`. Con el 3.1 se sumó `@supabase/supabase-js`: hace falta `npm install`. Si `npm run dev` estaba corriendo, reiniciarlo.
 - En el navegador integrado de LAPTOP-2UJ4PI2A (local, puerto 5174) quedaron datos de prueba: perfil de hombre de 78,5 kg y un plan de lunes a jueves.
@@ -93,7 +96,12 @@ Abrir y mergear el PR del 3.1. Después del merge, revisar en Vercel que las tar
 - Opcional, en la otra compu: instalar GitHub CLI (`winget install GitHub.cli` y `gh auth login`) para que Claude pueda crear los PRs, y crear `.claude/settings.local.json` con la atribución desactivada, igual que en LAPTOP-2UJ4PI2A.
 
 ## Bitácora
+### 2026-12-27
+- 3.2 configurado por el usuario en Supabase (SMTP con el Gmail de Mealify, plantillas, direcciones) y en Google Cloud (modo de prueba). Verificado en local contra el Supabase real: alta con código por mail e ingreso con Google; por script: código de 6 números y rechazo de contraseñas de menos de 8. El usuario confirmó que todo anda, también en local con mails de verdad.
+
 ### 2026-12-26
+- Commit 3.2: ingreso y cuenta, visibles solo con `VITE_CUENTAS=si`. `ModalIngreso.jsx` (entrar, crear cuenta, código, recuperar), `CamposIngreso.jsx`, `ModalContrasena.jsx`, `MenuCuenta.jsx` (escritorio y celular), `useSesion`, `src/lib/supabase.js`, `cuenta.js` e `ingreso.js`; plantillas de mail en `supabase/plantillas/`. `ModalReceta.jsx` ya no inserta el HTML de Spoonacular: lo muestra como texto (`textoHtml.js`). Verificado en el navegador integrado con un servidor de ingreso simulado: errores, código mal y vacío, reenviar, cuenta sin confirmar, recuperar, cambiar contraseña, Google bien y cancelado, sin conexión, recarga y cerrar sesión; teclado y foco; 320, 390, 768, 1024 y 1440px sin scroll horizontal; contraste mínimo 5,24:1. Contra el Supabase real, por script: código bueno, malo y reusado, recuperar y cambiar la contraseña. Con las cuentas apagadas la app no cambia y la librería no entra en el build; prendidas suma unos 57 KB comprimidos. Falta: mails y Google de verdad.
+- PR #19 mergeado (3.1). En producción, `/api/mantener` corrido desde Vercel respondió 200. Falta controlar, alrededor del 2027-01-09, que Supabase no se haya pausado.
 - Commit 3.1: base de datos y seguridad. `supabase/migraciones/001_cuentas.sql` (cinco tablas con validaciones, RLS, permisos explícitos e `importar_datos` y `reemplazar_plan`), corrido por el usuario en su proyecto de Supabase (región São Paulo). `/api/mantener` con tres tareas diarias en `vercel.json` para que no se pause, protegido con `CRON_SECRET`. Se sumó `@supabase/supabase-js`. Verificado: el SQL en un Postgres temporal; `scripts/probar-rls.mjs` contra el proyecto real (43 casos, todos bien; crea dos usuarios de prueba y los borra); `/api/mantener` da 401 sin la clave correcta y 200 con ella; `npm run build` y la clave secreta no está en `dist/`; los tres scripts anteriores siguen bien. En la app no cambia nada todavía.
 - Diseño aprobado y plan de la etapa 3, con los límites de Supabase, Firebase, Neon, Vercel y Gmail revisados en su documentación. Aparte se vio que `ModalReceta.jsx` inserta HTML de Spoonacular sin limpiar cuando faltan los pasos separados: se arregla en el 3.2, antes de que haya sesiones guardadas en el navegador.
 - PR #18 mergeado (2.5): termina la etapa 2. Revisado en producción: receta repetida, personas de 2 a 3 y sin errores en la consola.

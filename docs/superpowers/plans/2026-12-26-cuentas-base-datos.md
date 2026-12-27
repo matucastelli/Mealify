@@ -61,6 +61,8 @@ Son 6 PRs. Hasta el 3.6, las cuentas solo se ven en local y en los previews (`VI
 **Verificación**: recorrido sin cuenta completo; datos viejos intactos hasta entrar; bienvenida una sola vez y no encima de la ventana de migración; teclado, contraste y anchos.
 
 ## 3.6 Borrar la cuenta y lanzamiento
+**Antes de lanzar:** hacer la página de política de privacidad (qué se guarda, para qué, y cómo borrarlo; diseño y texto a elegir con el usuario), cargarla en Google Auth Platform > Desarrollo de la marca y publicar la app. Google no deja publicarla sin eso.
+
 **Boceto pendiente**: confirmación para borrar la cuenta.
 
 - `api/cuenta.js`: solo acepta `DELETE`, comprueba la sesión en Supabase y borra a ese usuario con la clave secreta. El id nunca viene del pedido.
@@ -70,6 +72,11 @@ Son 6 PRs. Hasta el 3.6, las cuentas solo se ven en local y en los previews (`VI
 - **Lanzamiento (usuario)**: `VITE_CUENTAS=si` en Production de Vercel y publicar la pantalla de Google para cualquier usuario.
 
 **Verificación**: borrar sin sesión y con una sesión inválida da 401; después de borrar no queda ninguna fila; `probar-rls.mjs` otra vez; en producción, crear una cuenta, migrar, usarla en dos dispositivos y borrarla. A las dos semanas, revisar que el proyecto no se pausó.
+
+## Revisión de detalles (antes de prender las cuentas en producción)
+Pedida por el usuario el 2026-12-27: con todo programado, recorrer la app pantalla por pantalla y decidir juntos qué mejorar. Ideas anotadas hasta ahora:
+- Pedir la contraseña dos veces al restablecerla (ver también al crear la cuenta y al cambiarla).
+- Contraseñas más seguras que solo 8 caracteres: símbolos, números, mayúsculas. La regla tiene que ser la misma en la app (`src/lib/ingreso.js`) y en Supabase.
 
 ## Orden y dependencias
 3.1 → 3.2 → 3.3 → 3.4 → 3.5 → 3.6. Cada uno necesita el anterior. La etapa 4 arranca después del 3.6.

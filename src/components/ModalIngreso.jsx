@@ -1,0 +1,228 @@
+import { useEffect, useRef, useState } from "react";
+import Modal from "./Modal.jsx";
+import { CampoCodigo, CampoContrasena, CampoEmail } from "./CamposIngreso.jsx";
+import {
+    cambiarContrasena, confirmarCodigoContrasena, confirmarCuenta, crearCuenta, entrar,
+    entrarConGoogle, pedirCodigoContrasena, reenviarCodigoCuenta,
+} from "../lib/cuenta.js";
+import { LARGO_CODIGO, validarCodigo, validarContrasena, validarContrasenaNueva, validarEmail } from "../lib/ingreso.js";
+
+const TITULOS = {
+    entrar: "Entrá a Mealify",
+    crear: "Creá tu cuenta",
+    recuperar: "Recuperá tu contraseña",
+    codigo: "Revisá tu mail",
+    nueva: "Elegí tu contraseña nueva",
+};
+
+const BOTONES = {
+    entrar: "Entrar",
+    crear: "Crear cuenta",
+    recuperar: "Mandarme el código",
+    codigo: "Confirmar",
+    nueva: "Guardar y entrar",
+};
+
+// Ventana de ingreso. Los pasos posibles son:
+//   entrar
+//   crear → codigo
+//   recuperar → codigo → nueva
+// Se monta al abrirse, así siempre arranca de cero. `onListo` recibe el texto del aviso
+export default function ModalIngreso({ onCerrar, onListo }) {
+    const [paso, setPaso] = useState("entrar");
+    // Para qué es el código: "crear" o "recuperar"
+    const [motivo, setMotivo] = useState(null);
+    const [email, setEmail] = useState("");
+    const [contrasena, setContrasena] = useState("");
+    const [codigo, setCodigo] = useState("");
+    const [errores, setErrores] = useState({});
+    const [mensaje, setMensaje] = useState("");
+    const [enviando, setEnviando] = useState(false);
+    // Si se cierra la ventana en medio de un pedido, la respuesta ya no abre avisos ni cambia de paso
+    const montada = useRef(true);
+    useEffect(() => {
+        montada.current = true;
+        return () => { montada.current = false; };
+    }, []);
+
+    const mail = email.trim();
+    const recuperando = motivo === "recuperar" && (paso === "codigo" || paso === "nueva");
+
+    function irA(nuevo) {
+        setPaso(nuevo);
+        setErrores({});
+        setMensaje("");
+        setCodigo("");
+        // La contraseña escrita solo sirve en su paso; el mail se conserva
+        setContrasena("");
+    }
+
+    function irAlCodigo(nuevoMotivo) {
+        setMotivo(nuevoMotivo);
+        irA("codigo");
+    }
+
+    function terminar(texto) {
+        if (montada.current) onListo(texto);
+    }
+
+    // Un pedido a la vez; si falla, el mensaje queda en la ventana
+    async function ejecutar(accion) {
+        if (enviando) return;
+        setEnviando(true);
+        setErrores({});
+        setMensaje("");
+        try {
+            await accion();
+        } catch (error) {
+            setErrores({ general: error.message });
+        } finally {
+            setEnviando(false);
+        }
+    }
+
+    const ACCIONES = {
+        async entrar() {
+            try {
+                await entrar(mail, contrasena);
+            } catch (error) {
+                if (error.codigo !== "email_not_confirmed") throw error;
+                // La cuenta existe pero nunca se confirmó: se le manda otro código
+                await reenviarCodigoCuenta(mail);
+                irAlCodigo("crear");
+                return;
+            }
+            terminar("Ya entraste a tu cuenta");
+        },
+        async crear() {
+            await crearCuenta(mail, contrasena);
+            irAlCodigo("crear");
+        },
+        async recuperar() {
+            await pedirCodigoContrasena(mail);
+            irAlCodigo("recuperar");
+        },
+        async codigo() {
+            if (motivo === "crear") {
+                await confirmarCuenta(mail, codigo);
+                terminar("Listo: tu cuenta está creada");
+            } else {
+                await confirmarCodigoContrasena(mail, codigo);
+                irA("nueva");
+            }
+        },
+        async nueva() {
+            await cambiarContrasena(contrasena);
+            terminar("Guardamos tu contraseña nueva");
+        },
+    };
+
+    function validar() {
+        const encontrados = {
+            email: ["entrar", "crear", "recuperar"].includes(paso) ? validarEmail(email) : undefined,
+            contrasena: paso === "entrar" ? validarContrasena(contrasena)
+                : ["crear", "nueva"].includes(paso) ? validarContrasenaNueva(contrasena)
+                : undefined,
+            codigo: paso === "codigo" ? validarCodigo(codigo) : undefined,
+        };
+        return Object.values(encontrados).some(Boolean) ? encontrados : null;
+    }
+
+    function enviar(e) {
+        e.preventDefault();
+        const encontrados = validar();
+        if (encontrados) {
+            setErrores(encontrados);
+            setMensaje("");
+            return;
+        }
+        ejecutar(ACCIONES[paso]);
+    }
+
+    function reenviar() {
+        ejecutar(async () => {
+            await (motivo === "crear" ? reenviarCodigoCuenta(mail) : pedirCodigoContrasena(mail));
+            setMensaje("Te mandamos otro código.");
+        });
+    }
+
+    function cambiar(campo, setCampo) {
+        return valor => {
+            setCampo(valor);
+            setErrores({ ...errores, [campo]: undefined, general: undefined });
+        };
+    }
+
+    return (
+        <Modal id="modal-ingreso" abierto onCerrar={onCerrar} idTitulo="titulo-ingreso" idBotonCerrar="btnCerrarIngreso">
+            {recuperando && <p className="ingreso-paso">Paso {paso === "codigo" ? 1 : 2} de 2</p>}
+            <h3 id="titulo-ingreso">{TITULOS[paso]}</h3>
+            {paso === "entrar" && <p className="ingreso-texto">Tu plan y tus favoritos, en todos tus dispositivos.</p>}
+            {paso === "recuperar" && <p className="ingreso-texto">Escribí tu mail y te mandamos un código para elegir una nueva.</p>}
+            {paso === "codigo" && (
+                <p id="ingreso-codigo-texto" className="ingreso-texto">
+                    Mandamos un código de {LARGO_CODIGO} números a <strong>{mail}</strong>
+                </p>
+            )}
+
+            {(paso === "entrar" || paso === "crear") && (
+                <>
+                    <button type="button" className="btn-google" onClick={() => ejecutar(entrarConGoogle)}>
+                        <i className="fa-brands fa-google" aria-hidden="true"></i> Continuar con Google
+                    </button>
+                    <p className="ingreso-separador"><span>o con tu email</span></p>
+                </>
+            )}
+
+            {/* La key vuelve a armar el formulario en cada paso: el foco va al primer campo */}
+            <form key={paso} onSubmit={enviar} noValidate>
+                {["entrar", "crear", "recuperar"].includes(paso) && (
+                    <CampoEmail valor={email} error={errores.email} autoFocus={paso !== "entrar"} onCambiar={cambiar("email", setEmail)} />
+                )}
+                {["entrar", "crear", "nueva"].includes(paso) && (
+                    <CampoContrasena
+                        etiqueta={paso === "nueva" ? "Contraseña nueva" : undefined}
+                        nueva={paso !== "entrar"}
+                        autoFocus={paso === "nueva"}
+                        valor={contrasena}
+                        error={errores.contrasena}
+                        onCambiar={cambiar("contrasena", setContrasena)}
+                    />
+                )}
+                {paso === "codigo" && (
+                    <CampoCodigo valor={codigo} error={errores.codigo} idDescripcion="ingreso-codigo-texto" onCambiar={cambiar("codigo", setCodigo)} />
+                )}
+                <div role="alert">{errores.general && <p className="mensaje-error">{errores.general}</p>}</div>
+                <div role="status">{mensaje && <p className="ingreso-mensaje">{mensaje}</p>}</div>
+                {/* Sin `disabled` mientras se envía: un botón deshabilitado pierde el foco */}
+                <button type="submit" className="btn-principal" aria-busy={enviando}>
+                    {enviando ? "Un momento…" : BOTONES[paso]}
+                </button>
+            </form>
+
+            {paso === "entrar" && (
+                <>
+                    <button type="button" className="btn-link ingreso-link" onClick={() => irA("recuperar")}>¿Olvidaste tu contraseña?</button>
+                    <p className="ingreso-cambio">¿No tenés cuenta? <button type="button" className="btn-link" onClick={() => irA("crear")}>Creá una</button></p>
+                </>
+            )}
+            {paso === "crear" && (
+                <p className="ingreso-cambio">¿Ya tenés cuenta? <button type="button" className="btn-link" onClick={() => irA("entrar")}>Entrá</button></p>
+            )}
+            {paso === "recuperar" && (
+                <button type="button" className="btn-link ingreso-link" onClick={() => irA("entrar")}>Volver</button>
+            )}
+            {paso === "codigo" && (
+                <>
+                    <button type="button" className="btn-link ingreso-link" onClick={reenviar}>Reenviar código</button>
+                    <p className="ingreso-ayuda">
+                        {motivo === "crear"
+                            ? "¿No te llegó? Mirá en el correo no deseado. Si ya tenías cuenta, probá con Google o recuperá tu contraseña."
+                            : "¿No te llegó? Mirá en el correo no deseado y fijate que el mail esté bien escrito."}
+                    </p>
+                    <button type="button" className="btn-link ingreso-link" onClick={() => irA(motivo === "crear" ? "entrar" : "recuperar")}>Volver</button>
+                </>
+            )}
+        </Modal>
+    );
+}
