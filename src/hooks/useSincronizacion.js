@@ -1,7 +1,8 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase.js";
 import { crearNube } from "../lib/nube.js";
 import { crearSincronizador } from "../lib/sincronizar.js";
+import { crearMigrador } from "../lib/migracion.js";
 import { filasDesdeLocal, tieneDatos } from "../lib/datosCuenta.js";
 import { borrarDatosLocales, cambiarCuentaLocal, escribirDatosLocales, getCuentaLocal, leerDatosLocales } from "../lib/storage.js";
 
@@ -9,14 +10,31 @@ import { borrarDatosLocales, cambiarCuentaLocal, escribirDatosLocales, getCuenta
 const lectores = new Set();
 const releerTodo = () => lectores.forEach(releer => releer());
 
-let avisarFalla = () => {};
+let mostrarAviso = () => {};
+let mostrarPregunta = () => {};
+
+const nube = supabase == null ? null : crearNube(supabase);
+const copia = { leer: leerDatosLocales, escribir: escribirDatosLocales, dueno: getCuentaLocal, cambiarDueno: cambiarCuentaLocal };
 
 // null con las cuentas apagadas: la app queda solo con localStorage
-const sincronizador = supabase == null ? null : crearSincronizador({
-    nube: crearNube(supabase),
-    copia: { leer: leerDatosLocales, escribir: escribirDatosLocales, dueno: getCuentaLocal, cambiarDueno: cambiarCuentaLocal },
+const sincronizador = nube == null ? null : crearSincronizador({
+    nube,
+    copia,
     alTraer: releerTodo,
-    alFallar: () => avisarFalla(),
+    alFallar: () => mostrarAviso({ texto: "No pudimos guardar el cambio. Probá de nuevo." }),
+});
+
+const migrador = nube == null ? null : crearMigrador({
+    nube,
+    copia,
+    sincronizador,
+    alTraer: releerTodo,
+    alCambiar: pregunta => mostrarPregunta(pregunta),
+    alSubir: () => mostrarAviso({ texto: "Pasamos tus datos a tu cuenta" }),
+    alFallar: () => mostrarAviso({
+        texto: "No pudimos pasar tus datos a tu cuenta. Siguen en este dispositivo.",
+        accion: { texto: "Reintentar", onClick: () => migrador.reintentar() },
+    }),
 });
 
 // Los hooks de datos la llaman después de cada cambio. Sin cuenta no hace nada
@@ -56,6 +74,7 @@ function elegirConexion(estado, usuarioId) {
     const cuenta = estado === "conCuenta" ? usuarioId : null;
     const conectada = sincronizador.conectadaA();
     if (conectada !== cuenta) sincronizador.desconectar();
+    if (cuenta == null) migrador.cancelar();
 
     // Al salir o entrar con otra cuenta no queda la copia de la anterior: la compu puede ser
     // compartida. Al salir se respeta la de una cuenta que otra pestaña ya haya abierto
@@ -64,17 +83,20 @@ function elegirConexion(estado, usuarioId) {
     if (dueno !== cuenta || conectada !== cuenta) releerTodo();
     if (cuenta == null) return;
 
-    // Datos de antes de tener cuenta: ni se suben ni se borran hasta que exista la migración (3.4)
-    if (getCuentaLocal() == null && tieneDatos(filasDesdeLocal(leerDatosLocales()))) return;
-    sincronizador.conectar(cuenta);
+    // Datos de antes de tener cuenta: primero se resuelve qué hacer con ellos
+    if (getCuentaLocal() == null && tieneDatos(filasDesdeLocal(leerDatosLocales()))) migrador.empezar(cuenta);
+    else sincronizador.conectar(cuenta);
 }
 
-// Conecta la copia local con la cuenta y la actualiza al volver a la app
-export function useSincronizacion({ estado, usuario }, onFalla) {
+// Conecta la copia local con la cuenta y la actualiza al volver a la app. `migracion` es lo que
+// hay que preguntar al entrar con datos en el dispositivo y en la cuenta, o null
+export function useSincronizacion({ estado, usuario }, onAviso) {
     const usuarioId = usuario?.id;
+    const [migracion, setMigracion] = useState(null);
 
     useEffect(() => {
-        avisarFalla = onFalla;
+        mostrarAviso = onAviso;
+        mostrarPregunta = setMigracion;
     });
 
     useEffect(() => {
@@ -84,16 +106,24 @@ export function useSincronizacion({ estado, usuario }, onFalla) {
     useEffect(() => {
         if (sincronizador == null) return;
         function alVolver() {
-            if (document.visibilityState === "visible") sincronizador.refrescar();
+            if (document.visibilityState !== "visible") return;
+            sincronizador.refrescar();
+            migrador.reintentar();
+        }
+        // Otra pestaña cambió la copia, que es la misma para todas
+        function alCambiarOtraPestana() {
+            migrador.revisar();
+            releerTodo();
         }
         document.addEventListener("visibilitychange", alVolver);
         window.addEventListener("online", alVolver);
-        // Otra pestaña cambió la copia, que es la misma para todas
-        window.addEventListener("storage", releerTodo);
+        window.addEventListener("storage", alCambiarOtraPestana);
         return () => {
             document.removeEventListener("visibilitychange", alVolver);
             window.removeEventListener("online", alVolver);
-            window.removeEventListener("storage", releerTodo);
+            window.removeEventListener("storage", alCambiarOtraPestana);
         };
     }, []);
+
+    return { migracion, elegirPlan: plan => migrador.elegir(plan) };
 }

@@ -47,6 +47,32 @@ try {
     }
 
     const vacia = await compu.traer(usuarioId);
+    const nuevos = localDesdeFilas(vacia);
+    await caso("subir a una cuenta vacía, no pisar una con datos y reemplazar solo el plan", async () => {
+        nuevos.favoritos = [receta(2), receta(1)];
+        nuevos.plan.lunes.cena = ["2", "1"];
+        nuevos.marcadas = ["pan 1\" corte"];
+        nuevos.personas = 2;
+        nuevos.pesos = [{ fecha: "2026-12-27", kg: 70.5 }];
+        nuevos.perfil = { sexo: "hombre", edad: 40, altura: 180, peso: 70.5, actividad: "moderada", meta: "subir", reparto: { proteinaPorKg: 2, grasasPct: 30 } };
+        await compu.importar(filasDesdeLocal(nuevos));
+        assert.deepEqual(localDesdeFilas(await celular.traer(usuarioId)), nuevos);
+        await assert.rejects(celular.importar(filasDesdeLocal(nuevos)), { message: "cuenta_con_datos" });
+        nuevos.plan.lunes.cena = [];
+        nuevos.plan.viernes.almuerzo = ["3"];
+        nuevos.marcadas = [];
+        nuevos.ocultas = ["sal"];
+        const { plan, compras } = filasDesdeLocal(nuevos);
+        await celular.reemplazarPlan(plan, compras);
+        assert.deepEqual(localDesdeFilas(await compu.traer(usuarioId)), nuevos);
+    });
+    // Se deja vacía otra vez para lo que sigue
+    for (const tabla of ["favoritos", "plan", "compras", "pesos"]) {
+        const filas = (await compu.traer(usuarioId))[tabla];
+        if (filas.length > 0) await compu.guardar(usuarioId, { tabla, accion: "sacar", filas });
+    }
+    await compu.guardar(usuarioId, { tabla: "perfiles", accion: "poner", filas: vacia.perfiles });
+
     const datos = localDesdeFilas(vacia);
     await caso("cuenta nueva: vacía", () => {
         assert.equal(datos.perfil, null);

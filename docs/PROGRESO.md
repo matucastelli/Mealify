@@ -1,12 +1,12 @@
 # Progreso de Mealify
 
-> Última actualización: 2026-12-27 · Rama de trabajo: `mejoras-critica` · Último commit de código: `feat: guardar los datos en la cuenta y sincronizarlos` (3.3)
+> Última actualización: 2026-12-27 · Rama de trabajo: `mejoras-critica` · Último commit de código: `feat: pasar a la cuenta los datos que ya había en el dispositivo` (3.4)
 
 ## Estado actual
-El 2026-10-21 se armó el plan **Mealify fitness**, que suma recetas propias y macros con objetivo, y lo mezcla con lo que quedó pendiente de la crítica. La etapa 1 (contraste del naranja) está mergeada (PR #13). La etapa 2 (macros, objetivo y peso) tiene el diseño aprobado (`docs/superpowers/specs/2026-10-21-macros-objetivo-design.md`) y el plan de implementación (`docs/superpowers/plans/2026-10-26-macros-objetivo.md`). El 2.1 (nutrición en el detalle, PR #14) y el 2.2 (perfil, objetivo y bienvenida) junto con la entrada más dinámica (portada en cascada, cortina, bienvenida animada; PR #15) están mergeados y en producción. El 2.3 (registro de peso) y dos arreglos de Buscar (título en celular, recetas centradas) están mergeados (PR #16) y en producción. El 2.4 (macros en el planificador) está mergeado (PR #17) y en producción. El 2.5 (lista de compras por porción y personas) está mergeado (PR #18) y en producción: **la etapa 2 está terminada**. La etapa 3 (cuentas y base de datos) tiene el diseño aprobado (`docs/superpowers/specs/2026-12-26-cuentas-base-datos-design.md`) y el plan en 6 PRs (`docs/superpowers/plans/2026-12-26-cuentas-base-datos.md`); el 3.1 (base de datos y seguridad) está mergeado (PR #19) y en producción, sin cambios visibles en la app. El 3.2 (ingreso y cuenta) está mergeado (PR #20). El 3.3 (los datos se guardan en la cuenta) está programado y probado: falta mergear su PR. No hay código a medias.
+El 2026-10-21 se armó el plan **Mealify fitness**, que suma recetas propias y macros con objetivo, y lo mezcla con lo que quedó pendiente de la crítica. La etapa 1 (contraste del naranja) está mergeada (PR #13). La etapa 2 (macros, objetivo y peso) tiene el diseño aprobado (`docs/superpowers/specs/2026-10-21-macros-objetivo-design.md`) y el plan de implementación (`docs/superpowers/plans/2026-10-26-macros-objetivo.md`). El 2.1 (nutrición en el detalle, PR #14) y el 2.2 (perfil, objetivo y bienvenida) junto con la entrada más dinámica (portada en cascada, cortina, bienvenida animada; PR #15) están mergeados y en producción. El 2.3 (registro de peso) y dos arreglos de Buscar (título en celular, recetas centradas) están mergeados (PR #16) y en producción. El 2.4 (macros en el planificador) está mergeado (PR #17) y en producción. El 2.5 (lista de compras por porción y personas) está mergeado (PR #18) y en producción: **la etapa 2 está terminada**. La etapa 3 (cuentas y base de datos) tiene el diseño aprobado (`docs/superpowers/specs/2026-12-26-cuentas-base-datos-design.md`) y el plan en 6 PRs (`docs/superpowers/plans/2026-12-26-cuentas-base-datos.md`); el 3.1 (base de datos y seguridad) está mergeado (PR #19) y en producción, sin cambios visibles en la app. El 3.2 (ingreso y cuenta) está mergeado (PR #20). El 3.3 (los datos se guardan en la cuenta) está mergeado (PR #21). El 3.4 (migración de los datos del dispositivo) está programado y probado: falta mergear su PR. No hay código a medias.
 
 ## Próximo paso
-Mergear el PR del 3.3 y seguir con el 3.4 (migración): qué pasa con los datos que ya había en el dispositivo al entrar.
+Mergear el PR del 3.4 y seguir con el 3.5 (app limitada sin cuenta): invitación a entrar en Favoritos, Planificador, Lista de compras y Mi progreso.
 
 ## Plan en curso: Mealify fitness
 - [x] 1. Contraste del naranja (P1 de la crítica) (PR #13)
@@ -19,8 +19,8 @@ Mergear el PR del 3.3 y seguir con el 3.4 (migración): qué pasa con los datos 
 - [ ] 3. Cuentas de usuario y base de datos con Supabase (diseño: `docs/superpowers/specs/2026-12-26-cuentas-base-datos-design.md`; plan: `docs/superpowers/plans/2026-12-26-cuentas-base-datos.md`). Son 6 commits/PRs:
   - [x] 3.1 Base de datos y seguridad (PR #19)
   - [x] 3.2 Ingreso y cuenta (PR #20)
-  - [ ] 3.3 Datos en la cuenta ← listo, falta mergear el PR
-  - [ ] 3.4 Migración
+  - [x] 3.3 Datos en la cuenta (PR #21)
+  - [ ] 3.4 Migración ← listo, falta mergear el PR
   - [ ] 3.5 App limitada sin cuenta
   - [ ] 3.6 Borrar la cuenta y lanzamiento (faltan: boceto de la confirmación, página de privacidad y publicar la app en Google)
   - [ ] Revisión de detalles con el usuario, con el 3.6 programado y antes de prender las cuentas en producción (lista en el plan de la etapa 3)
@@ -82,7 +82,6 @@ Mergear el PR del 3.3 y seguir con el 3.4 (migración): qué pasa con los datos 
 - 2026-10-12: los commits se hacen en el orden del plan; aunque aparezca algo de un commit posterior (por ejemplo la grilla de favoritos, del 9), no se adelanta.
 
 ## Pendientes para la otra compu
-- Hasta el 3.4, si el navegador ya tenía datos de antes de tener cuenta, entrar no los sube ni los sincroniza. Para probar el 3.3, usar una ventana de incógnito.
 - En LAPTOP-2UJ4PI2A, agregar al `.env` las tres claves de Supabase: `VITE_SUPABASE_URL`, `VITE_SUPABASE_CLAVE_PUBLICABLE` y `SUPABASE_CLAVE_SECRETA` (están en el panel de Supabase). En DESKTOP-PA57B7I y en Vercel ya están.
 - `supabase/migraciones/001_cuentas.sql` ya se corrió en Supabase: no hay que volver a correrlo.
 - El panel de Supabase se configura una sola vez (`supabase/README.md`): no depende de la compu. En el `.env` de cada compu va `VITE_CUENTAS=si` para ver las cuentas en local.
@@ -98,6 +97,7 @@ Mergear el PR del 3.3 y seguir con el 3.4 (migración): qué pasa con los datos 
 
 ## Bitácora
 ### 2026-12-27
+- 3.4: al entrar en un dispositivo con datos de antes, si la cuenta está vacía se sube todo; si tiene datos, `ModalMigracion.jsx` (boceto A) pregunta con qué plan seguir y dice qué se borra. Solo cuenta como perdido lo que no está ya en la cuenta; si no se pierde nada y los planes son iguales, no pregunta. Cerrar la ventana cancela el ingreso sin borrar nada. Lógica en `src/lib/migracion.js`. `probar-cuenta.mjs` pasa a 33 casos y `probar-nube.mjs` a 6. En el navegador, con cuenta simulada: subida, los dos planes, cancelar, corte de red y reintento, abrir desde la portada, teclado y 320px.
 - 3.3: favoritos, plan, compras, personas, perfil y pesos se guardan en la cuenta. localStorage es una copia, con las mismas claves y forma; se suman `cuentaLocal` (dueño de la copia) y `sesionCuenta` (la sesión de Supabase). `datosCuenta.js` (conversión y diferencias), `nube.js` (pedidos), `sincronizar.js` (orden de los cambios) y `useSincronizacion.js`. Se manda solo la diferencia con lo último que se sabe de la cuenta. Pruebas nuevas: `probar-cuenta.mjs` (21 casos, sin red) y `probar-nube.mjs` (dos dispositivos contra el Supabase real). En el navegador, con cuenta simulada: cambios cruzados entre dos dispositivos, dos pestañas, base caída (vuelve atrás y avisa), sesión vencida sin conexión, cerrar sesión y cambiar de cuenta. Errores encontrados y corregidos ahí: al salir se seguían viendo los datos de la cuenta anterior, y una pestaña no mostraba lo cambiado en otra.
 - 3.2 configurado por el usuario en Supabase (SMTP con el Gmail de Mealify, plantillas, direcciones) y en Google Cloud (modo de prueba). Verificado en local contra el Supabase real: alta con código por mail e ingreso con Google; por script: código de 6 números y rechazo de contraseñas de menos de 8. El usuario confirmó que todo anda, también en local con mails de verdad.
 

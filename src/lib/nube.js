@@ -57,5 +57,24 @@ export function crearNube(cliente) {
         ));
     }
 
-    return { traer, guardar };
+    // Sube todo a una cuenta vacía, de una vez. Si ya tiene datos lanza "cuenta_con_datos"
+    async function importar({ perfiles: [{ personas, perfil_omitido, ...perfil }], favoritos, plan, compras, pesos }) {
+        await pedir(cliente.rpc("importar_datos", {
+            datos: {
+                perfil: perfil.sexo == null ? null : perfil,
+                personas,
+                perfil_omitido,
+                favoritos: favoritos.map(fila => fila.receta),
+                plan,
+                compras,
+                pesos,
+            },
+        }));
+    }
+
+    async function reemplazarPlan(plan, compras) {
+        await pedir(cliente.rpc("reemplazar_plan", { nuevo_plan: plan, nuevas_compras: compras }));
+    }
+
+    return { traer, guardar, importar, reemplazarPlan };
 }

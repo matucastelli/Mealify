@@ -2613,12 +2613,14 @@ footer {
 
 /* Ventanas de ingreso y de contraseña */
 #modal-ingreso .modal-contenido,
-#modal-contrasena .modal-contenido {
+#modal-contrasena .modal-contenido,
+#modal-migracion .modal-contenido {
     max-width: 380px;
 }
 
 #modal-ingreso h3,
-#modal-contrasena h3 {
+#modal-contrasena h3,
+#modal-migracion h3 {
     padding-right: var(--espaciado-medio);
     font-size: 1.25rem;
     line-height: 1.3;
@@ -2761,7 +2763,8 @@ footer {
 }
 
 #modal-ingreso form .btn-principal,
-#modal-contrasena form .btn-principal {
+#modal-contrasena form .btn-principal,
+#modal-migracion form .btn-principal {
     width: 100%;
     margin-top: 4px;
 }
@@ -2779,6 +2782,59 @@ footer {
 
 .parrafo-receta {
     margin-bottom: var(--espaciado-chico);
+}
+
+/* Elegir entre el plan de la cuenta y el del dispositivo */
+.migracion-planes {
+    display: grid;
+    gap: var(--espaciado-chico);
+    border: none;
+}
+
+.migracion-planes label {
+    display: flex;
+    align-items: center;
+    gap: var(--espaciado-chico-medio);
+    padding: var(--espaciado-chico-medio);
+    font-size: 0.9rem;
+    /* La elegida tiene el borde más grueso: con el margen no se mueve nada */
+    border: 1px solid #8a8a8a;
+    margin: 1px;
+    border-radius: var(--radio-borde);
+    cursor: pointer;
+}
+
+.migracion-planes label.elegida {
+    margin: 0;
+    background-color: #FDF4EF;
+    border: 2px solid var(--color-primario);
+}
+
+.migracion-planes label:has(input:focus-visible) {
+    outline: 3px solid var(--color-primario);
+    outline-offset: 2px;
+}
+
+.migracion-planes input {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    accent-color: var(--color-primario);
+    outline: none;
+}
+
+.migracion-detalle {
+    display: block;
+    color: #595959;
+}
+
+.migracion-nota {
+    margin: var(--espaciado-chico-medio) 0;
+    padding: var(--espaciado-chico-medio);
+    font-size: 0.85rem;
+    background-color: var(--color-secundario);
+    border-radius: var(--radio-borde);
 }
 
 /* "Entrar", o el círculo con la inicial y su menú */
