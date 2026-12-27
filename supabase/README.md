@@ -20,7 +20,7 @@ Las reglas de la contraseña y el largo del código también están en `src/lib/
 
 ## Lanzamiento
 En este orden, cuando se prendan las cuentas para todos:
-1. En Vercel, cargar `VITE_CUENTAS=si` en Production y volver a desplegar. La portada pasa a mostrar el link a la página de privacidad, que Google pide.
+1. En Vercel, cargar en Production `VITE_CUENTAS` (el valor es exactamente `si`: en minúscula, sin tilde, comillas ni espacios), `VITE_SUPABASE_URL` y `VITE_SUPABASE_CLAVE_PUBLICABLE` (hasta el lanzamiento están solo en Preview), y volver a desplegar. La portada pasa a mostrar el link a la página de privacidad, que Google pide.
 2. En Google Auth Platform > Desarrollo de la marca, cargar la página principal (`https://mealify-mtt.vercel.app`) y la política de privacidad (`https://mealify-mtt.vercel.app/privacidad.html`).
 3. En Google Auth Platform > Público, publicar la app. Hasta entonces solo entran con Google los usuarios de prueba.
 4. En producción: crear una cuenta, usarla en dos dispositivos y borrarla.
