@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { getPerfil, guardarPerfil, getPerfilOmitido, omitirPerfil, getPesos, guardarPesos } from "../lib/storage.js";
 import { calcularObjetivo } from "../lib/macros.js";
 import { agregarPeso, quitarPeso, fechaDeHoy } from "../lib/pesos.js";
+import { guardarEnCuenta, useDatosTraidos } from "./useSincronizacion.js";
 
 // Los perfiles de antes del registro de peso no tienen pesos: su peso pasa a ser el de hoy
 function pesosIniciales() {
@@ -19,6 +20,13 @@ export function usePerfil() {
     const [omitido, setOmitido] = useState(getPerfilOmitido);
     // Lo último guardado, para las funciones que se llaman más tarde (el "Deshacer" de un aviso)
     const actual = useRef({ perfil, pesos });
+
+    useDatosTraidos(() => {
+        actual.current = { perfil: getPerfil(), pesos: getPesos() };
+        setPerfil(actual.current.perfil);
+        setPesos(actual.current.pesos);
+        setOmitido(getPerfilOmitido());
+    });
 
     function actualizarPerfil(nuevoPerfil) {
         guardarPerfil(nuevoPerfil);
@@ -46,19 +54,23 @@ export function usePerfil() {
         } else {
             actualizarPerfil(nuevoPerfil);
         }
+        guardarEnCuenta();
     }
 
     function cargarPeso(fecha, kg) {
         actualizarPesos(agregarPeso(actual.current.pesos, fecha, kg), actual.current.perfil);
+        guardarEnCuenta();
     }
 
     function borrarPeso(fecha) {
         actualizarPesos(quitarPeso(actual.current.pesos, fecha), actual.current.perfil);
+        guardarEnCuenta();
     }
 
     function omitir() {
         omitirPerfil();
         setOmitido(true);
+        guardarEnCuenta();
     }
 
     const objetivo = perfil == null ? null : calcularObjetivo(perfil);

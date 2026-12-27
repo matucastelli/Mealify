@@ -1,0 +1,187 @@
+// Pasa los datos de la forma de localStorage a las filas de las tablas y al revés, y compara
+// dos versiones para saber qué cambió (funciones puras, sin React, storage ni red).
+import { DIAS, FRANJAS } from "./constantes.js";
+
+const CAMPOS_PERFIL = ["sexo", "edad", "altura", "actividad", "meta", "reparto"];
+// Las recetas al azar llegan completas: en la cuenta va solo lo que usan las tarjetas
+const CAMPOS_RECETA = ["id", "title", "image", "imageType", "dishTypes"];
+
+// `clave`: columnas que identifican la fila dentro de la cuenta (el perfil es una sola).
+// `orden`: cómo se piden
+export const TABLAS = {
+    perfiles: { clave: [], columnas: [...CAMPOS_PERFIL, "personas", "perfil_omitido"], orden: [] },
+    favoritos: { clave: ["receta_id"], columnas: ["receta_id", "receta"], orden: ["creado"] },
+    plan: { clave: ["dia", "franja", "receta_id"], columnas: ["dia", "franja", "receta_id", "orden"], orden: ["orden", "receta_id"] },
+    compras: { clave: ["clave"], columnas: ["clave", "estado"], orden: ["clave"] },
+    pesos: { clave: ["fecha"], columnas: ["fecha", "kg"], orden: ["fecha"] },
+};
+
+const PERFIL_VACIO = {
+    ...Object.fromEntries(CAMPOS_PERFIL.map(campo => [campo, null])),
+    personas: 1,
+    perfil_omitido: false,
+};
+
+const FILAS_VACIAS = { perfiles: [PERFIL_VACIO], favoritos: [], plan: [], compras: [], pesos: [] };
+
+const iguales = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const claveDe = (tabla, fila) => JSON.stringify(TABLAS[tabla].clave.map(columna => fila[columna]));
+const elegir = (objeto, campos) => Object.fromEntries(campos.filter(campo => objeto[campo] !== undefined).map(campo => [campo, objeto[campo]]));
+
+// jsonb no conserva el orden de las propiedades: se rearman siempre igual para poder comparar
+function ordenarReparto(reparto) {
+    return reparto == null ? null : { proteinaPorKg: reparto.proteinaPorKg, grasasPct: reparto.grasasPct };
+}
+
+// Lo que llega de la base. Una cuenta nueva todavía no tiene la fila del perfil
+export function filasDesdeCuenta(tablas) {
+    return {
+        ...tablas,
+        perfiles: tablas.perfiles.length > 0
+            ? tablas.perfiles.map(fila => ({ ...fila, reparto: ordenarReparto(fila.reparto) }))
+            : [PERFIL_VACIO],
+        favoritos: tablas.favoritos.map(fila => ({ ...fila, receta: elegir(fila.receta, CAMPOS_RECETA) })),
+    };
+}
+
+// Posiciones de la subsecuencia creciente más larga: las recetas que no hace falta mover
+function posicionesFijas(ordenes) {
+    const largo = [];
+    const anterior = [];
+    let ultima = -1;
+    ordenes.forEach((orden, i) => {
+        if (orden == null) return;
+        largo[i] = 1;
+        anterior[i] = -1;
+        for (let j = 0; j < i; j++) {
+            if (ordenes[j] != null && ordenes[j] < orden && largo[j] + 1 > largo[i]) {
+                largo[i] = largo[j] + 1;
+                anterior[i] = j;
+            }
+        }
+        if (ultima === -1 || largo[i] > largo[ultima]) ultima = i;
+    });
+    const fijas = new Set();
+    for (let i = ultima; i !== -1; i = anterior[i]) fijas.add(i);
+    return fijas;
+}
+
+// Número de orden de cada receta de una franja. Las que siguen en su lugar conservan el suyo y
+// las nuevas o movidas toman uno intermedio: así, mover una receta cambia una sola fila
+export function asignarOrdenes(ids, ordenPrevio) {
+    const previos = ids.map(id => ordenPrevio.get(id));
+    const fijas = posicionesFijas(previos);
+    const ordenes = previos.map((orden, i) => fijas.has(i) ? orden : null);
+
+    for (let i = 0; i < ordenes.length; i++) {
+        if (ordenes[i] != null) continue;
+        let fin = i;
+        while (fin < ordenes.length && ordenes[fin] == null) fin++;
+        const cantidad = fin - i;
+        const antes = i > 0 ? ordenes[i - 1] : null;
+        const despues = fin < ordenes.length ? ordenes[fin] : null;
+        for (let k = 0; k < cantidad; k++) {
+            if (antes == null && despues == null) ordenes[i + k] = k;
+            else if (despues == null) ordenes[i + k] = antes + k + 1;
+            else if (antes == null) ordenes[i + k] = despues - (cantidad - k);
+            else ordenes[i + k] = antes + (despues - antes) * (k + 1) / (cantidad + 1);
+        }
+        i = fin;
+    }
+
+    // Después de muchos movimientos en el mismo lugar no quedan decimales en el medio: se renumera
+    const enOrden = ordenes.every((orden, i) => i === 0 || orden > ordenes[i - 1]);
+    return enOrden ? ordenes : ids.map((_, i) => i);
+}
+
+// `previas` son las últimas filas conocidas: de ahí sale el orden de las recetas del plan
+export function filasDesdeLocal(datos, previas = FILAS_VACIAS) {
+    const { favoritos, plan, marcadas, ocultas, personas, perfil, perfilOmitido, pesos } = datos;
+
+    // El perfil nunca se borra desde la app: si acá no está, queda como estaba en la cuenta.
+    // El peso no va: es el último de `pesos`
+    const camposPerfil = perfil == null
+        ? elegir(previas.perfiles[0], CAMPOS_PERFIL)
+        : { ...Object.fromEntries(CAMPOS_PERFIL.map(campo => [campo, perfil[campo] ?? null])), reparto: ordenarReparto(perfil.reparto) };
+
+    const filasPlan = DIAS.flatMap(({ valor: dia }) => FRANJAS.flatMap(({ valor: franja }) => {
+        const ids = plan[dia][franja];
+        const previos = previas.plan.filter(fila => fila.dia === dia && fila.franja === franja);
+        const ordenes = asignarOrdenes(ids, new Map(previos.map(fila => [fila.receta_id, fila.orden])));
+        return ids.map((id, i) => ({ dia, franja, receta_id: id, orden: ordenes[i] }));
+    }));
+
+    return {
+        perfiles: [{ ...camposPerfil, personas, perfil_omitido: perfilOmitido }],
+        favoritos: favoritos.map(receta => ({ receta_id: String(receta.id), receta: elegir(receta, CAMPOS_RECETA) })),
+        plan: filasPlan,
+        compras: [
+            ...ocultas.map(clave => ({ clave, estado: "oculta" })),
+            ...marcadas.filter(clave => !ocultas.includes(clave)).map(clave => ({ clave, estado: "marcada" })),
+        ],
+        // La tabla guarda un decimal
+        pesos: pesos.map(({ fecha, kg }) => ({ fecha, kg: Math.round(kg * 10) / 10 })),
+    };
+}
+
+export function localDesdeFilas({ perfiles: [fila], favoritos, plan, compras, pesos }) {
+    const planLocal = Object.fromEntries(DIAS.map(dia => [dia.valor, Object.fromEntries(FRANJAS.map(franja => [franja.valor, []]))]));
+    [...plan]
+        .sort((a, b) => a.orden - b.orden || a.receta_id.localeCompare(b.receta_id))
+        .forEach(({ dia, franja, receta_id }) => planLocal[dia][franja].push(receta_id));
+
+    const clavesDe = (estado) => compras.filter(compra => compra.estado === estado).map(compra => compra.clave).sort();
+    const pesosLocales = pesos.map(({ fecha, kg }) => ({ fecha, kg })).sort((a, b) => a.fecha.localeCompare(b.fecha));
+    const { sexo, edad, altura, actividad, meta, reparto } = fila;
+
+    return {
+        favoritos: favoritos.map(({ receta }) => receta),
+        plan: planLocal,
+        marcadas: clavesDe("marcada"),
+        ocultas: clavesDe("oculta"),
+        personas: fila.personas,
+        // Sin todos los datos no se puede calcular el objetivo: es como no tener perfil
+        perfil: sexo == null || pesosLocales.length === 0
+            ? null
+            : { sexo, edad, altura, peso: pesosLocales.at(-1).kg, actividad, meta, reparto },
+        perfilOmitido: fila.perfil_omitido,
+        pesos: pesosLocales,
+    };
+}
+
+// Cambios para pasar de unas filas a otras: [{ tabla, accion: "poner" | "sacar", filas }].
+// "poner" crea la fila o cambia solo las columnas distintas: si otro dispositivo cambió otra
+// columna del perfil, quedan los dos cambios. Va antes que "sacar": si se corta en el medio de
+// mover una receta, queda repetida y no perdida
+export function diferencias(antes, despues) {
+    const poner = [];
+    const sacar = [];
+    for (const tabla of Object.keys(TABLAS)) {
+        const previas = new Map(antes[tabla].map(fila => [claveDe(tabla, fila), fila]));
+        const nuevas = new Set(despues[tabla].map(fila => claveDe(tabla, fila)));
+        const cambiadas = despues[tabla].flatMap(fila => {
+            const previa = previas.get(claveDe(tabla, fila));
+            const columnas = Object.keys(fila).filter(columna => !iguales(fila[columna], previa?.[columna]));
+            return columnas.length > 0 ? [elegir(fila, [...TABLAS[tabla].clave, ...columnas])] : [];
+        });
+        const sobrantes = antes[tabla].filter(fila => !nuevas.has(claveDe(tabla, fila)));
+        if (cambiadas.length > 0) poner.push({ tabla, accion: "poner", filas: cambiadas });
+        if (sobrantes.length > 0) sacar.push({ tabla, accion: "sacar", filas: sobrantes });
+    }
+    return [...poner, ...sacar];
+}
+
+export function aplicarCambio(filas, { tabla, accion, filas: cambiadas }) {
+    const porClave = new Map(filas[tabla].map(fila => [claveDe(tabla, fila), fila]));
+    for (const fila of cambiadas) {
+        const clave = claveDe(tabla, fila);
+        if (accion === "sacar") porClave.delete(clave);
+        else porClave.set(clave, { ...porClave.get(clave), ...fila });
+    }
+    return { ...filas, [tabla]: [...porClave.values()] };
+}
+
+// Personas y "Ahora no" no cuentan: no vale la pena preguntar qué hacer con eso
+export function tieneDatos({ perfiles: [perfil], favoritos, plan, compras, pesos }) {
+    return perfil.sexo != null || [favoritos, plan, compras, pesos].some(filas => filas.length > 0);
+}

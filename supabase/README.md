@@ -20,4 +20,6 @@ El largo de la contraseña y del código también está en `src/lib/ingreso.js`:
 
 ## Pruebas
 - `node scripts/probar-rls.mjs`: que cada usuario acceda solo a lo suyo (usa el proyecto real, con usuarios de prueba que borra).
+- `node scripts/probar-nube.mjs`: guardar y traer los datos de la app desde dos dispositivos (también usa el proyecto real y borra su usuario).
+- `node scripts/probar-cuenta.mjs`: conversión de los datos y sincronización, sin red.
 - `node scripts/probar-ingreso.mjs`: validaciones y mensajes del ingreso.

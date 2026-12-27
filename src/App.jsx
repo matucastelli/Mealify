@@ -11,6 +11,7 @@ import { useCompras } from "./hooks/useCompras.js";
 import { useRecetasDetalle } from "./hooks/useRecetasDetalle.js";
 import { usePerfil } from "./hooks/usePerfil.js";
 import { useSesion } from "./hooks/useSesion.js";
+import { terminarDeGuardar, useSincronizacion } from "./hooks/useSincronizacion.js";
 import Landing from "./components/Landing.jsx";
 import Header from "./components/Header.jsx";
 import Buscar from "./components/Buscar.jsx";
@@ -86,6 +87,7 @@ export default function App() {
     // Ventana de la cuenta abierta: "ingreso", "contrasena" o null
     const [ventanaCuenta, setVentanaCuenta] = useState(null);
     const { estado: estadoSesion, usuario } = useSesion();
+    useSincronizacion({ estado: estadoSesion, usuario }, () => setAviso({ texto: "No pudimos guardar el cambio. Probá de nuevo." }));
     const faltaAvisarVuelta = useRef(vuelveDeGoogle);
 
     const { favoritos, alternarFavorito } = useFavoritos();
@@ -306,6 +308,8 @@ export default function App() {
     }
 
     async function salir() {
+        // Si lo último no se pudo guardar, ya salió el aviso: no se cierra para que se pueda repetir
+        if (!await terminarDeGuardar()) return;
         try {
             await cerrarSesion();
             setAviso({ texto: "Cerraste sesión" });
