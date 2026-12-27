@@ -8,7 +8,7 @@ El 2026-10-21 se armó el plan **Mealify fitness**, que suma recetas propias y m
 ## Próximo paso
 Revisión de detalles con el usuario, que quiere revisar **toda** la app:
 1. Contraseñas: listo y mergeado (PR #24). Falta que el usuario ponga la misma regla en el panel de Supabase (Sign In / Providers > Email > Password requirements, la opción con minúsculas, mayúsculas, números y símbolos).
-2. El resto de las pantallas: la crítica de Impeccable dio 22/40 con 50 hallazgos (`.impeccable/critique/2026-12-27T17-41-48Z__index-html.md`). El plan para los 50 está en `docs/superpowers/plans/2026-12-27-mejoras-critica.md`: 18 PRs en tres etapas. El **A1** (las recetas del plan no desaparecen) está mergeado (PR #25). El **A2** (ingredientes con nombres de verdad) está mergeado (PR #26) y publicado. El **A3** (deshacer en el plan y en favoritos) está hecho y probado en `mejoras-critica`: falta el PR. Después sigue el **A4**: Atrás, recargar y enlaces.
+2. El resto de las pantallas: la crítica de Impeccable dio 22/40 con 50 hallazgos (`.impeccable/critique/2026-12-27T17-41-48Z__index-html.md`). El plan para los 50 está en `docs/superpowers/plans/2026-12-27-mejoras-critica.md`: 18 PRs en tres etapas. El **A1** (las recetas del plan no desaparecen) está mergeado (PR #25). El **A2** (ingredientes con nombres de verdad) está mergeado (PR #26) y publicado. El **A3** (deshacer en el plan y en favoritos) está mergeado (PR #27) y publicado. Sigue el **A4**: Atrás, recargar y enlaces (no pide bocetos).
 
 Al terminar las etapas A y B, prender las cuentas para todos siguiendo "Lanzamiento" en `supabase/README.md`.
 
@@ -96,6 +96,7 @@ Al terminar las etapas A y B, prender las cuentas para todos siguiendo "Lanzamie
 - En LAPTOP-2UJ4PI2A, agregar al `.env` las tres claves de Supabase: `VITE_SUPABASE_URL`, `VITE_SUPABASE_CLAVE_PUBLICABLE` y `SUPABASE_CLAVE_SECRETA` (están en el panel de Supabase). En DESKTOP-PA57B7I y en Vercel ya están.
 - `supabase/migraciones/001_cuentas.sql` ya se corrió en Supabase: no hay que volver a correrlo.
 - El panel de Supabase se configura una sola vez (`supabase/README.md`): no depende de la compu. En el `.env` de cada compu va `VITE_CUENTAS=si` para ver las cuentas en local.
+- Cuando falla Spoonacular, `api/buscar.js`, `api/detalle.js` y `api/random.js` registran el error completo, que incluye la dirección con la `SPOONACULAR_KEY`: queda en los registros de Vercel (privados). Falta registrar solo el código y el mensaje, y después cambiar la clave.
 - Aparte de la etapa 3: `npm audit` marca 4 vulnerabilidades en `axios`, `vite` y dos paquetes que usan. Va en un PR propio, con `npm audit fix`.
 - Para retomar en cualquiera de las dos compus: `git fetch`, `git switch mejoras-critica` y `git pull --ff-only`. Con el 3.1 se sumó `@supabase/supabase-js`: hace falta `npm install`. Si `npm run dev` estaba corriendo, reiniciarlo.
 - En el navegador integrado de LAPTOP-2UJ4PI2A (local, puerto 5174) quedaron datos de prueba: perfil de hombre de 78,5 kg y un plan de lunes a jueves.
@@ -108,6 +109,7 @@ Al terminar las etapas A y B, prender las cuentas para todos siguiendo "Lanzamie
 
 ## Bitácora
 ### 2026-12-27
+- PR #27 (A3) mergeado y publicado. Al revisarlo, `/api` daba 500 en producción: se había agotado la cuota gratis de Spoonacular (50 puntos por día; se renueva a las 00:00 UTC, 21:00 de Argentina). Es la misma clave para local, previews y producción, y cada despliegue empieza con el caché vacío.
 - A3: quitar una receta del plan o una ★ en Favoritos avisa "Quitamos X" con "Deshacer"; en el plan vuelve a su lugar y en favoritos, al final. El foco pasa a la receta siguiente. El aviso dura 8 s si tiene botón y se pausa con el mouse o el foco encima. Si se cierra la sesión, un "Deshacer" pendiente se va. Prueba nueva: `scripts/probar-plan.mjs`. Para medir el foco en el navegador integrado, la página necesita antes un clic de verdad: si no, `document.hasFocus()` da `false` y los eventos no llegan.
 - Corregido en el panel de Supabase: entrar con Google desde el link de prueba llevaba a producción, porque faltaba la dirección de los previews en Redirect URLs. El usuario probó las cuentas en el link de prueba y anduvo todo lo demás.
 - El usuario guardó `VITE_CUENTAS` en Preview de Vercel, para ver las cuentas en el link de prueba de la rama (`https://mealify-git-mejoras-critica-matias-projects-e225ef03.vercel.app`, pide iniciar sesión en Vercel). El valor tiene que ser exactamente `si`; con otro, la app sale con las cuentas apagadas y sin aviso. En Production siguen apagadas hasta el lanzamiento, y ahí faltan también `VITE_SUPABASE_URL` y `VITE_SUPABASE_CLAVE_PUBLICABLE`.
