@@ -2632,6 +2632,11 @@ footer {
     margin-bottom: var(--espaciado-medio);
 }
 
+/* El paso de elegir la contraseña no tiene texto entre el título y el formulario */
+#modal-ingreso h3 + form {
+    margin-top: var(--espaciado-medio);
+}
+
 .ingreso-paso,
 .ingreso-ayuda {
     font-size: 0.8rem;
@@ -2728,6 +2733,28 @@ footer {
     background: none;
     border: none;
     cursor: pointer;
+}
+
+/* Se llena un tramo por cada regla que cumple la contraseña */
+.barra-seguridad {
+    display: flex;
+    gap: 4px;
+    margin-top: 6px;
+}
+
+.barra-seguridad span {
+    flex: 1;
+    height: 4px;
+    background-color: var(--color-terciario);
+    border-radius: 2px;
+}
+
+.barra-seguridad .cumplida {
+    background-color: #C77700;
+}
+
+.barra-seguridad.completa .cumplida {
+    background-color: #2E7D32;
 }
 
 /* El campo real va encima, transparente; los casilleros solo muestran lo escrito */

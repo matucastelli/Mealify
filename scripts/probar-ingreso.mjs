@@ -1,8 +1,8 @@
 // Prueba las validaciones y los mensajes de src/lib/ingreso.js. Uso: node scripts/probar-ingreso.mjs
 import assert from "node:assert/strict";
 import {
-    LARGO_CODIGO, LARGO_CONTRASENA, limpiarCodigo, mensajeDeError, validarCodigo,
-    validarContrasena, validarContrasenaNueva, validarEmail,
+    CANTIDAD_REGLAS, LARGO_CODIGO, limpiarCodigo, mensajeDeError, revisarContrasena, validarCodigo,
+    validarContrasena, validarContrasenaNueva, validarEmail, validarNuevaYRepetida,
 } from "../src/lib/ingreso.js";
 
 let fallas = 0;
@@ -24,11 +24,38 @@ caso("mails inválidos o vacíos", () => {
     for (const email of ["", "   ", "ana", "ana@", "ana@ejemplo", "@ejemplo.com", "ana b@ejemplo.com"]) assert.ok(validarEmail(email), email);
 });
 
-caso("para entrar alcanza con escribir una contraseña; la nueva tiene un largo mínimo", () => {
+caso("para entrar alcanza con escribir una contraseña, aunque no cumpla las reglas de las nuevas", () => {
     assert.ok(validarContrasena(""));
     assert.equal(validarContrasena("corta"), undefined);
-    assert.ok(validarContrasenaNueva("x".repeat(LARGO_CONTRASENA - 1)));
-    assert.equal(validarContrasenaNueva("x".repeat(LARGO_CONTRASENA)), undefined);
+});
+
+caso("la contraseña nueva dice qué le falta, de a una cosa", () => {
+    const casos = [
+        ["", 0, /minúscula/], ["COCINA", 0, /minúscula/], ["cocina", 0, /mayúscula/], ["Cocina", 1, /número/],
+        ["Cocina26", 3, /símbolo/], ["Coci26!", 3, /8 caracteres/], ["Cocina26!", 4, null],
+    ];
+    for (const [contrasena, cumplidas, falta] of casos) {
+        const revision = revisarContrasena(contrasena);
+        assert.equal(revision.cumplidas, cumplidas, contrasena);
+        if (falta) assert.match(revision.falta, falta, contrasena);
+        else assert.equal(revision.falta, null, contrasena);
+        assert.equal(validarContrasenaNueva(contrasena) === undefined, cumplidas === CANTIDAD_REGLAS, contrasena);
+    }
+});
+
+caso("solo cuentan los símbolos y las letras que acepta Supabase", () => {
+    for (const simbolo of "!@#$%^&*()_+-=[]{};'\\:\"|<>?,./`~") assert.equal(revisarContrasena(`Cocina26${simbolo}`).falta, null, simbolo);
+    for (const otro of [" ", "ñ", "¿", "€", "á"]) assert.match(revisarContrasena(`Cocina26${otro}`).falta, /símbolo/, otro);
+    assert.match(revisarContrasena("Ñandú26!").falta ?? "", /mayúscula/);
+});
+
+caso("la contraseña repetida se compara recién cuando la primera está bien", () => {
+    assert.deepEqual(validarNuevaYRepetida("Cocina26!", "Cocina26!"), { contrasena: undefined, repetida: undefined });
+    assert.match(validarNuevaYRepetida("Cocina26!", "").repetida, /otra vez/);
+    assert.match(validarNuevaYRepetida("Cocina26!", "Cocina26").repetida, /no coinciden/);
+    const conError = validarNuevaYRepetida("Cocina", "otra");
+    assert.ok(conError.contrasena);
+    assert.equal(conError.repetida, undefined);
 });
 
 caso("el código se puede pegar con espacios o guiones, y no se pasa del largo", () => {

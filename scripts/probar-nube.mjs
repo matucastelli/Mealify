@@ -28,7 +28,7 @@ let usuarioId;
 
 try {
     const email = `prueba-nube-${randomUUID()}@example.com`;
-    const password = randomUUID();
+    const password = `Aa1!${randomUUID()}`;
     const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
     assert.equal(error, null, error?.message);
     usuarioId = data.user.id;

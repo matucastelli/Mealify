@@ -8,7 +8,7 @@ Lo que hay en esta carpeta se aplica a mano en el panel de Supabase; nada se des
 ## Configuración del panel
 | Dónde | Valor |
 |---|---|
-| Sign In / Providers > Email | Contraseña mínima de 8, código (OTP) de 6 números, confirmar el mail prendido |
+| Sign In / Providers > Email | Contraseña mínima de 8 y, en Password requirements, minúsculas, mayúsculas, números y símbolos; código (OTP) de 6 números, confirmar el mail prendido |
 | Email Templates > Confirm sign up | Asunto "Tu código de Mealify" y `plantillas/confirmar-cuenta.html` |
 | Email Templates > Reset password | Asunto "Cambiá tu contraseña de Mealify" y `plantillas/recuperar-contrasena.html` |
 | SMTP | `smtp.gmail.com`, puerto 465, con la casilla de Mealify y su contraseña de aplicación |
@@ -16,7 +16,7 @@ Lo que hay en esta carpeta se aplica a mano en el panel de Supabase; nada se des
 | URL Configuration > Site URL | `https://mealify-mtt.vercel.app` |
 | URL Configuration > Redirect URLs | `https://mealify-mtt.vercel.app/**`, `http://localhost:5173/**`, `http://localhost:5174/**` y los previews de Vercel |
 
-El largo de la contraseña y del código también está en `src/lib/ingreso.js`: si cambia uno, cambiar el otro.
+Las reglas de la contraseña y el largo del código también están en `src/lib/ingreso.js`: si cambia uno, cambiar el otro.
 
 ## Lanzamiento
 En este orden, cuando se prendan las cuentas para todos:

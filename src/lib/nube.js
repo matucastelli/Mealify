@@ -51,10 +51,15 @@ export function crearNube(cliente) {
 
     async function guardar(usuarioId, { tabla, accion, filas }) {
         if (accion === "sacar") return sacar(usuarioId, tabla, filas);
-        await pedir(cliente.from(tabla).upsert(
-            filas.map(fila => ({ usuario_id: usuarioId, ...fila })),
-            { onConflict: ["usuario_id", ...TABLAS[tabla].clave].join(",") },
-        ));
+        // Los favoritos se ordenan por la hora que les pone la base: en un mismo pedido sería igual para
+        // todos y volverían en cualquier orden. Casi siempre es uno solo
+        const tandas = tabla === "favoritos" ? filas.map(fila => [fila]) : [filas];
+        for (const tanda of tandas) {
+            await pedir(cliente.from(tabla).upsert(
+                tanda.map(fila => ({ usuario_id: usuarioId, ...fila })),
+                { onConflict: ["usuario_id", ...TABLAS[tabla].clave].join(",") },
+            ));
+        }
     }
 
     // Sube todo a una cuenta vacía, de una vez. Si ya tiene datos lanza "cuenta_con_datos"

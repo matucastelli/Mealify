@@ -53,7 +53,7 @@ const TABLAS = {
 const idsCreados = [];
 async function crearUsuario(nombre) {
     const email = `prueba-rls-${nombre}-${randomUUID()}@example.com`;
-    const password = randomUUID();
+    const password = `Aa1!${randomUUID()}`;
     const { user } = await bien(admin.auth.admin.createUser({ email, password, email_confirm: true }));
     idsCreados.push(user.id);
     const cliente = crearCliente(publicable);
