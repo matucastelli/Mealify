@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
+import { claveIngrediente } from "../src/lib/ingredientes.js";
 import { crearNube } from "../src/lib/nube.js";
 import { diferencias, filasDesdeLocal, localDesdeFilas } from "../src/lib/datosCuenta.js";
 
@@ -114,6 +115,17 @@ try {
         await guardarTodo(celular, antes, { ...base, personas: 7 });
         const { perfil, personas } = localDesdeFilas(await compu.traer(usuarioId));
         assert.deepEqual([perfil.meta, personas], ["subir", 7]);
+    });
+
+    await caso("compras con nombres de antes: al traerlas se limpian también en la cuenta", async () => {
+        const viejas = [{ clave: "extra virgin olive oil", estado: "marcada" }, { clave: "catsup", estado: "oculta" }];
+        await compu.guardar(usuarioId, { tabla: "compras", accion: "poner", filas: viejas });
+        await celular.traer(usuarioId);
+        const { data } = await admin.from("compras").select("clave,estado").eq("usuario_id", usuarioId);
+        const enCuenta = Object.fromEntries(data.map(fila => [fila.clave, fila.estado]));
+        assert.equal(enCuenta["olive oil"], "marcada");
+        assert.equal(enCuenta.ketchup, "oculta");
+        assert.ok(data.every(fila => claveIngrediente(fila.clave) === fila.clave));
     });
 
     await caso("sin sesión, o a nombre de otro, da error (no una cuenta vacía)", async () => {

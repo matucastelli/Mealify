@@ -1,4 +1,5 @@
 import { MAX_PERSONAS } from "./constantes.js";
+import { actualizarClaves } from "./ingredientes.js";
 
 export function getFavoritos() {
     const datosGuardados = localStorage.getItem("favoritos");
@@ -71,12 +72,13 @@ export function moverReceta(id, diaOrigen, franjaOrigen, diaDestino, franjaDesti
     return true;
 }
 
-// Antes la clave era "nombre|unidad"; ahora hay una fila por ingrediente y la clave es solo el nombre
+// Antes la clave era "nombre|unidad" y después el nombre tal como venía en la receta; ahora es el
+// nombre limpio (ver ingredientes.js). Lo guardado de antes se pasa al leerlo
 function leerClavesCompras(nombreItem) {
     const datosGuardados = localStorage.getItem(nombreItem);
     if (datosGuardados == null) return [];
     const claves = JSON.parse(datosGuardados);
-    const migradas = [...new Set(claves.map(clave => clave.includes("|") ? clave.slice(0, clave.lastIndexOf("|")) : clave))];
+    const migradas = actualizarClaves(claves.map(clave => clave.includes("|") ? clave.slice(0, clave.lastIndexOf("|")) : clave));
     if (migradas.length !== claves.length || migradas.some((clave, i) => clave !== claves[i])) {
         localStorage.setItem(nombreItem, JSON.stringify(migradas));
     }
