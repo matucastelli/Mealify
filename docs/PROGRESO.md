@@ -7,10 +7,10 @@ El 2026-10-21 se armó el plan **Mealify fitness**, que suma recetas propias y m
 
 ## Próximo paso
 Revisión de detalles con el usuario, que quiere revisar **toda** la app:
-1. Contraseñas: programado y probado. Falta mergear el PR y que el usuario ponga la misma regla en el panel de Supabase (Sign In / Providers > Email > Password requirements, la opción con minúsculas, mayúsculas, números y símbolos).
-2. El resto de las pantallas: la crítica de Impeccable está hecha (22/40, 50 hallazgos, 7 de ellos P1), en `.impeccable/critique/2026-12-27T17-41-48Z__index-html.md`. Falta que el usuario elija qué arreglar; lo que cambie cómo se ve, con bocetos antes. Sugerido antes de prender las cuentas: F1 a F7.
+1. Contraseñas: listo y mergeado (PR #24). Falta que el usuario ponga la misma regla en el panel de Supabase (Sign In / Providers > Email > Password requirements, la opción con minúsculas, mayúsculas, números y símbolos).
+2. El resto de las pantallas: la crítica de Impeccable dio 22/40 con 50 hallazgos (`.impeccable/critique/2026-12-27T17-41-48Z__index-html.md`). El plan para los 50 está en `docs/superpowers/plans/2026-12-27-mejoras-critica.md`: 18 PRs en tres etapas. Sigue el **A1** (las recetas del plan no desaparecen), que empieza con un boceto.
 
-Al terminar, prender las cuentas para todos siguiendo "Lanzamiento" en `supabase/README.md`.
+Al terminar las etapas A y B, prender las cuentas para todos siguiendo "Lanzamiento" en `supabase/README.md`.
 
 ## Plan en curso: Mealify fitness
 - [x] 1. Contraste del naranja (P1 de la crítica) (PR #13)
@@ -105,6 +105,7 @@ Al terminar, prender las cuentas para todos siguiendo "Lanzamiento" en `supabase
 
 ## Bitácora
 ### 2026-12-27
+- PR #24 mergeado (contraseñas y orden de los favoritos). Plan de mejoras de la crítica armado: A, los 7 graves; B, lo necesario antes de abrir las cuentas; C, pantalla por pantalla.
 - Crítica de Impeccable de toda la app, con dos revisiones independientes: 22/40 (en octubre, 25/40, con menos pantallas). Lo más grave: una receta del plan que no carga desaparece sin aviso (F1).
 - Contraseñas: `CamposContrasenaNueva` (barra de seguridad y repetir) al crear la cuenta, al recuperarla y al cambiarla; las reglas están en `src/lib/ingreso.js`. Quien ya tenía una contraseña más simple puede seguir entrando.
 - Corregido: los favoritos guardados en un mismo pedido volvían en cualquier orden, porque la base les ponía la misma hora. Ahora se guardan de a uno. Lo encontró `probar-nube.mjs`.
