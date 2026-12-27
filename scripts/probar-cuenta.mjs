@@ -1,8 +1,10 @@
-// Prueba la conversión entre localStorage y las tablas (src/lib/datosCuenta.js) y la
-// sincronización (src/lib/sincronizar.js) con una cuenta simulada. Uso: node scripts/probar-cuenta.mjs
+// Prueba la conversión entre localStorage y las tablas (src/lib/datosCuenta.js), la
+// sincronización (src/lib/sincronizar.js) y la migración al entrar (src/lib/migracion.js) con
+// una cuenta simulada. Uso: node scripts/probar-cuenta.mjs
 import assert from "node:assert/strict";
 import { aplicarCambio, asignarOrdenes, diferencias, filasDesdeCuenta, filasDesdeLocal, localDesdeFilas, tieneDatos } from "../src/lib/datosCuenta.js";
 import { crearSincronizador } from "../src/lib/sincronizar.js";
+import { crearMigrador, decidirMigracion, describirPerdidas } from "../src/lib/migracion.js";
 
 let fallas = 0;
 async function caso(nombre, prueba) {
@@ -135,6 +137,17 @@ function crearCuenta(datos = vacios()) {
             cuenta.guardados.push(`${cambio.accion} ${cambio.tabla}`);
             cuenta.filas = aplicarCambio(cuenta.filas, clonar(cambio));
         },
+        async importar(filas) {
+            await cuenta.paso();
+            if (tieneDatos(cuenta.filas)) throw new Error("cuenta_con_datos");
+            cuenta.guardados.push("importar");
+            cuenta.filas = clonar(filas);
+        },
+        async reemplazarPlan(plan, compras) {
+            await cuenta.paso();
+            cuenta.guardados.push("reemplazarPlan");
+            cuenta.filas = { ...cuenta.filas, plan: clonar(plan), compras: clonar(compras) };
+        },
         datos: () => localDesdeFilas(cuenta.filas),
     };
     return cuenta;
@@ -144,6 +157,13 @@ function crearDispositivo(nube, datos = vacios(), dueno = null) {
     const d = { datos: clonar(datos), dueno, traidos: 0, avisos: 0 };
     const copia = { leer: () => clonar(d.datos), escribir: nuevos => { d.datos = clonar(nuevos); }, dueno: () => d.dueno, cambiarDueno: id => { d.dueno = id; } };
     d.sinc = crearSincronizador({ nube, copia, alTraer: () => d.traidos++, alFallar: () => d.avisos++ });
+    d.subidas = 0;
+    d.fallasMigracion = 0;
+    d.pregunta = null;
+    d.migrador = crearMigrador({
+        nube, copia, sincronizador: d.sinc,
+        alTraer: () => d.traidos++, alCambiar: pregunta => { d.pregunta = pregunta; }, alSubir: () => d.subidas++, alFallar: () => d.fallasMigracion++,
+    });
     d.cambiar = (cambio) => { cambio(d.datos); d.sinc.cambiar(); };
     return d;
 }
@@ -314,6 +334,173 @@ await caso("si no cambió nada no se vuelve a dibujar", async () => {
     d.sinc.refrescar();
     await d.sinc.terminar();
     assert.equal(d.traidos, 0);
+});
+
+// ---------- Migración ----------
+
+// Otra cuenta con todo distinto a `completos`
+function deLaCuenta() {
+    const datos = vacios();
+    datos.favoritos = [receta(30), receta(70)];
+    datos.plan.martes.almuerzo = ["70"];
+    datos.marcadas = ["arroz"];
+    datos.pesos = [{ fecha: "2026-10-01", kg: 82 }];
+    datos.perfil = { ...completos().perfil, peso: 82, reparto: null };
+    return datos;
+}
+
+const decidir = (dispositivo, cuenta) => decidirMigracion(filasDesdeLocal(dispositivo), filasDesdeLocal(cuenta));
+
+await caso("qué hacer según lo que hay de cada lado", () => {
+    assert.equal(decidir(vacios(), completos()).accion, "cargar");
+    assert.equal(decidir(completos(), vacios()).accion, "subir");
+    assert.equal(decidir(completos(), { ...vacios(), personas: 4, perfilOmitido: true }).accion, "subir");
+    assert.equal(decidir(completos(), completos()).accion, "cargar");
+    assert.deepEqual(decidir(completos(), deLaCuenta()), {
+        accion: "preguntar",
+        planes: { cuenta: { recetas: 1, dias: "martes" }, dispositivo: { recetas: 4, dias: "lunes y domingo" } },
+        marcado: "cuenta",
+        // El favorito 30 está en los dos lados: ese no se pierde
+        perdidas: { favoritos: 2, pesos: 2, perfil: true, compras: 3 },
+    });
+});
+
+await caso("sin planes para elegir solo informa; con el de la cuenta vacío, viene marcado el del dispositivo", () => {
+    assert.equal(decidir({ ...completos(), plan: planVacio() }, deLaCuenta()).planes, null);
+    assert.equal(decidir({ ...completos(), plan: deLaCuenta().plan }, deLaCuenta()).planes, null);
+    const conCuentaSinPlan = decidir(completos(), { ...deLaCuenta(), plan: planVacio() });
+    assert.equal(conCuentaSinPlan.marcado, "dispositivo");
+    assert.deepEqual(conCuentaSinPlan.planes.cuenta, { recetas: 0, dias: "" });
+});
+
+await caso("días y pérdidas en palabras", () => {
+    const dias = (...lista) => {
+        const datos = completos();
+        datos.plan = planVacio();
+        lista.forEach(dia => datos.plan[dia].cena.push("1"));
+        return decidir(datos, deLaCuenta()).planes.dispositivo.dias;
+    };
+    assert.equal(dias("lunes", "martes", "miercoles", "jueves"), "lunes a jueves");
+    assert.equal(dias("lunes", "martes"), "lunes y martes");
+    assert.equal(dias("lunes", "miercoles", "viernes"), "lunes, miércoles y viernes");
+    assert.equal(dias("sabado"), "sábado");
+    const perdidas = { favoritos: 5, pesos: 1, perfil: true, compras: 2 };
+    assert.equal(describirPerdidas(perdidas, "cuenta"), "5 favoritos, 1 peso, tu perfil y 2 compras tildadas u ocultas");
+    assert.equal(describirPerdidas(perdidas, "dispositivo"), "5 favoritos, 1 peso y tu perfil");
+    assert.equal(describirPerdidas({ favoritos: 0, pesos: 0, perfil: false, compras: 0 }, "cuenta"), "");
+});
+
+await caso("cuenta vacía: sube todo y sigue sincronizando", async () => {
+    const cuenta = crearCuenta();
+    const d = crearDispositivo(cuenta, completos());
+    await d.migrador.empezar("ana");
+    await d.sinc.terminar();
+    assert.deepEqual(cuenta.datos(), completos());
+    assert.deepEqual([d.subidas, d.pregunta, d.dueno], [1, null, "ana"]);
+    d.cambiar(datos => { datos.personas = 9; });
+    await d.sinc.terminar();
+    assert.equal(cuenta.datos().personas, 9);
+});
+
+await caso("lo que se cambia mientras se sube también llega", async () => {
+    const cuenta = crearCuenta();
+    let soltar;
+    const d = crearDispositivo(cuenta, completos());
+    const importar = cuenta.importar;
+    cuenta.importar = async (filas) => {
+        await new Promise(resolver => { soltar = resolver; });
+        return importar(filas);
+    };
+    const tarea = d.migrador.empezar("ana");
+    await esperar();
+    d.cambiar(datos => datos.favoritos.push(receta(99)));
+    soltar();
+    await tarea;
+    await d.sinc.terminar();
+    assert.deepEqual(cuenta.datos().favoritos.map(f => f.id), [30, 10, 20, 99]);
+});
+
+await caso("corte de red al subir: no se pierde nada y se puede reintentar", async () => {
+    const cuenta = crearCuenta();
+    cuenta.sinRed = true;
+    const d = crearDispositivo(cuenta, completos());
+    await d.migrador.empezar("ana");
+    assert.deepEqual([d.datos, d.dueno, d.fallasMigracion], [completos(), null, 1]);
+    cuenta.sinRed = false;
+    await d.migrador.reintentar();
+    await d.sinc.terminar();
+    assert.deepEqual(cuenta.datos(), completos());
+});
+
+await caso("seguir con el plan de la cuenta", async () => {
+    const cuenta = crearCuenta(deLaCuenta());
+    const d = crearDispositivo(cuenta, completos());
+    await d.migrador.empezar("ana");
+    assert.equal(d.pregunta.accion, "preguntar");
+    // Hasta responder no cambia nada
+    assert.deepEqual([d.datos, d.dueno], [completos(), null]);
+    await d.migrador.elegir("cuenta");
+    await d.sinc.terminar();
+    assert.deepEqual([d.datos, cuenta.datos()], [deLaCuenta(), deLaCuenta()]);
+    assert.deepEqual([d.pregunta, d.dueno, cuenta.guardados], [null, "ana", []]);
+});
+
+await caso("seguir con el plan del dispositivo: viaja con sus compras y el resto es de la cuenta", async () => {
+    const cuenta = crearCuenta(deLaCuenta());
+    const d = crearDispositivo(cuenta, completos());
+    await d.migrador.empezar("ana");
+    await d.migrador.elegir("dispositivo");
+    await d.sinc.terminar();
+    const { plan, marcadas, ocultas } = completos();
+    const esperado = { ...deLaCuenta(), plan, marcadas, ocultas };
+    assert.deepEqual([d.datos, cuenta.datos()], [esperado, esperado]);
+    assert.deepEqual(cuenta.guardados, ["reemplazarPlan"]);
+});
+
+await caso("corte de red al elegir: la ventana sigue abierta y nada se borra", async () => {
+    const cuenta = crearCuenta(deLaCuenta());
+    const d = crearDispositivo(cuenta, completos());
+    await d.migrador.empezar("ana");
+    cuenta.sinRed = true;
+    await assert.rejects(d.migrador.elegir("dispositivo"));
+    assert.deepEqual([d.datos, d.dueno, cuenta.datos()], [completos(), null, deLaCuenta()]);
+    assert.notEqual(d.pregunta, null);
+    cuenta.sinRed = false;
+    await d.migrador.elegir("dispositivo");
+    assert.equal(d.dueno, "ana");
+});
+
+await caso("cancelar deja los datos del dispositivo y la cuenta como estaban", async () => {
+    const cuenta = crearCuenta(deLaCuenta());
+    const d = crearDispositivo(cuenta, completos());
+    await d.migrador.empezar("ana");
+    d.migrador.cancelar();
+    await d.migrador.elegir("cuenta");
+    assert.deepEqual([d.datos, d.dueno, d.pregunta, cuenta.datos()], [completos(), null, null, deLaCuenta()]);
+});
+
+await caso("si otro dispositivo cargó la cuenta en el medio, pregunta en vez de pisarla", async () => {
+    const cuenta = crearCuenta();
+    const importar = cuenta.importar;
+    cuenta.importar = async (filas) => {
+        cuenta.filas = filasDesdeLocal(deLaCuenta());
+        return importar(filas);
+    };
+    const d = crearDispositivo(cuenta, completos());
+    await d.migrador.empezar("ana");
+    assert.equal(d.pregunta.accion, "preguntar");
+    assert.deepEqual(cuenta.datos(), deLaCuenta());
+});
+
+await caso("si otra pestaña ya respondió, la ventana se cierra sola", async () => {
+    const cuenta = crearCuenta(deLaCuenta());
+    const d = crearDispositivo(cuenta, completos());
+    await d.migrador.empezar("ana");
+    d.datos = deLaCuenta();
+    d.dueno = "ana";
+    d.migrador.revisar();
+    await d.sinc.terminar();
+    assert.deepEqual([d.pregunta, d.sinc.conectadaA(), d.datos], [null, "ana", deLaCuenta()]);
 });
 
 console.log(fallas === 0 ? "\nTodo bien" : `\n${fallas} con fallas`);

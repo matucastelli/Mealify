@@ -91,11 +91,12 @@ export function crearSincronizador({ nube, copia, alTraer, alFallar }) {
         c.tarea = procesar(c);
     }
 
-    function conectar(usuarioId) {
+    // `base`: lo que tiene la cuenta, si ya se sabe. Si no, se toma la copia como punto de partida
+    function conectar(usuarioId, base = filasDesdeLocal(copia.leer())) {
         if (conexion?.usuarioId === usuarioId) return;
         conexion = {
             usuarioId,
-            base: filasDesdeLocal(copia.leer()),
+            base,
             cargada: false,
             hayCambios: false,
             faltaTraer: true,

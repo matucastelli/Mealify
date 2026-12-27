@@ -25,6 +25,7 @@ import ModalAsignar from "./components/ModalAsignar.jsx";
 import ModalElegirReceta from "./components/ModalElegirReceta.jsx";
 import ModalIngreso from "./components/ModalIngreso.jsx";
 import ModalContrasena from "./components/ModalContrasena.jsx";
+import ModalMigracion from "./components/ModalMigracion.jsx";
 import Aviso from "./components/Aviso.jsx";
 import Cortina from "./components/Cortina.jsx";
 
@@ -87,7 +88,7 @@ export default function App() {
     // Ventana de la cuenta abierta: "ingreso", "contrasena" o null
     const [ventanaCuenta, setVentanaCuenta] = useState(null);
     const { estado: estadoSesion, usuario } = useSesion();
-    useSincronizacion({ estado: estadoSesion, usuario }, () => setAviso({ texto: "No pudimos guardar el cambio. Probá de nuevo." }));
+    const { migracion, elegirPlan } = useSincronizacion({ estado: estadoSesion, usuario }, setAviso);
     const faltaAvisarVuelta = useRef(vuelveDeGoogle);
 
     const { favoritos, alternarFavorito } = useFavoritos();
@@ -268,7 +269,7 @@ export default function App() {
         setFaseCortina(null);
         // La primera vez se piden los datos para el objetivo (se puede saltear). Se abre
         // recién ahora, así no queda debajo de la cortina
-        if (perfil == null && !omitido) setBienvenidaAbierta(true);
+        if (perfil == null && !omitido && migracion == null) setBienvenidaAbierta(true);
     }
 
     // La bienvenida no se cierra: pasa a mostrar el objetivo calculado
@@ -307,12 +308,17 @@ export default function App() {
         setAviso({ texto });
     }
 
-    async function salir() {
+    async function terminarMigracion(plan) {
+        await elegirPlan(plan);
+        setAviso({ texto: plan === "cuenta" ? "Listo: seguís con lo de tu cuenta" : "Listo: pasamos este plan a tu cuenta" });
+    }
+
+    async function salir(texto = "Cerraste sesión") {
         // Si lo último no se pudo guardar, ya salió el aviso: no se cierra para que se pueda repetir
         if (!await terminarDeGuardar()) return;
         try {
             await cerrarSesion();
-            setAviso({ texto: "Cerraste sesión" });
+            setAviso({ texto });
         } catch (error) {
             setAviso({ texto: error.message });
         }
@@ -323,7 +329,7 @@ export default function App() {
         usuario,
         onEntrar: () => setVentanaCuenta("ingreso"),
         onCambiarContrasena: () => setVentanaCuenta("contrasena"),
-        onSalir: salir,
+        onSalir: () => salir(),
     } : null;
 
     const accionesReceta = {
@@ -440,6 +446,14 @@ export default function App() {
             />
             {ventanaCuenta === "ingreso" && <ModalIngreso onCerrar={() => setVentanaCuenta(null)} onListo={terminarVentanaCuenta} />}
             {ventanaCuenta === "contrasena" && <ModalContrasena onCerrar={() => setVentanaCuenta(null)} onListo={terminarVentanaCuenta} />}
+            {/* Espera a que se vea la app: no va sobre la portada ni sobre otra ventana */}
+            {migracion && mostrarApp && faseCortina == null && !bienvenidaAbierta && ventanaCuenta == null && (
+                <ModalMigracion
+                    {...migracion}
+                    onElegir={terminarMigracion}
+                    onCancelar={() => salir("No entraste: tus datos siguen en este dispositivo")}
+                />
+            )}
             <Cortina fase={faseCortina} onTerminarFase={terminarFaseCortina} />
             <Aviso aviso={aviso} onCerrar={() => setAviso(null)} />
         </>
