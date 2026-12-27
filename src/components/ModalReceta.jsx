@@ -3,6 +3,7 @@ import ImagenReceta from "./ImagenReceta.jsx";
 import BarrasMacros, { NumeroAnimado } from "./BarrasMacros.jsx";
 import { filasMacros } from "../lib/macros.js";
 import { traducirCategorias } from "../lib/traducciones.js";
+import { textoDesdeHtml } from "../lib/textoHtml.js";
 
 export default function ModalReceta({ abierto, receta, esFavorito, onToggleFavorito, onAgregarPlan, onCerrar }) {
     return (
@@ -73,7 +74,8 @@ function MacrosReceta({ macros }) {
     );
 }
 
-// Pasos numerados (analyzedInstructions); si la receta no los trae separados, el HTML de Spoonacular
+// Pasos numerados (analyzedInstructions); si la receta no los trae separados, el texto
+// de las instrucciones, que Spoonacular manda en HTML
 function Preparacion({ receta }) {
     const bloques = (receta?.analyzedInstructions ?? []).filter(bloque => bloque.steps?.length > 0);
 
@@ -87,9 +89,12 @@ function Preparacion({ receta }) {
             </div>
         ));
     }
-    if (receta?.instructions) {
-        // Spoonacular devuelve las instrucciones en HTML
-        return <div dangerouslySetInnerHTML={{ __html: receta.instructions }} style={{ display: "contents" }} />;
+    const { parrafos, sonPasos } = textoDesdeHtml(receta?.instructions ?? "");
+    if (sonPasos) {
+        return <ol className="pasos-receta">{parrafos.map((paso, i) => <li key={i}>{paso}</li>)}</ol>;
+    }
+    if (parrafos.length > 0) {
+        return parrafos.map((parrafo, i) => <p key={i} className="parrafo-receta">{parrafo}</p>);
     }
     return <p className="sin-pasos">Esta receta no trae los pasos de preparación.</p>;
 }

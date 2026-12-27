@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import MenuCuenta, { CuentaMovil } from "./MenuCuenta.jsx";
 
 const TABS = [
     { seccion: "buscar", texto: "Buscar" },
@@ -22,7 +23,8 @@ function useEsMovil() {
     return esMovil;
 }
 
-export default function Header({ seccionActiva, onCambiarSeccion, onClickMarca }) {
+// `cuenta` es null con las cuentas apagadas; si no, { estado, usuario, onEntrar, onCambiarContrasena, onSalir }
+export default function Header({ seccionActiva, onCambiarSeccion, onClickMarca, cuenta }) {
     const [menuAbierto, setMenuAbierto] = useState(false);
     const esMovil = useEsMovil();
     const btnMenu = useRef(null);
@@ -50,8 +52,19 @@ export default function Header({ seccionActiva, onCambiarSeccion, onClickMarca }
         onCambiarSeccion(seccion);
     }
 
+    // En el celular, las acciones de la cuenta primero cierran el menú lateral
+    function alCerrarMenu(accion) {
+        return () => {
+            cerrarMenu();
+            accion();
+        };
+    }
+
+    // Mientras se lee la sesión no se muestra nada: "Entrar" aparecería un instante de más
+    const mostrarCuenta = cuenta != null && cuenta.estado !== "cargando";
+
     return (
-        <header id="header-principal">
+        <header id="header-principal" className={cuenta ? "con-cuenta" : ""}>
             <h1 className="marca">
                 <button className="btn-marca" aria-label="Mealify: volver al inicio" onClick={() => { cerrarMenu(); onClickMarca(); }}>
                     <img src="/logo.png" alt="" id="logo" />
@@ -87,7 +100,23 @@ export default function Header({ seccionActiva, onCambiarSeccion, onClickMarca }
                         </button>
                     );
                 })}
+                {mostrarCuenta && esMovil && (
+                    <CuentaMovil
+                        usuario={cuenta.usuario}
+                        onEntrar={alCerrarMenu(cuenta.onEntrar)}
+                        onCambiarContrasena={alCerrarMenu(cuenta.onCambiarContrasena)}
+                        onSalir={alCerrarMenu(cuenta.onSalir)}
+                    />
+                )}
             </nav>
+            {mostrarCuenta && !esMovil && (
+                <MenuCuenta
+                    usuario={cuenta.usuario}
+                    onEntrar={cuenta.onEntrar}
+                    onCambiarContrasena={cuenta.onCambiarContrasena}
+                    onSalir={cuenta.onSalir}
+                />
+            )}
             <div id="menu-backdrop" className={claseMenu} onClick={cerrarMenu}></div>
         </header>
     );
