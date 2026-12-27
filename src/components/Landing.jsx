@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { FRANJAS } from "../lib/constantes.js";
+import { cuentasPrendidas } from "../lib/supabase.js";
 
 // Recetas reales de Spoonacular (las de los mocks), para que el mockup se vea como la app
 const RECETAS_MOCKUP = {
@@ -137,6 +138,11 @@ export default function Landing({ oculto, onEmpezar }) {
                     <a href="mailto:castellimatias5@gmail.com">
                         <i className="fa-solid fa-envelope"></i> Contacto
                     </a>
+                    {cuentasPrendidas && (
+                        <a href="/privacidad.html">
+                            <i className="fa-solid fa-shield-halved" aria-hidden="true"></i> Privacidad
+                        </a>
+                    )}
                 </div>
             </footer>
         </div>

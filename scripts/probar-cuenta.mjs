@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { aplicarCambio, asignarOrdenes, diferencias, filasDesdeCuenta, filasDesdeLocal, localDesdeFilas, tieneDatos } from "../src/lib/datosCuenta.js";
 import { crearSincronizador } from "../src/lib/sincronizar.js";
-import { crearMigrador, decidirMigracion, describirPerdidas } from "../src/lib/migracion.js";
+import { crearMigrador, decidirMigracion, describirGuardado, describirPerdidas } from "../src/lib/migracion.js";
 
 let fallas = 0;
 async function caso(nombre, prueba) {
@@ -388,6 +388,39 @@ await caso("días y pérdidas en palabras", () => {
     assert.equal(describirPerdidas(perdidas, "cuenta"), "5 favoritos, 1 peso, tu perfil y 2 compras tildadas u ocultas");
     assert.equal(describirPerdidas(perdidas, "dispositivo"), "5 favoritos, 1 peso y tu perfil");
     assert.equal(describirPerdidas({ favoritos: 0, pesos: 0, perfil: false, compras: 0 }, "cuenta"), "");
+});
+
+await caso("lo guardado en el dispositivo, en palabras", () => {
+    assert.equal(describirGuardado(vacios()), "");
+    assert.equal(describirGuardado(completos()), "Tenés 3 favoritos, un plan, 2 pesos y tu perfil guardados acá. Entrá y los pasamos a tu cuenta.");
+    assert.equal(describirGuardado({ ...vacios(), plan: completos().plan }), "Tenés un plan guardado acá. Entrá y lo pasamos a tu cuenta.");
+    assert.equal(describirGuardado({ ...vacios(), favoritos: [receta(1)] }), "Tenés 1 favorito guardado acá. Entrá y lo pasamos a tu cuenta.");
+    assert.equal(describirGuardado({ ...vacios(), favoritos: [receta(1), receta(2)] }), "Tenés 2 favoritos guardados acá. Entrá y los pasamos a tu cuenta.");
+});
+
+await caso("avisa que la cuenta cargó recién cuando llegó, y una vez por conexión", async () => {
+    const cuenta = crearCuenta(completos());
+    const cargas = [];
+    const copia = { leer: () => copia.datos, escribir: datos => { copia.datos = datos; }, dueno: () => copia.de, cambiarDueno: id => { copia.de = id; }, datos: vacios(), de: null };
+    const sinc = crearSincronizador({
+        nube: cuenta, copia, alTraer() {}, alFallar() {},
+        // Al avisar, la copia ya tiene el perfil: si no, se ofrecería la bienvenida de más
+        alCargar: id => cargas.push([id, copia.datos.perfil?.sexo]),
+    });
+    cuenta.sinRed = true;
+    sinc.conectar("ana");
+    await sinc.terminar();
+    assert.deepEqual(cargas, []);
+    cuenta.sinRed = false;
+    sinc.refrescar();
+    await sinc.terminar();
+    sinc.refrescar();
+    await sinc.terminar();
+    assert.deepEqual(cargas, [["ana", completos().perfil.sexo]]);
+    sinc.desconectar();
+    sinc.conectar("ana");
+    await sinc.terminar();
+    assert.equal(cargas.length, 2);
 });
 
 await caso("cuenta vacía: sube todo y sigue sincronizando", async () => {

@@ -8,18 +8,23 @@ Deploy: Vercel (push a main = deploy automático a producción).
 - API: Spoonacular, siempre a través de funciones serverless en /api (la key nunca va al cliente)
 - Íconos: Font Awesome (CDN). Tipografía: Poppins en toda la app (los controles la heredan con `font-family: inherit`)
 - Estilos: style.css global (se importa en src/main.jsx); los componentes usan las mismas clases/IDs que la versión vanilla
-- Persistencia: localStorage (favoritos, plan, comprasMarcadas, comprasOcultas, personas, perfil, perfilOmitido, pesos), sessionStorage (cache recetas iniciales)
+- Cuentas: Supabase (`@supabase/supabase-js`), con Google o email. Se prenden con `VITE_CUENTAS=si`; apagadas, la app guarda todo solo en el dispositivo
+- Persistencia: la cuenta (tablas en `supabase/migraciones/`) y localStorage, que es una copia (favoritos, plan, comprasMarcadas, comprasOcultas, personas, perfil, perfilOmitido, pesos, cuentaLocal = dueño de la copia, sesionCuenta = sesión); sessionStorage (cache recetas iniciales)
 
 ## Estructura
 - src/App.jsx: estado de la app (sección activa, búsqueda, modales) y conexión entre componentes
 - src/components/: Landing, Header, Buscar, RecetaCard, Favoritos, Planificador (drag & drop nativo), ListaCompras, modales, ImagenReceta (foto con recuadro de reemplazo si no carga)
 - src/hooks/: useFavoritos, usePlanSemanal, useCompras (envuelven storage.js), useRecetasDetalle (cache compartido de detalles)
+- Cuentas: src/hooks/useSesion.js y useSincronizacion.js; src/lib/supabase.js, cuenta.js (ingreso), datosCuenta.js (localStorage ↔ tablas), nube.js (pedidos), sincronizar.js y migracion.js (datos de antes de la cuenta)
 - src/lib/: api.js (llamadas a /api/*), storage.js (localStorage), listaCompras.js (agrupa ingredientes), paquetes.js (cantidad → paquete a comprar), traducciones.js (pasillos y categorías en español), constantes.js (días/franjas)
 - api/buscar.js, api/detalle.js, api/random.js: funciones serverless (proxy a Spoonacular); api/_lib/mock.js cachea respuestas en mocks/ fuera de producción; api/_lib/traducir.js pasa la búsqueda a inglés (diccionario y, si hace falta, DeepL); api/_lib/traducirReceta.js traduce las recetas al español con DeepL (título, ingredientes y pasos; `name` queda en inglés y la traducción va en `nombreEs`), así /api devuelve todo en español
+- api/cuenta.js: borra la cuenta de la sesión (DELETE); api/mantener.js: consulta diaria para que Supabase no pause el proyecto; api/_lib/supabase.js: cliente con la clave secreta
+- privacidad.html: página de privacidad, aparte de la app (segunda entrada de Vite). Si cambia qué datos se guardan o a quién se mandan, actualizarla
+- supabase/: SQL, plantillas de mail y configuración del panel (ver supabase/README.md). scripts/probar-*.mjs: pruebas
 - vite.config.js: plugin `api-local` que monta los handlers de /api en el dev server (mismo código que producción)
 
 ## Comandos
-- Local: npm run dev (necesita SPOONACULAR_KEY en .env; DEEPL_KEY es opcional: sin ella la búsqueda solo traduce con el diccionario y las recetas quedan en inglés)
+- Local: npm run dev (necesita SPOONACULAR_KEY en .env; DEEPL_KEY es opcional: sin ella la búsqueda solo traduce con el diccionario y las recetas quedan en inglés; para las cuentas, VITE_CUENTAS=si, VITE_SUPABASE_URL, VITE_SUPABASE_CLAVE_PUBLICABLE y SUPABASE_CLAVE_SECRETA)
 - Build: npm run build
 - Deploy: push a main
 
@@ -30,13 +35,13 @@ El estado del trabajo (qué está hecho, qué sigue, decisiones) vive en `docs/P
 - Al terminar: no dejar commits sin subir. Hacer push de la rama de trabajo, aunque el trabajo no esté terminado.
 - Los mocks nuevos de `mocks/` se suben solo si el usuario lo confirma: antes de commitearlos, preguntar (sirven para que la otra compu no gaste cuota de Spoonacular pidiendo lo mismo).
 - Después de un `npm install` que cambie dependencias, commitear `package.json` y `package-lock.json`; en la otra compu, correr `npm install` después del pull.
-- `.env` (SPOONACULAR_KEY, DEEPL_KEY) y `.claude/settings.local.json` no se suben a git: hay que tenerlos en ambas compus por separado.
+- `.env` (SPOONACULAR_KEY, DEEPL_KEY, VITE_CUENTAS y las de Supabase) y `.claude/settings.local.json` no se suben a git: hay que tenerlos en ambas compus por separado.
 - Si `npm run dev` está corriendo mientras se cambia de rama o se hace pull, reiniciarlo (el plugin de /api puede quedar en mal estado).
 - Después de cambiar un valor del `.env`, reiniciar `npm run dev` a mano (Ctrl+C): el reinicio automático de Vite conserva el valor viejo.
 
 ## Reglas
 - Commits y PRs sin atribución a Claude: nada de `Co-Authored-By: Claude` ni "Generated with Claude Code"
-- Nunca exponer la API key en código del cliente ni commitearla
+- Nunca exponer la API key en código del cliente ni commitearla. La única clave que puede ir al cliente es la publicable de Supabase; la secreta nunca lleva `VITE_`
 - El plan guarda IDs como string; no cambiar las claves ni la forma de los datos en localStorage sin migrarlos
 - No usar `vercel dev` (crashea en Windows, bug conocido de la herramienta)
 - Nombres de variables y funciones en español, camelCase

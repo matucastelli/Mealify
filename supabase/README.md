@@ -18,7 +18,15 @@ Lo que hay en esta carpeta se aplica a mano en el panel de Supabase; nada se des
 
 El largo de la contraseña y del código también está en `src/lib/ingreso.js`: si cambia uno, cambiar el otro.
 
+## Lanzamiento
+En este orden, cuando se prendan las cuentas para todos:
+1. En Vercel, cargar `VITE_CUENTAS=si` en Production y volver a desplegar. La portada pasa a mostrar el link a la página de privacidad, que Google pide.
+2. En Google Auth Platform > Desarrollo de la marca, cargar la página principal (`https://mealify-mtt.vercel.app`) y la política de privacidad (`https://mealify-mtt.vercel.app/privacidad.html`).
+3. En Google Auth Platform > Público, publicar la app. Hasta entonces solo entran con Google los usuarios de prueba.
+4. En producción: crear una cuenta, usarla en dos dispositivos y borrarla.
+
 ## Pruebas
+- `node scripts/probar-borrar.mjs`: que `api/cuenta.js` borre solo la cuenta de la sesión, con todos sus datos (usa el proyecto real y borra sus usuarios).
 - `node scripts/probar-rls.mjs`: que cada usuario acceda solo a lo suyo (usa el proyecto real, con usuarios de prueba que borra).
 - `node scripts/probar-nube.mjs`: guardar y traer los datos de la app desde dos dispositivos (también usa el proyecto real y borra su usuario).
 - `node scripts/probar-cuenta.mjs`: conversión de los datos y sincronización, sin red.
