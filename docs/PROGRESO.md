@@ -101,13 +101,14 @@ Al terminar las etapas A y B, prender las cuentas para todos siguiendo "Lanzamie
 - En el navegador integrado de LAPTOP-2UJ4PI2A (local, puerto 5174) quedaron datos de prueba: perfil de hombre de 78,5 kg y un plan de lunes a jueves.
 - En el navegador integrado de DESKTOP-PA57B7I, en el preview del PR #16, quedaron datos de prueba: perfil de hombre de 78,5 kg y 8 pesos. En local no quedó nada.
 - Para volver a ver la bienvenida al probar: en la consola del navegador (F12) `localStorage.removeItem('perfil'); localStorage.removeItem('perfilOmitido');` y recargar.
-- Navegador integrado de Claude: para iniciar sesión (GitHub, Vercel) el panel tiene que estar a la vista en la misma conversación (Ctrl+Shift+B); si se inicia sesión en otra ventana, el navegador integrado no la recibe. En DESKTOP-PA57B7I ya quedaron guardadas las sesiones de GitHub y Vercel.
+- Navegador integrado de Claude: para iniciar sesión (GitHub, Vercel) el panel tiene que estar a la vista en la misma conversación (Ctrl+Shift+B); si se inicia sesión en otra ventana, el navegador integrado no la recibe. En DESKTOP-PA57B7I quedó guardada la sesión de GitHub; la de Vercel no.
 - DESKTOP-PA57B7I no tiene `gh`: los PR se abren desde GitHub en el navegador.
 - El recuadro "Contributors" de GitHub todavía muestra a Claude, aunque la API y la historia ya están limpias: es caché de GitHub. Si no se actualiza solo, pedirle a GitHub Support que lo regenere.
 - Opcional, en la otra compu: instalar GitHub CLI (`winget install GitHub.cli` y `gh auth login`) para que Claude pueda crear los PRs, y crear `.claude/settings.local.json` con la atribución desactivada, igual que en LAPTOP-2UJ4PI2A.
 
 ## Bitácora
 ### 2026-12-27
+- El usuario guardó `VITE_CUENTAS` en Preview de Vercel, para ver las cuentas en el link de prueba de la rama (`https://mealify-git-mejoras-critica-matias-projects-e225ef03.vercel.app`, pide iniciar sesión en Vercel). En Production siguen apagadas hasta el lanzamiento.
 - A2: diccionario de unos 230 ingredientes; lo tildado y oculto de antes se pasa solo a los nombres nuevos, en el dispositivo y en la cuenta. PR #25 (A1) y PR #26 (A2) mergeados y revisados en producción.
 - A1: `useRecetasDetalle` distingue cargando, fallo y no existe; `AvisoFaltantes.jsx` en el plan y en la lista; prueba nueva `scripts/probar-recetas.mjs`.
 - PR #24 mergeado (contraseñas y orden de los favoritos). Plan de mejoras de la crítica armado: A, los 7 graves; B, lo necesario antes de abrir las cuentas; C, pantalla por pantalla.
