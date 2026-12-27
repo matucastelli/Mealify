@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { getFavoritos, toggleFavorito } from "../lib/storage.js";
+import { agregarFavorito, getFavoritos, toggleFavorito } from "../lib/storage.js";
 import { guardarEnCuenta, useDatosTraidos } from "./useSincronizacion.js";
 
 export function useFavoritos() {
@@ -7,11 +7,20 @@ export function useFavoritos() {
 
     useDatosTraidos(() => setFavoritos(getFavoritos()));
 
-    function alternarFavorito(receta) {
-        toggleFavorito(receta);
+    function actualizar() {
         setFavoritos(getFavoritos());
         guardarEnCuenta();
     }
 
-    return { favoritos, alternarFavorito };
+    function alternarFavorito(receta) {
+        toggleFavorito(receta);
+        actualizar();
+    }
+
+    function restaurarFavorito(receta) {
+        agregarFavorito(receta);
+        actualizar();
+    }
+
+    return { favoritos, alternarFavorito, restaurarFavorito };
 }

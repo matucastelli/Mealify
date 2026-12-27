@@ -28,6 +28,18 @@ export default function Planificador({ oculto, plan, recetas, fallidas, reintent
         return { estado: "fallo", titulo: favoritos.find(fav => String(fav.id) === id)?.title };
     }
 
+    // La tarjeta desaparece: el foco pasa a la que quedó en su lugar o, si no hay, a "+ Agregar".
+    // Al deshacer, vuelve a la receta. Espera a que se dibuje el cambio
+    function quitar(e, receta) {
+        const franja = e.currentTarget.closest(".franja");
+        const enfocar = () => requestAnimationFrame(() => {
+            const tarjeta = franja.querySelectorAll(".receta-plan-card")[receta.indice];
+            (tarjeta?.querySelector("button") ?? franja.querySelector(".btn-agregar-franja"))?.focus();
+        });
+        onEliminar(receta, enfocar);
+        enfocar();
+    }
+
     function soltar(e, dia, franja) {
         e.preventDefault();
         setFranjaActiva(null);
@@ -87,7 +99,13 @@ export default function Planificador({ oculto, plan, recetas, fallidas, reintent
                                                 onDragEnd={() => setFranjaActiva(null)}
                                                 onVer={() => onVerReceta(id)}
                                                 onMover={() => onAbrirMover(id, dia.valor, franja.valor)}
-                                                onEliminar={() => onEliminar(id, dia.valor, franja.valor)}
+                                                onEliminar={(e) => quitar(e, {
+                                                    id,
+                                                    titulo: recetas.get(id)?.title ?? favoritos.find(fav => String(fav.id) === id)?.title,
+                                                    dia: dia.valor,
+                                                    franja: franja.valor,
+                                                    indice: i,
+                                                })}
                                             />
                                         ))}
                                     </div>

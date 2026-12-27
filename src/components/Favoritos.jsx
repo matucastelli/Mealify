@@ -1,6 +1,26 @@
+import { useRef } from "react";
 import RecetaCard from "./RecetaCard.jsx";
 
-export default function Favoritos({ oculto, favoritos, idCargandoDetalle, accionesReceta, onIrABuscar }) {
+export default function Favoritos({ oculto, favoritos, idCargandoDetalle, accionesReceta, onQuitar, onIrABuscar }) {
+    const lista = useRef(null);
+
+    // Espera a que se dibuje el cambio. Va a "Ver receta" y no a la ★: con Enter otra vez se
+    // sacaría también la siguiente
+    function enfocar(elegirTarjeta) {
+        requestAnimationFrame(() => {
+            const tarjetas = [...lista.current?.querySelectorAll(".receta-card") ?? []];
+            const boton = elegirTarjeta(tarjetas)?.querySelector(".btn-ver-receta") ?? document.getElementById("btn-ir-buscar");
+            boton?.focus();
+        });
+    }
+
+    // La tarjeta desaparece: el foco pasa a la siguiente (o a la última que quede). Al deshacer,
+    // la receta vuelve al final
+    function quitar(receta, indice) {
+        onQuitar(receta, () => enfocar(tarjetas => tarjetas.at(-1)));
+        enfocar(tarjetas => tarjetas[indice] ?? tarjetas.at(-1));
+    }
+
     return (
         <section id="favoritos" className={`seccion ${oculto ? "oculto" : ""}`}>
             <div className="seccion-cabecera">
@@ -9,7 +29,7 @@ export default function Favoritos({ oculto, favoritos, idCargandoDetalle, accion
                     <p>Tus recetas guardadas, listas para planificar.</p>
                 </div>
             </div>
-            <div id="listaFavoritos">
+            <div id="listaFavoritos" ref={lista}>
                 {favoritos.length === 0 ? (
                     <div className="estado-vacio">
                         <i className="fa-regular fa-star icono-lista-vacia"></i>
@@ -17,8 +37,8 @@ export default function Favoritos({ oculto, favoritos, idCargandoDetalle, accion
                         <button className="btn-filtro" id="btn-ir-buscar" onClick={onIrABuscar}>Explorar recetas</button>
                     </div>
                 ) : (
-                    favoritos.map(receta => (
-                        <RecetaCard key={receta.id} receta={receta} esFavorito cargandoDetalle={idCargandoDetalle === receta.id} {...accionesReceta} />
+                    favoritos.map((receta, i) => (
+                        <RecetaCard key={receta.id} receta={receta} esFavorito cargandoDetalle={idCargandoDetalle === receta.id} {...accionesReceta} onToggleFavorito={() => quitar(receta, i)} />
                     ))
                 )}
             </div>

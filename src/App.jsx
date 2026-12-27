@@ -95,8 +95,8 @@ export default function App() {
     const sinCuenta = cuentasPrendidas && estadoSesion === "sinCuenta";
     const faltaAvisarVuelta = useRef(vuelveDeGoogle);
 
-    const { favoritos, alternarFavorito } = useFavoritos();
-    const { plan, asignar, eliminar, mover } = usePlanSemanal();
+    const { favoritos, alternarFavorito, restaurarFavorito } = useFavoritos();
+    const { plan, asignar, eliminar, restaurar: restaurarEnPlan, mover } = usePlanSemanal();
     const { marcadas, ocultas, personas, alternarCompra, limpiarMarcadas, mostrar, restaurar, cambiarPersonas } = useCompras();
     const { perfil, objetivo, pesos, omitido, guardar: guardarPerfil, cargarPeso, borrarPeso, omitir: omitirPerfil } = usePerfil();
 
@@ -151,6 +151,8 @@ export default function App() {
         setRecetaParaAsignar(null);
         setMovimiento(null);
         setFranjaParaAgregar(null);
+        // Un "Deshacer" de antes escribiría en el dispositivo datos de la cuenta que se cerró
+        setAviso(actual => actual?.accion ? null : actual);
     }, [sinCuenta]);
 
     async function buscar(termino) {
@@ -263,6 +265,24 @@ export default function App() {
         if (!mover(id, diaOrigen, franjaOrigen, diaDestino, franjaDestino, indiceDestino)) {
             setAviso({ texto: "Esa receta ya está en ese día y comida." });
         }
+    }
+
+    // `alDeshacer` lleva el foco a la receta que volvió: el botón "Deshacer" desaparece
+    function avisarQuitada(titulo, deshacer, alDeshacer) {
+        setAviso({
+            texto: `Quitamos ${titulo ?? "la receta"}`,
+            accion: { texto: "Deshacer", onClick: () => { deshacer(); alDeshacer(); } },
+        });
+    }
+
+    function quitarDelPlan({ id, titulo, dia, franja, indice }, alDeshacer) {
+        eliminar(id, dia, franja);
+        avisarQuitada(titulo, () => restaurarEnPlan(id, dia, franja, indice), alDeshacer);
+    }
+
+    function quitarDeFavoritos(receta, alDeshacer) {
+        alternarFavorito(receta);
+        avisarQuitada(receta.title, () => restaurarFavorito(receta), alDeshacer);
     }
 
     function elegirRecetaParaFranja(idReceta) {
@@ -410,6 +430,7 @@ export default function App() {
                             favoritos={favoritos}
                             idCargandoDetalle={idCargandoDetalle}
                             accionesReceta={accionesReceta}
+                            onQuitar={quitarDeFavoritos}
                             onIrABuscar={() => setSeccionActiva("buscar")}
                         />
                         <Planificador
@@ -423,7 +444,7 @@ export default function App() {
                             objetivo={objetivo}
                             onIrAProgreso={() => setSeccionActiva("progreso")}
                             onVerReceta={abrirDetalleReceta}
-                            onEliminar={eliminar}
+                            onEliminar={quitarDelPlan}
                             onSoltar={soltarEnPlan}
                             onAbrirMover={abrirMover}
                             onAbrirAgregar={(dia, franja) => setFranjaParaAgregar({ dia, franja })}
