@@ -106,11 +106,11 @@ assert.equal(seCompra("water chestnuts"), true);
 - `insertarReceta(id, dia, franja, indice): boolean` en `storage.js`; `usePlanSemanal()` suma `restaurar(id, dia, franja, indice)`.
 
 **Pasos**
-- [ ] Prueba, con un `localStorage` simulado: con `["1","2","3"]` en una franja, quitar "2" e insertarla en 1 deja `["1","2","3"]`; insertar una que ya está devuelve `false` y no cambia nada.
-- [ ] Quitar del plan avisa "Quitamos {título}" con "Deshacer", que la devuelve a su lugar.
-- [ ] Sacar una ★ en Favoritos avisa igual. Al deshacer, vuelve al final, como cuando se guarda: es el orden que usa la cuenta.
-- [ ] El foco pasa a la receta siguiente o, si no hay, a "+ Agregar" (en Favoritos, a la tarjeta siguiente o a "Explorar recetas"). Nunca queda en `BODY`.
-- [ ] `Aviso`: 4 s sin acción, 8 s con acción, y se pausa con el mouse o el foco encima.
+- [x] Prueba, con un `localStorage` simulado: con `["1","2","3"]` en una franja, quitar "2" e insertarla en 1 deja `["1","2","3"]`; insertar una que ya está devuelve `false` y no cambia nada.
+- [x] Quitar del plan avisa "Quitamos {título}" con "Deshacer", que la devuelve a su lugar.
+- [x] Sacar una ★ en Favoritos avisa igual. Al deshacer, vuelve al final, como cuando se guarda: es el orden que usa la cuenta.
+- [x] El foco pasa a la receta siguiente o, si no hay, a "+ Agregar" (en Favoritos, a la tarjeta siguiente o a "Explorar recetas"). Nunca queda en `BODY`.
+- [x] `Aviso`: 4 s sin acción, 8 s con acción, y se pausa con el mouse o el foco encima.
 
 ## A4. Atrás, recargar y enlaces (F5, F17, F42)
 **Archivos:** nuevos `src/lib/ruta.js` y `src/hooks/useNavegacion.js`; `App.jsx`, `privacidad.html`; prueba nueva `scripts/probar-ruta.mjs`.

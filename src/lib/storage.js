@@ -24,6 +24,14 @@ export function toggleFavorito(receta) {
     localStorage.setItem("favoritos", JSON.stringify(nuevosFavoritos));
 }
 
+// Para deshacer: vuelve al final, que es el orden que usa la cuenta. Devuelve false si ya estaba
+export function agregarFavorito(receta) {
+    const favoritos = getFavoritos();
+    if (favoritos.some(fav => fav.id === receta.id)) return false;
+    localStorage.setItem("favoritos", JSON.stringify([...favoritos, receta]));
+    return true;
+}
+
 export function getPlanSemanal() {
     const datosGuardados = localStorage.getItem("plan");
     if (datosGuardados == null){
@@ -57,6 +65,15 @@ export function eliminarReceta(id, dia, franja) {
     let planEliminarReceta = plan[dia][franja].filter(idGuardado => idGuardado !== id);
     plan[dia][franja] = planEliminarReceta;
     localStorage.setItem("plan", JSON.stringify(plan));
+}
+
+// Para deshacer: la pone en ese lugar de la franja. Devuelve false si ya estaba
+export function insertarReceta(id, dia, franja, indice) {
+    const plan = getPlanSemanal();
+    if (plan[dia][franja].includes(id)) return false;
+    plan[dia][franja].splice(indice, 0, id);
+    localStorage.setItem("plan", JSON.stringify(plan));
+    return true;
 }
 
 // Sin índice de destino, la receta va al final de la franja

@@ -14,13 +14,13 @@ Lo que hay en esta carpeta se aplica a mano en el panel de Supabase; nada se des
 | SMTP | `smtp.gmail.com`, puerto 465, con la casilla de Mealify y su contraseña de aplicación |
 | Sign In / Providers > Google | Client ID y Client Secret de Google Cloud |
 | URL Configuration > Site URL | `https://mealify-mtt.vercel.app` |
-| URL Configuration > Redirect URLs | `https://mealify-mtt.vercel.app/**`, `http://localhost:5173/**`, `http://localhost:5174/**` y los previews de Vercel |
+| URL Configuration > Redirect URLs | `https://mealify-mtt.vercel.app/**`, `http://localhost:5173/**`, `http://localhost:5174/**` y `https://mealify-*-matias-projects-e225ef03.vercel.app/**` (los previews de Vercel) |
 
 Las reglas de la contraseña y el largo del código también están en `src/lib/ingreso.js`: si cambia uno, cambiar el otro.
 
 ## Lanzamiento
 En este orden, cuando se prendan las cuentas para todos:
-1. En Vercel, cargar `VITE_CUENTAS=si` en Production y volver a desplegar. La portada pasa a mostrar el link a la página de privacidad, que Google pide.
+1. En Vercel, cargar en Production `VITE_CUENTAS` (el valor es exactamente `si`: en minúscula, sin tilde, comillas ni espacios), `VITE_SUPABASE_URL` y `VITE_SUPABASE_CLAVE_PUBLICABLE` (hasta el lanzamiento están solo en Preview), y volver a desplegar. La portada pasa a mostrar el link a la página de privacidad, que Google pide.
 2. En Google Auth Platform > Desarrollo de la marca, cargar la página principal (`https://mealify-mtt.vercel.app`) y la política de privacidad (`https://mealify-mtt.vercel.app/privacidad.html`).
 3. En Google Auth Platform > Público, publicar la app. Hasta entonces solo entran con Google los usuarios de prueba.
 4. En producción: crear una cuenta, usarla en dos dispositivos y borrarla.
