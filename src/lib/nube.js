@@ -1,0 +1,61 @@
+// Lee y escribe las filas de la cuenta en Supabase. Recibe el cliente, así también se puede
+// probar desde node (scripts/probar-nube.mjs)
+import { TABLAS, filasDesdeCuenta } from "./datosCuenta.js";
+
+const ESPERA_MAXIMA = 15000;
+// Las claves de "sacar" viajan en la dirección del pedido, que tiene un largo máximo
+const MAXIMO_POR_PEDIDO = 50;
+
+// Supabase devuelve los errores en lugar de lanzarlos
+async function pedir(consulta) {
+    // Sin internet se avisa en el momento: con la sesión vencida, la librería reintenta 20 segundos
+    if (globalThis.navigator?.onLine === false) throw new Error("Sin conexión");
+    const { data, error } = await consulta.abortSignal(AbortSignal.timeout(ESPERA_MAXIMA));
+    if (error) throw Object.assign(new Error(error.message), { codigo: error.code });
+    return data;
+}
+
+// Lista para el filtro `in`. La librería no escapa las comillas, y un ingrediente puede tenerlas
+function armarLista(valores) {
+    return `(${valores.map(valor => `"${String(valor).replace(/[\\"]/g, "\\$&")}"`).join(",")})`;
+}
+
+export function crearNube(cliente) {
+    async function traer(usuarioId) {
+        const tablas = await Promise.all(Object.entries(TABLAS).map(async ([tabla, { columnas, orden }]) => {
+            let consulta = cliente.from(tabla).select(columnas.join(",")).eq("usuario_id", usuarioId);
+            for (const columna of orden) consulta = consulta.order(columna);
+            // Sin reintentos: si no hay conexión, se sabe enseguida
+            return [tabla, await pedir(consulta.retry(false))];
+        }));
+        return filasDesdeCuenta(Object.fromEntries(tablas));
+    }
+
+    // Borra juntas las filas que solo se diferencian en la última columna de la clave
+    async function sacar(usuarioId, tabla, filas) {
+        const fijas = TABLAS[tabla].clave.slice(0, -1);
+        const ultima = TABLAS[tabla].clave.at(-1);
+        const grupos = new Map();
+        for (const fila of filas) {
+            const grupo = JSON.stringify(fijas.map(columna => fila[columna]));
+            grupos.set(grupo, [...(grupos.get(grupo) ?? []), fila]);
+        }
+        for (const grupo of grupos.values()) {
+            const filtro = Object.fromEntries(fijas.map(columna => [columna, grupo[0][columna]]));
+            for (let i = 0; i < grupo.length; i += MAXIMO_POR_PEDIDO) {
+                const valores = grupo.slice(i, i + MAXIMO_POR_PEDIDO).map(fila => fila[ultima]);
+                await pedir(cliente.from(tabla).delete().match({ usuario_id: usuarioId, ...filtro }).filter(ultima, "in", armarLista(valores)));
+            }
+        }
+    }
+
+    async function guardar(usuarioId, { tabla, accion, filas }) {
+        if (accion === "sacar") return sacar(usuarioId, tabla, filas);
+        await pedir(cliente.from(tabla).upsert(
+            filas.map(fila => ({ usuario_id: usuarioId, ...fila })),
+            { onConflict: ["usuario_id", ...TABLAS[tabla].clave].join(",") },
+        ));
+    }
+
+    return { traer, guardar };
+}

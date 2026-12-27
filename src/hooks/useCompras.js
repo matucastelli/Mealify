@@ -1,40 +1,52 @@
 import { useState } from "react";
 import { getComprasMarcadas, getComprasOcultas, toggleCompra, ocultarComprasMarcadas, mostrarCompras, restaurarCompras, getPersonas, guardarPersonas } from "../lib/storage.js";
+import { guardarEnCuenta, useDatosTraidos } from "./useSincronizacion.js";
 
 export function useCompras() {
     const [marcadas, setMarcadas] = useState(getComprasMarcadas);
     const [ocultas, setOcultas] = useState(getComprasOcultas);
     const [personas, setPersonas] = useState(getPersonas);
 
+    useDatosTraidos(() => {
+        releer();
+        setPersonas(getPersonas());
+    });
+
     function releer() {
         setMarcadas(getComprasMarcadas());
         setOcultas(getComprasOcultas());
     }
 
+    function actualizar() {
+        releer();
+        guardarEnCuenta();
+    }
+
     function alternarCompra(clave) {
         toggleCompra(clave);
-        setMarcadas(getComprasMarcadas());
+        actualizar();
     }
 
     function limpiarMarcadas() {
         ocultarComprasMarcadas();
-        releer();
+        actualizar();
     }
 
     // Vuelve a mostrar ingredientes ocultos (por ejemplo, al planificar de nuevo una receta)
     function mostrar(claves) {
         mostrarCompras(claves);
-        releer();
+        actualizar();
     }
 
     function restaurar() {
         restaurarCompras();
-        releer();
+        actualizar();
     }
 
     function cambiarPersonas(cantidad) {
         guardarPersonas(cantidad);
         setPersonas(cantidad);
+        guardarEnCuenta();
     }
 
     return { marcadas, ocultas, personas, alternarCompra, limpiarMarcadas, mostrar, restaurar, cambiarPersonas };

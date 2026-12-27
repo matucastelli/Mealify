@@ -190,3 +190,45 @@ export function guardarPesos(pesos) {
         // localStorage lleno o no disponible: los pesos quedan solo en memoria
     }
 }
+
+// Con cuenta, lo de localStorage es una copia. Acá va el id de su dueño; null si son datos
+// de antes de tener cuenta
+export function getCuentaLocal() {
+    return localStorage.getItem("cuentaLocal");
+}
+
+export function cambiarCuentaLocal(usuarioId) {
+    localStorage.setItem("cuentaLocal", usuarioId);
+}
+
+export function leerDatosLocales() {
+    return {
+        favoritos: getFavoritos(),
+        plan: getPlanSemanal(),
+        marcadas: getComprasMarcadas(),
+        ocultas: getComprasOcultas(),
+        personas: getPersonas(),
+        perfil: getPerfil(),
+        perfilOmitido: getPerfilOmitido(),
+        pesos: getPesos(),
+    };
+}
+
+export function escribirDatosLocales({ favoritos, plan, marcadas, ocultas, personas, perfil, perfilOmitido, pesos }) {
+    localStorage.setItem("favoritos", JSON.stringify(favoritos));
+    localStorage.setItem("plan", JSON.stringify(plan));
+    localStorage.setItem("comprasMarcadas", JSON.stringify(marcadas));
+    localStorage.setItem("comprasOcultas", JSON.stringify(ocultas));
+    localStorage.setItem("personas", String(personas));
+    localStorage.setItem("pesos", JSON.stringify(pesos));
+    if (perfil == null) localStorage.removeItem("perfil");
+    else localStorage.setItem("perfil", JSON.stringify(perfil));
+    if (perfilOmitido) localStorage.setItem("perfilOmitido", "true");
+    else localStorage.removeItem("perfilOmitido");
+}
+
+// El cache de recetas queda: no es personal
+export function borrarDatosLocales() {
+    ["favoritos", "plan", "comprasMarcadas", "comprasOcultas", "personas", "perfil", "perfilOmitido", "pesos", "cuentaLocal"]
+        .forEach(clave => localStorage.removeItem(clave));
+}
