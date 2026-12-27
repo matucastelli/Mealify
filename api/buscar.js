@@ -1,5 +1,6 @@
 import axios from "axios";
 import { withMock } from "./_lib/mock.js";
+import { registrarError } from "./_lib/registrarError.js";
 import { traducirAIngles } from "./_lib/traducir.js";
 import { traducirRespuesta } from "./_lib/traducirRespuesta.js";
 import { traducirTitulos } from "./_lib/traducirReceta.js";
@@ -22,7 +23,7 @@ export default async function handler(req, res) {
         }));
         res.status(200).json(datos);
     } catch (error) {
-        console.error("EL ERROR REAL ES:", error);
+        registrarError("EL ERROR REAL ES:", error);
         res.status(500).json({ error: "Hubo un error al buscar recetas" });
     }
 }
