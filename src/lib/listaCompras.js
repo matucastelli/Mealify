@@ -5,10 +5,15 @@ const SIN_PASILLO = "Otros";
 
 // Junta los ingredientes de todas las recetas del plan: una fila por ingrediente,
 // con el total sumado en g, ml o unidades y el paquete a comprar.
-export function armarListaCompras(recetas, ocultas) {
+// De cada receta se cuenta una porción por persona, por cada vez que aparece en el plan.
+export function armarListaCompras(recetas, ocultas, { veces = new Map(), personas = 1 } = {}) {
     const ingredientes = new Map();
 
     recetas.filter(Boolean).forEach(receta => {
+        const vecesReceta = veces.get(String(receta.id)) ?? 1;
+        const porciones = vecesReceta * personas / (receta.servings || 1);
+        const titulo = vecesReceta > 1 ? `${receta.title} ×${vecesReceta}` : receta.title;
+
         receta.extendedIngredients?.forEach(ingrediente => {
             // La clave sale del nombre en inglés (así se guardan marcados y ocultos); se muestra en español
             const nombre = (ingrediente.name || ingrediente.original || "").trim();
@@ -29,16 +34,22 @@ export function armarListaCompras(recetas, ocultas) {
 
             const actual = ingredientes.get(clave);
             const cantidad = aBase(ingrediente);
-            if (cantidad) actual.totales[cantidad.tipo] += cantidad.valor;
-            if (receta.title) actual.recetas.add(receta.title);
+            if (cantidad) actual.totales[cantidad.tipo] += cantidad.valor * porciones;
+            if (receta.title) actual.recetas.add(titulo);
         });
     });
 
     return [...ingredientes.values()]
         .filter(i => !ocultas.includes(i.clave))
+        .map(i => ({ ...i, totales: redondearTotales(i.totales) }))
         // La tabla de paquetes busca palabras en inglés: se le pasa la clave, no el nombre traducido
         .map(i => ({ ...i, recetas: [...i.recetas], ...calcularCompra({ ...i, nombre: i.clave }) }))
         .sort((a, b) => compararPasillos(a.pasillo, b.pasillo) || a.nombre.localeCompare(b.nombre, "es"));
+}
+
+// Al dividir por porciones quedan restos como 1,0000000002, que harían comprar una unidad de más
+function redondearTotales(totales) {
+    return Object.fromEntries(Object.entries(totales).map(([tipo, valor]) => [tipo, Math.round(valor * 1e6) / 1e6]));
 }
 
 function compararPasillos(a, b) {
@@ -59,10 +70,11 @@ export function agruparPorPasillo(ingredientes) {
     return grupos;
 }
 
-export function idsDelPlan(plan) {
-    const ids = new Set();
+// Cuántas veces aparece cada receta en la semana: Map de id → veces
+export function vecesEnElPlan(plan) {
+    const veces = new Map();
     Object.values(plan).forEach(dia => {
-        Object.values(dia).forEach(franja => franja.forEach(id => ids.add(id)));
+        Object.values(dia).forEach(franja => franja.forEach(id => veces.set(id, (veces.get(id) ?? 0) + 1)));
     });
-    return [...ids];
+    return veces;
 }

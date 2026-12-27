@@ -1,6 +1,7 @@
 import { agruparPorPasillo } from "../lib/listaCompras.js";
+import { MAX_PERSONAS } from "../lib/constantes.js";
 
-export default function ListaCompras({ oculto, ingredientes, cargando, marcadas, hayOcultas, onToggleCompra, onLimpiar, onRestaurar }) {
+export default function ListaCompras({ oculto, ingredientes, cargando, marcadas, personas, hayOcultas, onCambiarPersonas, onToggleCompra, onLimpiar, onRestaurar }) {
     const comprados = ingredientes.filter(ingrediente => marcadas.includes(ingrediente.clave)).length;
 
     return (
@@ -20,10 +21,40 @@ export default function ListaCompras({ oculto, ingredientes, cargando, marcadas,
                     <button id="btnLimpiarCompras" className="btn-limpiar-compras" onClick={onLimpiar}>Limpiar marcados</button>
                 </div>
             </div>
+            {!cargando && ingredientes.length > 0 && <CocinoPara personas={personas} onCambiar={onCambiarPersonas} />}
             <div id="listaCompras">
                 <ContenidoLista ingredientes={ingredientes} cargando={cargando} marcadas={marcadas} onToggleCompra={onToggleCompra} />
             </div>
         </section>
+    );
+}
+
+// En los límites los botones no se deshabilitan del todo, así no se pierde el foco del teclado
+function CocinoPara({ personas, onCambiar }) {
+    const botonPaso = (paso, simbolo, etiqueta) => {
+        const nuevas = personas + paso;
+        const enElLimite = nuevas < 1 || nuevas > MAX_PERSONAS;
+        return (
+            <button type="button" className="btn-paso" aria-label={etiqueta} aria-disabled={enElLimite} onClick={() => { if (!enElLimite) onCambiar(nuevas); }}>
+                {simbolo}
+            </button>
+        );
+    };
+
+    return (
+        <div className="cocino-para">
+            <div>
+                <p className="cocino-para-titulo" aria-live="polite">
+                    <i className="fa-solid fa-user-group" aria-hidden="true"></i> Cocino para {personas} {personas === 1 ? "persona" : "personas"}
+                </p>
+                <p className="cocino-para-ayuda">Una porción de cada receta por persona</p>
+            </div>
+            <div className="cocino-para-pasos">
+                {botonPaso(-1, "−", "Una persona menos")}
+                <span aria-hidden="true">{personas}</span>
+                {botonPaso(1, "+", "Una persona más")}
+            </div>
+        </div>
     );
 }
 

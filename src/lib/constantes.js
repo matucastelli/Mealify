@@ -20,3 +20,6 @@ export function describirFranja(dia, franja) {
     const nombreFranja = FRANJAS.find(f => f.valor === franja).nombre;
     return `${nombreDia} · ${nombreFranja}`;
 }
+
+// Máximo de "Cocino para N personas" en la lista de compras
+export const MAX_PERSONAS = 12;

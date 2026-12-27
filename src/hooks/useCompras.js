@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { getComprasMarcadas, getComprasOcultas, toggleCompra, ocultarComprasMarcadas, mostrarCompras, restaurarCompras } from "../lib/storage.js";
+import { getComprasMarcadas, getComprasOcultas, toggleCompra, ocultarComprasMarcadas, mostrarCompras, restaurarCompras, getPersonas, guardarPersonas } from "../lib/storage.js";
 
 export function useCompras() {
     const [marcadas, setMarcadas] = useState(getComprasMarcadas);
     const [ocultas, setOcultas] = useState(getComprasOcultas);
+    const [personas, setPersonas] = useState(getPersonas);
 
     function releer() {
         setMarcadas(getComprasMarcadas());
@@ -31,5 +32,10 @@ export function useCompras() {
         releer();
     }
 
-    return { marcadas, ocultas, alternarCompra, limpiarMarcadas, mostrar, restaurar };
+    function cambiarPersonas(cantidad) {
+        guardarPersonas(cantidad);
+        setPersonas(cantidad);
+    }
+
+    return { marcadas, ocultas, personas, alternarCompra, limpiarMarcadas, mostrar, restaurar, cambiarPersonas };
 }
