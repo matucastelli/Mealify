@@ -207,7 +207,13 @@ export default function ModalIngreso({ onCerrar, onListo }) {
                 </>
             )}
             {paso === "crear" && (
-                <p className="ingreso-cambio">¿Ya tenés cuenta? <button type="button" className="btn-link" onClick={() => irA("entrar")}>Entrá</button></p>
+                <>
+                    <p className="ingreso-ayuda">
+                        Guardamos tu mail y lo que cargues en la app, y podés borrarlo todo cuando quieras.{" "}
+                        <a href="/privacidad.html" target="_blank" rel="noopener noreferrer">Privacidad</a>
+                    </p>
+                    <p className="ingreso-cambio">¿Ya tenés cuenta? <button type="button" className="btn-link" onClick={() => irA("entrar")}>Entrá</button></p>
+                </>
             )}
             {paso === "recuperar" && (
                 <button type="button" className="btn-link ingreso-link" onClick={() => irA("entrar")}>Volver</button>

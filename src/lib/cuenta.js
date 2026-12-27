@@ -1,4 +1,4 @@
-import { supabase } from "./supabase.js";
+import { CLAVE_SESION, supabase } from "./supabase.js";
 import { mensajeDeError } from "./ingreso.js";
 
 // Parámetro con el que se vuelve de Google: la app se abre sin pasar por la portada
@@ -48,6 +48,26 @@ export function confirmarCodigoContrasena(email, codigo) {
 
 export function cambiarContrasena(contrasena) {
     return pedir(supabase.auth.updateUser({ password: contrasena }));
+}
+
+// Borra la cuenta y todos sus datos (api/cuenta.js), y después la sesión de este dispositivo
+export async function borrarCuenta() {
+    const { session } = await pedir(supabase.auth.getSession());
+    const respuesta = await fetch("/api/cuenta", {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${session?.access_token}` },
+        signal: AbortSignal.timeout(20000),
+    }).catch(() => null);
+    if (respuesta?.status === 401) throw new Error("Tu sesión venció. Cerrá sesión, volvé a entrar y probá otra vez.");
+    if (!respuesta?.ok) throw new Error("No pudimos borrar tu cuenta. Probá de nuevo.");
+
+    try {
+        await cerrarSesion();
+    } catch {
+        // La cuenta ya no existe: la sesión se saca a mano y la app arranca de nuevo sin ella
+        localStorage.removeItem(CLAVE_SESION);
+        window.location.reload();
+    }
 }
 
 // "local": cierra solo en este dispositivo, no en los demás

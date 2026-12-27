@@ -4,7 +4,7 @@ import { obtenerRecetaCacheada } from "./lib/cacheRecetas.js";
 import { armarListaCompras, vecesEnElPlan } from "./lib/listaCompras.js";
 import { describirFranja } from "./lib/constantes.js";
 import { cuentasPrendidas } from "./lib/supabase.js";
-import { cerrarSesion, PARAMETRO_VUELTA } from "./lib/cuenta.js";
+import { borrarCuenta, cerrarSesion, PARAMETRO_VUELTA } from "./lib/cuenta.js";
 import { useFavoritos } from "./hooks/useFavoritos.js";
 import { usePlanSemanal } from "./hooks/usePlanSemanal.js";
 import { useCompras } from "./hooks/useCompras.js";
@@ -25,6 +25,7 @@ import ModalAsignar from "./components/ModalAsignar.jsx";
 import ModalElegirReceta from "./components/ModalElegirReceta.jsx";
 import ModalIngreso from "./components/ModalIngreso.jsx";
 import ModalContrasena from "./components/ModalContrasena.jsx";
+import ModalBorrarCuenta from "./components/ModalBorrarCuenta.jsx";
 import ModalMigracion from "./components/ModalMigracion.jsx";
 import InvitacionCuenta from "./components/InvitacionCuenta.jsx";
 import Aviso from "./components/Aviso.jsx";
@@ -86,7 +87,7 @@ export default function App() {
     const [bienvenidaAbierta, setBienvenidaAbierta] = useState(false);
     // Fase de la cortina naranja entre la portada y la app: "cubriendo", "descubriendo" o null
     const [faseCortina, setFaseCortina] = useState(null);
-    // Ventana de la cuenta abierta: "ingreso", "contrasena" o null
+    // Ventana de la cuenta abierta: "ingreso", "contrasena", "borrar" o null
     const [ventanaCuenta, setVentanaCuenta] = useState(null);
     const { estado: estadoSesion, usuario } = useSesion();
     const { migracion, cargada, elegirPlan } = useSincronizacion({ estado: estadoSesion, usuario }, setAviso);
@@ -355,12 +356,20 @@ export default function App() {
         }
     }
 
+    async function borrarMiCuenta() {
+        // Que no quede un guardado a medias: fallaría y avisaría de más
+        await terminarDeGuardar();
+        await borrarCuenta();
+        terminarVentanaCuenta("Borramos tu cuenta y tus datos");
+    }
+
     const cuenta = cuentasPrendidas ? {
         estado: estadoSesion,
         usuario,
         onEntrar: pedirIngreso,
         onCambiarContrasena: () => setVentanaCuenta("contrasena"),
         onSalir: () => salir(),
+        onBorrar: () => setVentanaCuenta("borrar"),
     } : null;
 
     const accionesReceta = {
@@ -487,6 +496,7 @@ export default function App() {
             />
             {ventanaCuenta === "ingreso" && <ModalIngreso onCerrar={() => setVentanaCuenta(null)} onListo={terminarVentanaCuenta} />}
             {ventanaCuenta === "contrasena" && <ModalContrasena onCerrar={() => setVentanaCuenta(null)} onListo={terminarVentanaCuenta} />}
+            {ventanaCuenta === "borrar" && <ModalBorrarCuenta onBorrar={borrarMiCuenta} onCerrar={() => setVentanaCuenta(null)} />}
             {/* Espera a que se vea la app: no va sobre la portada ni sobre otra ventana */}
             {migracion && mostrarApp && faseCortina == null && !bienvenidaAbierta && ventanaCuenta == null && (
                 <ModalMigracion

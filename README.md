@@ -9,12 +9,14 @@ Aplicación web para buscar recetas, guardar tus favoritas y planificar tus comi
 ## Funcionalidades
 
 - **Búsqueda de recetas** — consulta en tiempo real a la [Spoonacular API](https://spoonacular.com/food-api) a través de funciones serverless propias (la API key nunca se expone en el cliente), con manejo de errores y estados de carga.
-- **Favoritos** — guardá tus recetas preferidas, persistidas en `localStorage`.
+- **Favoritos** — guardá tus recetas preferidas.
+- **Cuentas** — ingreso con Google o con email, y tus datos en todos tus dispositivos (Supabase, con permisos por usuario en la base). `localStorage` queda como copia, para que la app abra al instante. Se puede borrar la cuenta con todos sus datos. Se prenden con una variable de entorno.
+- **Macros y objetivo diario** — calorías, proteínas, grasas y carbohidratos por receta y por día, comparados con tu objetivo, y registro de peso.
 - **Planificador semanal** — organizá desayuno, almuerzo y cena para los 7 días de la semana, con:
   - Drag & drop para mover recetas entre franjas y días.
   - Validación de duplicados (no podés asignar la misma receta dos veces al mismo día/franja).
   - Resaltado visual de la zona de destino mientras arrastrás.
-- **Lista de compras** — genera automáticamente los ingredientes de todo el plan semanal, agrupa cantidades repetidas de un mismo ingrediente entre recetas distintas, permite marcar productos como comprados y sacarlos de la lista con "Limpiar marcados" (persistido en `localStorage`).
+- **Lista de compras** — genera automáticamente los ingredientes de todo el plan semanal, agrupa cantidades repetidas de un mismo ingrediente entre recetas distintas, permite marcar productos como comprados y sacarlos de la lista con "Limpiar marcados".
 - **Landing page** — sección de presentación con animaciones de scroll, mockup de la app con imágenes reales, y diseño responsive.
 - **Estado inicial inteligente** — la sección de búsqueda precarga recetas al azar mientras el usuario todavía está en la landing, para que nunca se sienta vacía.
 - **Header sticky** y microinteracciones (hover, transiciones) en toda la interfaz.
@@ -24,6 +26,7 @@ Aplicación web para buscar recetas, guardar tus favoritas y planificar tus comi
 - **React + Vite** — componentes y hooks propios, sin router ni librerías de estado.
 - **CSS3** — una hoja de estilos global, sin preprocesadores.
 - **Vercel Serverless Functions (Node.js)** — actúan como proxy hacia Spoonacular, manteniendo la API key solo en el servidor.
+- **[Supabase](https://supabase.com)** — cuentas y base de datos Postgres con Row Level Security.
 - **[Spoonacular API](https://spoonacular.com/food-api)** — fuente de datos de recetas.
 - **Font Awesome** — iconografía.
 - **Google Fonts** — Poppins.
@@ -34,6 +37,7 @@ Aplicación web para buscar recetas, guardar tus favoritas y planificar tus comi
 ```
 Mealify/
 ├── index.html           # Shell de Vite (monta React en #root)
+├── privacidad.html      # Página de privacidad
 ├── style.css
 ├── vite.config.js       # Incluye el plugin que sirve /api en desarrollo
 ├── public/logo.png
@@ -41,8 +45,12 @@ Mealify/
 │   ├── buscar.js        # Proxy a Spoonacular complexSearch
 │   ├── detalle.js       # Proxy a Spoonacular recipe information
 │   ├── random.js        # Proxy a Spoonacular recipes/random
+│   ├── cuenta.js        # Borra la cuenta de la sesión
+│   ├── mantener.js      # Consulta diaria para que Supabase no pause el proyecto
 │   └── _lib/
 │       └── mock.js      # Cache de respuestas en desarrollo (ver "Nota técnica" abajo)
+├── supabase/            # SQL de las tablas y permisos, plantillas de mail
+├── scripts/             # Pruebas (node scripts/probar-*.mjs)
 ├── mocks/               # Respuestas de Spoonacular cacheadas para desarrollo
 └── src/
     ├── main.jsx         # Punto de entrada
@@ -52,6 +60,8 @@ Mealify/
     └── lib/
         ├── api.js       # Llamadas fetch a los endpoints propios (/api/buscar, /api/detalle, /api/random)
         ├── storage.js   # Persistencia en localStorage (favoritos, plan, lista de compras)
+        ├── sincronizar.js # Mantiene iguales localStorage y la cuenta
+        ├── migracion.js # Pasa a la cuenta los datos que ya había en el dispositivo
         └── listaCompras.js # Agrupa los ingredientes del plan semanal
 ```
 
@@ -80,6 +90,7 @@ Proyecto realizado con fines de portfolio y aprendizaje.
    ```
    SPOONACULAR_KEY=tu_api_key
    ```
+   Opcional, para prender las cuentas: `VITE_CUENTAS=si` y las tres claves de Supabase (ver [supabase/README.md](supabase/README.md)).
 3. Levantá el servidor de desarrollo (sirve la app y también los endpoints de `/api`):
    ```bash
    npm run dev

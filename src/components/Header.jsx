@@ -23,7 +23,7 @@ function useEsMovil() {
     return esMovil;
 }
 
-// `cuenta` es null con las cuentas apagadas; si no, { estado, usuario, onEntrar, onCambiarContrasena, onSalir }
+// `cuenta` es null con las cuentas apagadas; si no, { estado, usuario, onEntrar, onCambiarContrasena, onSalir, onBorrar }
 export default function Header({ seccionActiva, onCambiarSeccion, onClickMarca, cuenta }) {
     const [menuAbierto, setMenuAbierto] = useState(false);
     const esMovil = useEsMovil();
@@ -106,6 +106,7 @@ export default function Header({ seccionActiva, onCambiarSeccion, onClickMarca, 
                         onEntrar={alCerrarMenu(cuenta.onEntrar)}
                         onCambiarContrasena={alCerrarMenu(cuenta.onCambiarContrasena)}
                         onSalir={alCerrarMenu(cuenta.onSalir)}
+                        onBorrar={alCerrarMenu(cuenta.onBorrar)}
                     />
                 )}
             </nav>
@@ -115,6 +116,7 @@ export default function Header({ seccionActiva, onCambiarSeccion, onClickMarca, 
                     onEntrar={cuenta.onEntrar}
                     onCambiarContrasena={cuenta.onCambiarContrasena}
                     onSalir={cuenta.onSalir}
+                    onBorrar={cuenta.onBorrar}
                 />
             )}
             <div id="menu-backdrop" className={claseMenu} onClick={cerrarMenu}></div>

@@ -2614,12 +2614,14 @@ footer {
 /* Ventanas de ingreso y de contraseña */
 #modal-ingreso .modal-contenido,
 #modal-contrasena .modal-contenido,
+#modal-borrar .modal-contenido,
 #modal-migracion .modal-contenido {
     max-width: 380px;
 }
 
 #modal-ingreso h3,
 #modal-contrasena h3,
+#modal-borrar h3,
 #modal-migracion h3 {
     padding-right: var(--espaciado-medio);
     font-size: 1.25rem;
@@ -2687,7 +2689,8 @@ footer {
 }
 
 #modal-ingreso .campo-perfil,
-#modal-contrasena .campo-perfil {
+#modal-contrasena .campo-perfil,
+#modal-borrar .campo-perfil {
     margin-bottom: var(--espaciado-chico-medio);
 }
 
@@ -2764,6 +2767,8 @@ footer {
 
 #modal-ingreso form .btn-principal,
 #modal-contrasena form .btn-principal,
+#modal-borrar form .btn-principal,
+#modal-borrar form .btn-secundario,
 #modal-migracion form .btn-principal {
     width: 100%;
     margin-top: 4px;
@@ -2782,6 +2787,22 @@ footer {
 
 .parrafo-receta {
     margin-bottom: var(--espaciado-chico);
+}
+
+#modal-borrar form .btn-principal {
+    margin-bottom: var(--espaciado-chico);
+}
+
+.btn-peligro {
+    background-color: #C62828;
+}
+
+form + .ingreso-ayuda {
+    margin: var(--espaciado-chico-medio) 0;
+}
+
+.ingreso-ayuda a {
+    color: var(--color-primario);
 }
 
 /* Sin cuenta, en las secciones que la necesitan */
@@ -3009,6 +3030,93 @@ footer {
 }
 
 /*-------- Ends Cuenta --------*/
+
+/*-------- Privacidad (privacidad.html) --------*/
+.privacidad-cabecera {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--espaciado-chico) var(--espaciado-medio);
+    border-bottom: 1px solid var(--color-terciario);
+}
+
+.privacidad-cabecera a {
+    display: flex;
+    align-items: center;
+    gap: var(--espaciado-chico);
+    min-height: 44px;
+    font-weight: 500;
+    color: var(--color-primario);
+    text-decoration: none;
+}
+
+.privacidad-cabecera .privacidad-marca {
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+.privacidad-marca img {
+    width: 32px;
+}
+
+.privacidad {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: var(--espaciado-grande) var(--espaciado-medio);
+    line-height: 1.6;
+}
+
+.privacidad-fecha {
+    font-size: 0.9rem;
+    color: #595959;
+}
+
+.privacidad h2 {
+    margin: var(--espaciado-grande) 0 4px;
+    font-size: 1.1rem;
+}
+
+.privacidad p + p,
+.privacidad li + li {
+    margin-top: var(--espaciado-chico);
+}
+
+.privacidad ul {
+    padding-left: 1.25rem;
+}
+
+.privacidad p a {
+    color: var(--color-primario);
+    overflow-wrap: anywhere;
+}
+
+.privacidad-resumen {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: var(--espaciado-chico-medio);
+    margin-top: var(--espaciado-medio);
+}
+
+.privacidad-resumen > div {
+    padding: var(--espaciado-medio);
+    background-color: #FDF4EF;
+    border-radius: var(--radio-borde);
+}
+
+.privacidad-resumen i {
+    font-size: 1.25rem;
+    color: var(--color-primario-claro);
+}
+
+.privacidad-resumen h2 {
+    margin: 4px 0 0;
+    font-size: 1rem;
+}
+
+.privacidad-resumen p {
+    font-size: 0.9rem;
+}
+/*-------- Ends Privacidad --------*/
 
 /* Todos los botones responden al apretarlos: se achican un poco (va al final para ganarle
    al hover de .btn-pill). Se anima siempre */

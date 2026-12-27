@@ -77,6 +77,8 @@ Son 6 PRs. Hasta el 3.6, las cuentas solo se ven en local y en los previews (`VI
 Pedida por el usuario el 2026-12-27: con todo programado, recorrer la app pantalla por pantalla y decidir juntos qué mejorar. Ideas anotadas hasta ahora:
 - Pedir la contraseña dos veces al restablecerla (ver también al crear la cuenta y al cambiarla).
 - Contraseñas más seguras que solo 8 caracteres: símbolos, números, mayúsculas. La regla tiene que ser la misma en la app (`src/lib/ingreso.js`) y en Supabase.
+- La invitación dice "Entrá y los pasamos a tu cuenta", pero si la cuenta ya tiene datos hay cosas del dispositivo que se borran (la ventana lo avisa antes). Ver si conviene otro texto.
+- Repasar juntos el texto completo de la página de privacidad.
 
 ## Orden y dependencias
 3.1 → 3.2 → 3.3 → 3.4 → 3.5 → 3.6. Cada uno necesita el anterior. La etapa 4 arranca después del 3.6.

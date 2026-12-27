@@ -4,7 +4,7 @@ function Inicial({ usuario }) {
     return <span className="cuenta-inicial" aria-hidden="true">{usuario.email[0].toUpperCase()}</span>;
 }
 
-function OpcionesCuenta({ usuario, onCambiarContrasena, onSalir }) {
+function OpcionesCuenta({ usuario, onCambiarContrasena, onSalir, onBorrar }) {
     return (
         <>
             {usuario.tieneContrasena && (
@@ -15,12 +15,15 @@ function OpcionesCuenta({ usuario, onCambiarContrasena, onSalir }) {
             <button className="cuenta-opcion" onClick={onSalir}>
                 <i className="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i> Cerrar sesión
             </button>
+            <button className="cuenta-opcion" onClick={onBorrar}>
+                <i className="fa-solid fa-trash-can" aria-hidden="true"></i> Borrar mi cuenta
+            </button>
         </>
     );
 }
 
 // Celular: al pie del menú lateral, con todo a la vista
-export function CuentaMovil({ usuario, onEntrar, onCambiarContrasena, onSalir }) {
+export function CuentaMovil({ usuario, onEntrar, onCambiarContrasena, onSalir, onBorrar }) {
     return (
         <div className="cuenta-movil">
             {usuario == null ? (
@@ -28,7 +31,7 @@ export function CuentaMovil({ usuario, onEntrar, onCambiarContrasena, onSalir })
             ) : (
                 <>
                     <p className="cuenta-datos"><Inicial usuario={usuario} /><span className="cuenta-email">{usuario.email}</span></p>
-                    <OpcionesCuenta usuario={usuario} onCambiarContrasena={onCambiarContrasena} onSalir={onSalir} />
+                    <OpcionesCuenta usuario={usuario} onCambiarContrasena={onCambiarContrasena} onSalir={onSalir} onBorrar={onBorrar} />
                 </>
             )}
         </div>
@@ -36,7 +39,7 @@ export function CuentaMovil({ usuario, onEntrar, onCambiarContrasena, onSalir })
 }
 
 // Escritorio: "Entrar", o el círculo con la inicial y su menú
-export default function MenuCuenta({ usuario, onEntrar, onCambiarContrasena, onSalir }) {
+export default function MenuCuenta({ usuario, onEntrar, onCambiarContrasena, onSalir, onBorrar }) {
     const [abierto, setAbierto] = useState(false);
     const contenedor = useRef(null);
     const boton = useRef(null);
@@ -94,6 +97,7 @@ export default function MenuCuenta({ usuario, onEntrar, onCambiarContrasena, onS
                         usuario={usuario}
                         onCambiarContrasena={() => elegir(onCambiarContrasena)}
                         onSalir={() => elegir(onSalir)}
+                        onBorrar={() => elegir(onBorrar)}
                     />
                 </div>
             )}

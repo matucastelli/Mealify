@@ -1,12 +1,12 @@
 # Progreso de Mealify
 
-> Última actualización: 2026-12-27 · Rama de trabajo: `mejoras-critica` · Último commit de código: `feat: limitar la app sin cuenta a buscar y ver recetas` (3.5)
+> Última actualización: 2026-12-27 · Rama de trabajo: `mejoras-critica` · Último commit de código: `feat: borrar la cuenta desde la app y sumar la página de privacidad` (3.6)
 
 ## Estado actual
-El 2026-10-21 se armó el plan **Mealify fitness**, que suma recetas propias y macros con objetivo, y lo mezcla con lo que quedó pendiente de la crítica. La etapa 1 (contraste del naranja) está mergeada (PR #13). La etapa 2 (macros, objetivo y peso) tiene el diseño aprobado (`docs/superpowers/specs/2026-10-21-macros-objetivo-design.md`) y el plan de implementación (`docs/superpowers/plans/2026-10-26-macros-objetivo.md`). El 2.1 (nutrición en el detalle, PR #14) y el 2.2 (perfil, objetivo y bienvenida) junto con la entrada más dinámica (portada en cascada, cortina, bienvenida animada; PR #15) están mergeados y en producción. El 2.3 (registro de peso) y dos arreglos de Buscar (título en celular, recetas centradas) están mergeados (PR #16) y en producción. El 2.4 (macros en el planificador) está mergeado (PR #17) y en producción. El 2.5 (lista de compras por porción y personas) está mergeado (PR #18) y en producción: **la etapa 2 está terminada**. La etapa 3 (cuentas y base de datos) tiene el diseño aprobado (`docs/superpowers/specs/2026-12-26-cuentas-base-datos-design.md`) y el plan en 6 PRs (`docs/superpowers/plans/2026-12-26-cuentas-base-datos.md`); el 3.1 (base de datos y seguridad) está mergeado (PR #19) y en producción, sin cambios visibles en la app. El 3.2 (ingreso y cuenta) está mergeado (PR #20). El 3.3 (los datos se guardan en la cuenta) está mergeado (PR #21). El 3.4 (migración de los datos del dispositivo) está mergeado (PR #22). El 3.5 (app limitada sin cuenta) está programado y probado: falta mergear su PR. Las cuentas siguen apagadas en producción. No hay código a medias.
+El 2026-10-21 se armó el plan **Mealify fitness**, que suma recetas propias y macros con objetivo, y lo mezcla con lo que quedó pendiente de la crítica. La etapa 1 (contraste del naranja) está mergeada (PR #13). La etapa 2 (macros, objetivo y peso) tiene el diseño aprobado (`docs/superpowers/specs/2026-10-21-macros-objetivo-design.md`) y el plan de implementación (`docs/superpowers/plans/2026-10-26-macros-objetivo.md`). El 2.1 (nutrición en el detalle, PR #14) y el 2.2 (perfil, objetivo y bienvenida) junto con la entrada más dinámica (portada en cascada, cortina, bienvenida animada; PR #15) están mergeados y en producción. El 2.3 (registro de peso) y dos arreglos de Buscar (título en celular, recetas centradas) están mergeados (PR #16) y en producción. El 2.4 (macros en el planificador) está mergeado (PR #17) y en producción. El 2.5 (lista de compras por porción y personas) está mergeado (PR #18) y en producción: **la etapa 2 está terminada**. La etapa 3 (cuentas y base de datos) tiene el diseño aprobado (`docs/superpowers/specs/2026-12-26-cuentas-base-datos-design.md`) y el plan en 6 PRs (`docs/superpowers/plans/2026-12-26-cuentas-base-datos.md`); el 3.1 (base de datos y seguridad) está mergeado (PR #19) y en producción, sin cambios visibles en la app. El 3.2 (ingreso y cuenta) está mergeado (PR #20). El 3.3 (los datos se guardan en la cuenta) está mergeado (PR #21). El 3.4 (migración de los datos del dispositivo) está mergeado (PR #22). El 3.5 (app limitada sin cuenta) y el 3.6 (borrar la cuenta y página de privacidad) están programados y probados: falta mergear su PR, que lleva los dos. Las cuentas siguen apagadas en producción. No hay código a medias.
 
 ## Próximo paso
-Elegir con el usuario los bocetos del 3.6 (confirmación para borrar la cuenta y página de privacidad) y programarlos. El borrado del lado del servidor (`api/cuenta.js`) ya está hecho y probado, pero ninguna pantalla lo usa todavía. El PR del 3.5 lleva también ese archivo.
+Mergear el PR del 3.5 y 3.6. Después, la revisión de detalles con el usuario (lista en el plan de la etapa 3) y, al terminarla, prender las cuentas para todos siguiendo "Lanzamiento" en `supabase/README.md`.
 
 ## Plan en curso: Mealify fitness
 - [x] 1. Contraste del naranja (P1 de la crítica) (PR #13)
@@ -22,8 +22,9 @@ Elegir con el usuario los bocetos del 3.6 (confirmación para borrar la cuenta y
   - [x] 3.3 Datos en la cuenta (PR #21)
   - [x] 3.4 Migración (PR #22)
   - [ ] 3.5 App limitada sin cuenta ← listo, falta mergear el PR
-  - [ ] 3.6 Borrar la cuenta y lanzamiento (faltan: boceto de la confirmación, página de privacidad y publicar la app en Google)
-  - [ ] Revisión de detalles con el usuario, con el 3.6 programado y antes de prender las cuentas en producción (lista en el plan de la etapa 3)
+  - [ ] 3.6 Borrar la cuenta y página de privacidad ← listo, falta mergear el PR
+  - [ ] Revisión de detalles con el usuario, antes de prender las cuentas en producción (lista en el plan de la etapa 3) ← siguiente
+  - [ ] Lanzamiento: `VITE_CUENTAS=si` en Production y publicar la app en Google (pasos en `supabase/README.md`)
 - [ ] 4. Recetas propias: ingredientes con autocompletado de Spoonacular y macros con `/recipes/analyze`, guardadas ya en la base de datos. Antes de programar falta el brainstorming de detalle (dónde se crean, cómo se editan y se borran).
 - [ ] 5. Resultados de búsqueda (P2 de la crítica): "Sin categoría", filtros que desaparecen y ★ flotando.
 
@@ -39,6 +40,7 @@ Elegir con el usuario los bocetos del 3.6 (confirmación para borrar la cuenta y
 - [x] 9. Pulido visual (tipografía en controles, grilla de favoritos, mockup de la landing) (PR #12)
 
 ## Decisiones
+- 2026-12-27: borrar la cuenta se confirma escribiendo BORRAR (elegido sobre 3 bocetos). La página de privacidad tiene un resumen en tres tarjetas y el detalle abajo (elegida sobre 3 bocetos); no nombra a Supabase, a pedido del usuario: habla de "proveedores externos". Contacto: `mealifyapp16@gmail.com` en privacidad; en la portada queda el mail personal, porque es un portfolio.
 - 2026-12-27: la app de Google queda en modo de prueba hasta el 3.6 — para publicarla, Google exige una página principal y una política de privacidad, que todavía no existe. Mientras tanto se prueba con mails cargados como usuarios de prueba.
 - 2026-12-26: ingreso (elegido sobre bocetos): el código del mail se escribe en seis casilleros (por detrás es un solo campo, para que ande pegar y el autocompletado); recuperar la contraseña es en dos pasos, código y después contraseña nueva; en celular, la cuenta va al pie del menú lateral con todo a la vista. "Borrar mi cuenta" aparece recién en el 3.6.
 - 2026-12-26: etapa 3 con **Supabase** (comparado con Firebase y Neon): SQL para las recetas propias e ingreso directo desde el navegador. Su plan gratis se pausa tras 7 días con poca actividad; se evita con tareas diarias de Vercel. Se aprobó sumar `@supabase/supabase-js`, que se instala en el 3.1.
@@ -98,6 +100,7 @@ Elegir con el usuario los bocetos del 3.6 (confirmación para borrar la cuenta y
 
 ## Bitácora
 ### 2026-12-27
+- 3.6, segunda parte: "Borrar mi cuenta" en el menú (`ModalBorrarCuenta.jsx`), `privacidad.html` como segunda entrada de Vite, y links desde "Creá tu cuenta" y, con las cuentas prendidas, el pie de la portada. Actualizados `CLAUDE.md`, `README.md` y `supabase/README.md`. Probado en el navegador con cuenta simulada: palabra mal escrita, falla del servidor, cancelar, borrar, celular de 320px y cuentas apagadas.
 - 3.6, primera parte: `api/cuenta.js` borra la cuenta y sus datos. Solo acepta DELETE, comprueba la sesión en Supabase y toma el id de ahí. Prueba nueva: `scripts/probar-borrar.mjs` (8 casos contra el Supabase real, con usuarios de prueba que se borran).
 - 3.5: sin cuenta solo se puede buscar y ver recetas. `InvitacionCuenta.jsx` (boceto 1) reemplaza a Favoritos, Planificador, Lista de compras y Mi progreso, y dice qué datos hay guardados de antes. ★ y "Agregar al plan" abren el ingreso, también desde el detalle. La bienvenida se ofrece después de entrar, cuando ya llegó la cuenta (`alCargar` en `sincronizar.js`) y no tiene perfil ni "Ahora no"; nunca encima de otra ventana. Los textos de la portada se revisaron y no prometen guardar sin cuenta: quedan igual. Con las cuentas apagadas no cambia nada (verificado). `probar-cuenta.mjs` pasa a 35 casos.
 - PR #22 (3.4) mergeado. Antes se repitió el recorrido completo contra el Supabase real, por script y con un usuario de prueba ya borrado, y en el navegador con cuenta simulada: subir, ver lo mismo en otro dispositivo, salir, elegir cada plan y cancelar. Todo bien. Falta verlo en pantalla con la cuenta real del usuario.
