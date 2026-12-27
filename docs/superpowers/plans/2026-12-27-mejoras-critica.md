@@ -72,7 +72,7 @@ Se resuelve en el cliente, a partir del nombre en inglés que ya trae cada recet
 - `seCompra(clave: string): boolean`: `false` solo para agua.
 
 **Pasos**
-- [ ] Prueba, con nombres reales de `mocks/`:
+- [x] Prueba, con nombres reales de `mocks/`:
 ```js
 const CLAVES = {
     "oil": "oil", "vegetable oil": "oil",
@@ -94,10 +94,10 @@ assert.equal(nombreIngrediente("calamansi", "calamansi"), "calamansi");
 assert.equal(seCompra("water"), false);
 assert.equal(seCompra("water chestnuts"), true);
 ```
-- [ ] Prueba: dos recetas con "olive oil" y "extra virgin olive oil" dan **una** fila con el total sumado; el agua no aparece.
-- [ ] Un nombre que solo es una forma ("strips", "pieces", "chunks") toma el resto de `originalName`: `claveIngrediente("strips", "Strips, Green Pepper")` da `"green pepper"`. Lo ya tildado como "strips" se pierde: no hay de dónde sacar a qué receta era.
-- [ ] Diccionario inicial: todos los ingredientes de `mocks/` más unos 150 comunes, en rioplatense (manteca, zapallito, verdeo, salsa de soja, ananá, morrón).
-- [ ] Migración de lo tildado y oculto: `leerClavesCompras` pasa cada clave por `claveIngrediente`, sin repetidos, igual que ya hace con el formato viejo. Lo que llega de la cuenta pasa por lo mismo. Prueba: con `["extra virgin olive oil"]` tildado, "olive oil" sigue tildado, y en la cuenta no queda la fila vieja.
+- [x] Prueba: dos recetas con "olive oil" y "extra virgin olive oil" dan **una** fila con el total sumado; el agua no aparece.
+- [x] Un nombre que solo es una forma ("strips", "pieces", "chunks") toma el resto de `originalName`: `claveIngrediente("strips", "Strips, Green Pepper")` da `"green pepper"`. Lo ya tildado como "strips" se pierde: no hay de dónde sacar a qué receta era.
+- [x] Diccionario inicial: todos los ingredientes de `mocks/` más unos 150 comunes, en rioplatense (manteca, zapallito, verdeo, salsa de soja, ananá, morrón).
+- [x] Migración de lo tildado y oculto: `leerClavesCompras` pasa cada clave por `claveIngrediente`, sin repetidos, igual que ya hace con el formato viejo. Lo que llega de la cuenta pasa por lo mismo. Prueba: con `["extra virgin olive oil"]` tildado, "olive oil" sigue tildado, y en la cuenta no queda la fila vieja.
 
 ## A3. Deshacer en el plan y en favoritos (F4, F46)
 **Archivos:** `src/lib/storage.js`, `usePlanSemanal.js`, `App.jsx`, `Planificador.jsx`, `Favoritos.jsx`, `Aviso.jsx`; prueba nueva `scripts/probar-plan.mjs`.

@@ -1,6 +1,6 @@
 // Lee y escribe las filas de la cuenta en Supabase. Recibe el cliente, así también se puede
 // probar desde node (scripts/probar-nube.mjs)
-import { TABLAS, filasDesdeCuenta } from "./datosCuenta.js";
+import { TABLAS, filasDesdeCuenta, limpiezaDeCompras } from "./datosCuenta.js";
 
 const ESPERA_MAXIMA = 15000;
 // Las claves de "sacar" viajan en la dirección del pedido, que tiene un largo máximo
@@ -22,13 +22,18 @@ function armarLista(valores) {
 
 export function crearNube(cliente) {
     async function traer(usuarioId) {
-        const tablas = await Promise.all(Object.entries(TABLAS).map(async ([tabla, { columnas, orden }]) => {
+        const tablas = Object.fromEntries(await Promise.all(Object.entries(TABLAS).map(async ([tabla, { columnas, orden }]) => {
             let consulta = cliente.from(tabla).select(columnas.join(",")).eq("usuario_id", usuarioId);
             for (const columna of orden) consulta = consulta.order(columna);
             // Sin reintentos: si no hay conexión, se sabe enseguida
             return [tabla, await pedir(consulta.retry(false))];
-        }));
-        return filasDesdeCuenta(Object.fromEntries(tablas));
+        })));
+        try {
+            for (const cambio of limpiezaDeCompras(tablas)) await guardar(usuarioId, cambio);
+        } catch {
+            // No impide usar la cuenta: se vuelve a probar la próxima vez que se traiga
+        }
+        return filasDesdeCuenta(tablas);
     }
 
     // Borra juntas las filas que solo se diferencian en la última columna de la clave

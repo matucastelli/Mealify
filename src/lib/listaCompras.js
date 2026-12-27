@@ -1,3 +1,4 @@
+import { claveIngrediente, nombreIngrediente, seCompra } from "./ingredientes.js";
 import { aBase, calcularCompra } from "./paquetes.js";
 import { PASILLOS, traducir } from "./traducciones.js";
 
@@ -18,13 +19,14 @@ export function armarListaCompras(recetas, ocultas, { veces = new Map(), persona
             // La clave sale del nombre en inglés (así se guardan marcados y ocultos); se muestra en español
             const nombre = (ingrediente.name || ingrediente.original || "").trim();
             if (!nombre) return;
-            const clave = nombre.toLowerCase();
+            const clave = claveIngrediente(nombre, ingrediente.originalName);
+            if (!seCompra(clave)) return;
 
             if (!ingredientes.has(clave)) {
                 const pasillo = (ingrediente.aisle || "").split(";")[0].trim();
                 ingredientes.set(clave, {
                     clave,
-                    nombre: ingrediente.nombreEs || nombre,
+                    nombre: nombreIngrediente(clave, ingrediente.nombreEs),
                     pasillo: !pasillo || pasillo === "?" ? SIN_PASILLO : traducir(PASILLOS, pasillo),
                     esEspecia: pasillo === "Spices and Seasonings",
                     totales: { g: 0, ml: 0, u: 0 },

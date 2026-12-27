@@ -2,7 +2,7 @@
 // sincronización (src/lib/sincronizar.js) y la migración al entrar (src/lib/migracion.js) con
 // una cuenta simulada. Uso: node scripts/probar-cuenta.mjs
 import assert from "node:assert/strict";
-import { aplicarCambio, asignarOrdenes, diferencias, filasDesdeCuenta, filasDesdeLocal, localDesdeFilas, tieneDatos } from "../src/lib/datosCuenta.js";
+import { aplicarCambio, asignarOrdenes, diferencias, filasDesdeCuenta, filasDesdeLocal, limpiezaDeCompras, localDesdeFilas, tieneDatos } from "../src/lib/datosCuenta.js";
 import { crearSincronizador } from "../src/lib/sincronizar.js";
 import { crearMigrador, decidirMigracion, describirGuardado, describirPerdidas } from "../src/lib/migracion.js";
 
@@ -63,6 +63,26 @@ await caso("cuenta nueva (sin fila de perfil) y propiedades en otro orden", () =
     desordenadas.perfiles[0].reparto = { grasasPct: 30, proteinaPorKg: 2 };
     desordenadas.favoritos[0].receta = Object.fromEntries(Object.entries(filas.favoritos[0].receta).reverse());
     assert.deepEqual(diferencias(filasDesdeCuenta(desordenadas), filas), []);
+});
+
+await caso("compras guardadas con nombres de antes: se juntan y en la cuenta no queda la fila vieja", () => {
+    const tablas = {
+        ...filasDesdeLocal(vacios()),
+        compras: [
+            { clave: "catsup", estado: "marcada" },
+            { clave: "extra virgin olive oil", estado: "oculta" },
+            { clave: "huevo", estado: "marcada" },
+            { clave: "olive oil", estado: "marcada" },
+        ],
+    };
+    const filas = filasDesdeCuenta(tablas);
+    const { marcadas, ocultas } = localDesdeFilas(filas);
+    assert.deepEqual({ marcadas, ocultas }, { marcadas: ["huevo", "ketchup"], ocultas: ["olive oil"] });
+
+    const guardadas = limpiezaDeCompras(tablas).reduce(aplicarCambio, tablas).compras;
+    const ordenadas = (compras) => [...compras].sort((a, b) => a.clave.localeCompare(b.clave));
+    assert.deepEqual(ordenadas(guardadas), ordenadas(filas.compras));
+    assert.deepEqual(limpiezaDeCompras({ ...tablas, compras: guardadas }), []);
 });
 
 await caso("perfil incompleto en la cuenta: no se muestra ni se pisa", () => {

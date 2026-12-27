@@ -1,6 +1,7 @@
 // Pasa los datos de la forma de localStorage a las filas de las tablas y al revés, y compara
 // dos versiones para saber qué cambió (funciones puras, sin React, storage ni red).
 import { DIAS, FRANJAS } from "./constantes.js";
+import { claveIngrediente } from "./ingredientes.js";
 
 const CAMPOS_PERFIL = ["sexo", "edad", "altura", "actividad", "meta", "reparto"];
 // Las recetas al azar llegan completas: en la cuenta va solo lo que usan las tarjetas
@@ -33,6 +34,17 @@ function ordenarReparto(reparto) {
     return reparto == null ? null : { proteinaPorKg: reparto.proteinaPorKg, grasasPct: reparto.grasasPct };
 }
 
+// Una cuenta puede tener compras guardadas con nombres de antes. Si dos pasan a ser la misma,
+// gana "oculta", igual que en filasDesdeLocal
+function unificarCompras(compras) {
+    const porClave = new Map();
+    for (const { clave, estado } of compras) {
+        const actual = claveIngrediente(clave);
+        if (porClave.get(actual)?.estado !== "oculta") porClave.set(actual, { clave: actual, estado });
+    }
+    return [...porClave.values()];
+}
+
 // Lo que llega de la base. Una cuenta nueva todavía no tiene la fila del perfil
 export function filasDesdeCuenta(tablas) {
     return {
@@ -41,7 +53,15 @@ export function filasDesdeCuenta(tablas) {
             ? tablas.perfiles.map(fila => ({ ...fila, reparto: ordenarReparto(fila.reparto) }))
             : [PERFIL_VACIO],
         favoritos: tablas.favoritos.map(fila => ({ ...fila, receta: elegir(fila.receta, CAMPOS_RECETA) })),
+        compras: unificarCompras(tablas.compras),
     };
+}
+
+// Cambios para que en la cuenta no queden compras con nombres de antes. Si quedara la fila vieja,
+// lo que se destilda volvería a aparecer tildado
+export function limpiezaDeCompras(tablas) {
+    const filas = filasDesdeCuenta(tablas);
+    return diferencias({ ...filas, compras: tablas.compras }, filas);
 }
 
 // Posiciones de la subsecuencia creciente más larga: las recetas que no hace falta mover

@@ -1,6 +1,6 @@
 # Progreso de Mealify
 
-> Última actualización: 2026-12-27 · Rama de trabajo: `mejoras-critica` · Último commit de código: `fix: mostrar las recetas del plan que no cargan`
+> Última actualización: 2026-12-27 · Rama de trabajo: `mejoras-critica` · Último commit de código: `fix: nombres de verdad en la lista de compras`
 
 ## Estado actual
 El 2026-10-21 se armó el plan **Mealify fitness**, que suma recetas propias y macros con objetivo, y lo mezcla con lo que quedó pendiente de la crítica. La etapa 1 (contraste del naranja) está mergeada (PR #13). La etapa 2 (macros, objetivo y peso) tiene el diseño aprobado (`docs/superpowers/specs/2026-10-21-macros-objetivo-design.md`) y el plan de implementación (`docs/superpowers/plans/2026-10-26-macros-objetivo.md`). El 2.1 (nutrición en el detalle, PR #14) y el 2.2 (perfil, objetivo y bienvenida) junto con la entrada más dinámica (portada en cascada, cortina, bienvenida animada; PR #15) están mergeados y en producción. El 2.3 (registro de peso) y dos arreglos de Buscar (título en celular, recetas centradas) están mergeados (PR #16) y en producción. El 2.4 (macros en el planificador) está mergeado (PR #17) y en producción. El 2.5 (lista de compras por porción y personas) está mergeado (PR #18) y en producción: **la etapa 2 está terminada**. La etapa 3 (cuentas y base de datos) tiene el diseño aprobado (`docs/superpowers/specs/2026-12-26-cuentas-base-datos-design.md`) y el plan en 6 PRs (`docs/superpowers/plans/2026-12-26-cuentas-base-datos.md`); el 3.1 (base de datos y seguridad) está mergeado (PR #19) y en producción, sin cambios visibles en la app. El 3.2 (ingreso y cuenta) está mergeado (PR #20). El 3.3 (los datos se guardan en la cuenta) está mergeado (PR #21). El 3.4 (migración de los datos del dispositivo) está mergeado (PR #22). El 3.5 (app limitada sin cuenta) y el 3.6 (borrar la cuenta y página de privacidad) están mergeados (PR #23). Falta la revisión de detalles y el lanzamiento. Las cuentas siguen apagadas en producción. No hay código a medias.
@@ -8,7 +8,7 @@ El 2026-10-21 se armó el plan **Mealify fitness**, que suma recetas propias y m
 ## Próximo paso
 Revisión de detalles con el usuario, que quiere revisar **toda** la app:
 1. Contraseñas: listo y mergeado (PR #24). Falta que el usuario ponga la misma regla en el panel de Supabase (Sign In / Providers > Email > Password requirements, la opción con minúsculas, mayúsculas, números y símbolos).
-2. El resto de las pantallas: la crítica de Impeccable dio 22/40 con 50 hallazgos (`.impeccable/critique/2026-12-27T17-41-48Z__index-html.md`). El plan para los 50 está en `docs/superpowers/plans/2026-12-27-mejoras-critica.md`: 18 PRs en tres etapas. El **A1** (las recetas del plan no desaparecen) está programado y probado, falta su PR. Sigue el **A2**: ingredientes con nombres de verdad.
+2. El resto de las pantallas: la crítica de Impeccable dio 22/40 con 50 hallazgos (`.impeccable/critique/2026-12-27T17-41-48Z__index-html.md`). El plan para los 50 está en `docs/superpowers/plans/2026-12-27-mejoras-critica.md`: 18 PRs en tres etapas. El **A1** (las recetas del plan no desaparecen) está mergeado (PR #25). El **A2** (ingredientes con nombres de verdad) está programado y probado, falta su PR. Sigue el **A3**: deshacer en el plan y en favoritos.
 
 Al terminar las etapas A y B, prender las cuentas para todos siguiendo "Lanzamiento" en `supabase/README.md`.
 
@@ -44,6 +44,7 @@ Al terminar las etapas A y B, prender las cuentas para todos siguiendo "Lanzamie
 - [x] 9. Pulido visual (tipografía en controles, grilla de favoritos, mockup de la landing) (PR #12)
 
 ## Decisiones
+- 2026-12-27: los nombres de la lista de compras salen de un diccionario propio (`src/lib/ingredientes.js`), que limpia el nombre en inglés y junta sinónimos; lo que no está queda con la traducción de DeepL. El agua no aparece. Si dos compras viejas pasan a ser la misma y una estaba oculta, queda oculta.
 - 2026-12-27: si una receta del plan no carga, un solo aviso ámbar arriba del plan y otro en la lista de compras, con un "Reintentar" que las pide todas juntas (elegidos sobre 3 bocetos de cada uno); el botón, naranja sólido con letra blanca, a pedido del usuario. Las que fallaron no se vuelven a pedir solas con cada cambio del plan, para no gastar cuota.
 - 2026-12-27: donde la app muestre un objetivo de calorías, dice a la vista que para seguir un plan de alimentación hay que consultar con un profesional de la nutrición (pedido del usuario; entra en el B2 del plan de mejoras).
 - 2026-12-27: reglas de la contraseña con barra de seguridad (elegida sobre 3 bocetos: lista que se tilda, texto corto o barra) y contraseña dos veces en los tres lugares donde se elige una.
@@ -107,6 +108,7 @@ Al terminar las etapas A y B, prender las cuentas para todos siguiendo "Lanzamie
 
 ## Bitácora
 ### 2026-12-27
+- A2: diccionario de unos 230 ingredientes; lo tildado y oculto de antes se pasa solo a los nombres nuevos, en el dispositivo y en la cuenta. PR #25 (A1) mergeado y revisado en producción.
 - A1: `useRecetasDetalle` distingue cargando, fallo y no existe; `AvisoFaltantes.jsx` en el plan y en la lista; prueba nueva `scripts/probar-recetas.mjs`.
 - PR #24 mergeado (contraseñas y orden de los favoritos). Plan de mejoras de la crítica armado: A, los 7 graves; B, lo necesario antes de abrir las cuentas; C, pantalla por pantalla.
 - Crítica de Impeccable de toda la app, con dos revisiones independientes: 22/40 (en octubre, 25/40, con menos pantallas). Lo más grave: una receta del plan que no carga desaparece sin aviso (F1).

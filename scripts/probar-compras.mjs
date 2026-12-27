@@ -1,5 +1,8 @@
-// Compara src/lib/listaCompras.js con cuentas hechas a mano. Uso: node scripts/probar-compras.mjs
+// Compara src/lib/listaCompras.js con cuentas hechas a mano y prueba los nombres de
+// src/lib/ingredientes.js, también con las recetas de mocks/. Uso: node scripts/probar-compras.mjs
 import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { actualizarClaves, claveIngrediente, nombreIngrediente, seCompra } from "../src/lib/ingredientes.js";
 import { armarListaCompras, vecesEnElPlan } from "../src/lib/listaCompras.js";
 
 let fallas = 0;
@@ -61,6 +64,70 @@ caso("los restos de dividir no suman una unidad de más", () => {
 
 caso("los ocultos y las claves no cambian", () => {
     assert.deepEqual(armarListaCompras([guiso], ["chicken"], { personas: 3 }).map(i => i.clave), ["eggs"]);
+});
+
+// ---------- Nombres ----------
+
+caso("limpia los nombres reales y junta sinónimos; repetirlo da lo mismo", () => {
+    const CLAVES = {
+        "oil": "oil", "vegetable oil": "oil",
+        "extra virgin olive oil": "olive oil",
+        "firmly brown sugar": "brown sugar",
+        "flour to dust": "flour",
+        "all purpose flour dissolve in 1 of water": "flour",
+        "tsp paprika": "paprika", "tsp chili powder": "chili powder",
+        "couple of pepper flakes": "pepper flakes",
+        "sea salt": "salt", "catsup": "ketchup",
+        "water chestnuts": "water chestnuts",
+        "boned and skinned chicken breast halves": "chicken breast", "Chicken Breasts": "chicken breast",
+        "long grained rice": "rice", "freshly ground black pepper": "pepper",
+        // No se confunden con otra cosa
+        "peppers": "bell pepper", "minced beef": "ground beef", "ground pork": "ground pork",
+        "shredded coconut": "shredded coconut", "garlic cloves": "garlic", "cloves": "cloves",
+        "gluten free flour": "gluten free flour", "rice vinegar": "rice vinegar",
+        "pollo, sin piel": "pollo, sin piel", "sal \"fina\"": "sal \"fina\"",
+    };
+    for (const [original, clave] of Object.entries(CLAVES)) {
+        assert.equal(claveIngrediente(original), clave);
+        assert.equal(claveIngrediente(clave), clave);
+    }
+});
+
+caso("un nombre que solo es una forma sale del texto original", () => {
+    assert.equal(claveIngrediente("strips", "Strips, Green Pepper"), "green pepper");
+    assert.equal(claveIngrediente("strips"), "strips");
+    assert.equal(claveIngrediente("strips", "Strips"), "strips");
+});
+
+caso("nombres en español, y el agua no se compra", () => {
+    assert.equal(nombreIngrediente("oil", "petróleo"), "Aceite");
+    assert.equal(nombreIngrediente("calamansi", "calamansi"), "calamansi");
+    assert.equal(nombreIngrediente("calamansi"), "calamansi");
+    assert.equal(seCompra("water"), false);
+    assert.equal(seCompra("water chestnuts"), true);
+});
+
+caso("lo tildado con nombres de antes sigue tildado, sin repetidos", () => {
+    assert.deepEqual(actualizarClaves(["extra virgin olive oil", "olive oil", "calamansi"]), ["olive oil", "calamansi"]);
+});
+
+caso("aceite de oliva y extra virgen son una sola fila, sin agua", () => {
+    const receta = (id, name) => ({ id, title: `R${id}`, servings: 1, extendedIngredients: [ingrediente(name, 2, "tbsp"), ingrediente("water", 1, "cup")] });
+    const lista = armarListaCompras([receta(1, "olive oil"), receta(2, "extra virgin olive oil")], []);
+    assert.deepEqual(lista.map(i => [i.nombre, i.totales.ml, i.recetas.length]), [["Aceite de oliva", 60, 2]]);
+    assert.deepEqual(armarListaCompras([receta(1, "extra virgin olive oil")], ["olive oil"]), []);
+});
+
+caso("todos los ingredientes de mocks/ tienen nombre propio y una clave estable", () => {
+    const SIN_NOMBRE = ["calamansi", "sauce of the chicken from the turbo broiler"];
+    const carpeta = new URL("../mocks/", import.meta.url);
+    const recetas = readdirSync(carpeta).filter(archivo => archivo.startsWith("detalle_n_"))
+        .map(archivo => JSON.parse(readFileSync(new URL(archivo, carpeta), "utf8")));
+    for (const { name, originalName } of recetas.flatMap(receta => receta.extendedIngredients ?? [])) {
+        const clave = claveIngrediente(name, originalName);
+        assert.equal(claveIngrediente(clave), clave);
+        if (!SIN_NOMBRE.includes(clave)) assert.notEqual(nombreIngrediente(clave, "SIN NOMBRE"), "SIN NOMBRE", name);
+    }
 });
 
 console.log(fallas === 0 ? "\nTodo bien" : `\n${fallas} caso(s) con fallas`);
