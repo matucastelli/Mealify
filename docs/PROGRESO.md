@@ -1,12 +1,12 @@
 # Progreso de Mealify
 
-> Última actualización: 2026-12-26 · Rama de trabajo: `mejoras-critica` (igual a `main`) · Último commit en main: `6c6979d Merge pull request #18 from matucastelli/mejoras-critica`
+> Última actualización: 2026-12-26 · Rama de trabajo: `mejoras-critica` (igual a `main`) · Último commit en main: `cd778d6 Merge pull request #19 from matucastelli/mejoras-critica`
 
 ## Estado actual
-El 2026-10-21 se armó el plan **Mealify fitness**, que suma recetas propias y macros con objetivo, y lo mezcla con lo que quedó pendiente de la crítica. La etapa 1 (contraste del naranja) está mergeada (PR #13). La etapa 2 (macros, objetivo y peso) tiene el diseño aprobado (`docs/superpowers/specs/2026-10-21-macros-objetivo-design.md`) y el plan de implementación (`docs/superpowers/plans/2026-10-26-macros-objetivo.md`). El 2.1 (nutrición en el detalle, PR #14) y el 2.2 (perfil, objetivo y bienvenida) junto con la entrada más dinámica (portada en cascada, cortina, bienvenida animada; PR #15) están mergeados y en producción. El 2.3 (registro de peso) y dos arreglos de Buscar (título en celular, recetas centradas) están mergeados (PR #16) y en producción. El 2.4 (macros en el planificador) está mergeado (PR #17) y en producción. El 2.5 (lista de compras por porción y personas) está mergeado (PR #18) y en producción: **la etapa 2 está terminada**. La etapa 3 (cuentas y base de datos) tiene el diseño aprobado (`docs/superpowers/specs/2026-12-26-cuentas-base-datos-design.md`) y el plan en 6 PRs (`docs/superpowers/plans/2026-12-26-cuentas-base-datos.md`); el 3.1 (base de datos y seguridad) está programado y probado contra el Supabase real, y falta abrir y mergear su PR. No hay código a medias.
+El 2026-10-21 se armó el plan **Mealify fitness**, que suma recetas propias y macros con objetivo, y lo mezcla con lo que quedó pendiente de la crítica. La etapa 1 (contraste del naranja) está mergeada (PR #13). La etapa 2 (macros, objetivo y peso) tiene el diseño aprobado (`docs/superpowers/specs/2026-10-21-macros-objetivo-design.md`) y el plan de implementación (`docs/superpowers/plans/2026-10-26-macros-objetivo.md`). El 2.1 (nutrición en el detalle, PR #14) y el 2.2 (perfil, objetivo y bienvenida) junto con la entrada más dinámica (portada en cascada, cortina, bienvenida animada; PR #15) están mergeados y en producción. El 2.3 (registro de peso) y dos arreglos de Buscar (título en celular, recetas centradas) están mergeados (PR #16) y en producción. El 2.4 (macros en el planificador) está mergeado (PR #17) y en producción. El 2.5 (lista de compras por porción y personas) está mergeado (PR #18) y en producción: **la etapa 2 está terminada**. La etapa 3 (cuentas y base de datos) tiene el diseño aprobado (`docs/superpowers/specs/2026-12-26-cuentas-base-datos-design.md`) y el plan en 6 PRs (`docs/superpowers/plans/2026-12-26-cuentas-base-datos.md`); el 3.1 (base de datos y seguridad) está mergeado (PR #19) y en producción, sin cambios visibles en la app. No hay código a medias.
 
 ## Próximo paso
-Abrir y mergear el PR del 3.1. Después del merge, revisar en Vercel que las tareas de `/api/mantener` corran (son tres por día, solo en producción). Luego, los bocetos del 3.2 (código y contraseña nueva, cuenta en el menú del celular) y lo que carga el usuario: Gmail nuevo como SMTP y credencial de Google.
+PR 3.2 (ingreso y cuenta). Primero, los bocetos que faltan: código y contraseña nueva, y la cuenta en el menú del celular. Del lado del usuario: Gmail nuevo como SMTP, credencial de Google, contraseña mínima de 8 en Supabase y `VITE_CUENTAS=si` en `.env` y en Preview de Vercel.
 
 ## Plan en curso: Mealify fitness
 - [x] 1. Contraste del naranja (P1 de la crítica) (PR #13)
@@ -17,8 +17,8 @@ Abrir y mergear el PR del 3.1. Después del merge, revisar en Vercel que las tar
   - [x] 2.4 Macros en el planificador (PR #17)
   - [x] 2.5 Lista de compras por porción y personas (PR #18)
 - [ ] 3. Cuentas de usuario y base de datos con Supabase (diseño: `docs/superpowers/specs/2026-12-26-cuentas-base-datos-design.md`; plan: `docs/superpowers/plans/2026-12-26-cuentas-base-datos.md`). Son 6 commits/PRs:
-  - [ ] 3.1 Base de datos y seguridad ← hecho, falta mergear el PR
-  - [ ] 3.2 Ingreso y cuenta (faltan bocetos: código y contraseña nueva, cuenta en el menú del celular)
+  - [x] 3.1 Base de datos y seguridad (PR #19)
+  - [ ] 3.2 Ingreso y cuenta ← siguiente (faltan bocetos: código y contraseña nueva, cuenta en el menú del celular)
   - [ ] 3.3 Datos en la cuenta
   - [ ] 3.4 Migración
   - [ ] 3.5 App limitada sin cuenta
@@ -94,6 +94,7 @@ Abrir y mergear el PR del 3.1. Después del merge, revisar en Vercel que las tar
 
 ## Bitácora
 ### 2026-12-26
+- PR #19 mergeado (3.1). En producción, `/api/mantener` corrido desde Vercel respondió 200. Falta controlar, alrededor del 2027-01-09, que Supabase no se haya pausado.
 - Commit 3.1: base de datos y seguridad. `supabase/migraciones/001_cuentas.sql` (cinco tablas con validaciones, RLS, permisos explícitos e `importar_datos` y `reemplazar_plan`), corrido por el usuario en su proyecto de Supabase (región São Paulo). `/api/mantener` con tres tareas diarias en `vercel.json` para que no se pause, protegido con `CRON_SECRET`. Se sumó `@supabase/supabase-js`. Verificado: el SQL en un Postgres temporal; `scripts/probar-rls.mjs` contra el proyecto real (43 casos, todos bien; crea dos usuarios de prueba y los borra); `/api/mantener` da 401 sin la clave correcta y 200 con ella; `npm run build` y la clave secreta no está en `dist/`; los tres scripts anteriores siguen bien. En la app no cambia nada todavía.
 - Diseño aprobado y plan de la etapa 3, con los límites de Supabase, Firebase, Neon, Vercel y Gmail revisados en su documentación. Aparte se vio que `ModalReceta.jsx` inserta HTML de Spoonacular sin limpiar cuando faltan los pasos separados: se arregla en el 3.2, antes de que haya sesiones guardadas en el navegador.
 - PR #18 mergeado (2.5): termina la etapa 2. Revisado en producción: receta repetida, personas de 2 a 3 y sin errores en la consola.
