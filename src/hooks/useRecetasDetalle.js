@@ -1,13 +1,19 @@
 import { useEffect, useState } from "react";
-import { fallo, leerReceta, obtenerRecetaCacheada, tieneReceta } from "../lib/cacheRecetas.js";
+import { estadoReceta, leerReceta, obtenerRecetaCacheada } from "../lib/cacheRecetas.js";
 
-// Devuelve { recetas: Map(id -> receta | null), cargando } para los ids pedidos.
+// Devuelve, para los ids pedidos:
+//   recetas: Map(id -> receta), con null en las que no existen o fallaron. Las que cargan no están
+//   fallidas: Set con los ids que no se pudieron traer, para poder reintentar
+//   cargando: falta alguna y es la primera vez que se pide
+//   reintentando y reintentar(): vuelve a pedir las fallidas
 export function useRecetasDetalle(ids) {
     const [, setVersion] = useState(0);
+    const [reintentando, setReintentando] = useState(false);
     const clave = ids.join(",");
 
     useEffect(() => {
-        const faltantes = clave.split(",").filter(id => id && !tieneReceta(id));
+        // Las que fallaron no se piden de nuevo con cada cambio del plan (gastaría cuota): para eso está reintentar()
+        const faltantes = clave.split(",").filter(id => id && estadoReceta(id) === "cargando");
         if (faltantes.length === 0) return;
 
         let cancelado = false;
@@ -18,8 +24,23 @@ export function useRecetasDetalle(ids) {
         return () => { cancelado = true; };
     }, [clave]);
 
-    const recetas = new Map(ids.filter(tieneReceta).map(id => [id, leerReceta(id)]));
-    // Las que fallaron no cuentan como cargando, así la lista de compras no queda esperando para siempre
-    const cargando = ids.some(id => !tieneReceta(id) && !fallo(id));
-    return { recetas, cargando };
+    const conEstado = estado => ids.filter(id => estadoReceta(id) === estado);
+    const fallidas = conEstado("fallo");
+    const pendientes = [...conEstado("cargando"), ...(reintentando ? fallidas : [])];
+
+    async function reintentar() {
+        if (reintentando) return;
+        setReintentando(true);
+        await Promise.allSettled(fallidas.map(obtenerRecetaCacheada));
+        setReintentando(false);
+    }
+
+    return {
+        recetas: new Map(ids.filter(id => !pendientes.includes(id)).map(id => [id, leerReceta(id) ?? null])),
+        fallidas: new Set(reintentando ? [] : fallidas),
+        // Al reintentar no cuenta: la lista de compras sigue mostrando los ingredientes que ya tiene
+        cargando: conEstado("cargando").length > 0,
+        reintentando,
+        reintentar,
+    };
 }

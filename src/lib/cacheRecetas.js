@@ -16,7 +16,7 @@ try {
 
 const cacheRecetas = new Map(leerGuardadas());
 const pedidosEnCurso = new Map();
-// Ids cuyo último pedido falló (red o servidor); se vuelven a pedir en el próximo intento
+// Ids cuyo último pedido falló (red o servidor). Salen recién cuando otro pedido anda
 const fallidas = new Set();
 
 function leerGuardadas() {
@@ -46,8 +46,10 @@ export function leerReceta(id) {
     return cacheRecetas.get(String(id));
 }
 
-export function fallo(id) {
-    return fallidas.has(String(id));
+// "lista", "noExiste" (Spoonacular no la tiene), "fallo" (red o servidor) o "cargando"
+export function estadoReceta(id) {
+    if (tieneReceta(id)) return leerReceta(id) == null ? "noExiste" : "lista";
+    return fallidas.has(String(id)) ? "fallo" : "cargando";
 }
 
 export function obtenerRecetaCacheada(id) {
@@ -56,10 +58,10 @@ export function obtenerRecetaCacheada(id) {
 
     if (!pedidosEnCurso.has(clave)) {
         // Si el pedido falla no se guarda en el cache, así el próximo intento vuelve a pedirla
-        fallidas.delete(clave);
         const pedido = obtenerDetalleReceta(clave)
             .then(receta => {
                 cacheRecetas.set(clave, receta);
+                fallidas.delete(clave);
                 if (receta != null) guardar();
                 return receta;
             }, error => {
