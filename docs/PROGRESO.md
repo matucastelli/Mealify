@@ -8,7 +8,7 @@ El 2026-10-21 se armó el plan **Mealify fitness**, que suma recetas propias y m
 ## Próximo paso
 Revisión de detalles con el usuario, que quiere revisar **toda** la app:
 1. Contraseñas: programado y probado. Falta mergear el PR y que el usuario ponga la misma regla en el panel de Supabase (Sign In / Providers > Email > Password requirements, la opción con minúsculas, mayúsculas, números y símbolos).
-2. El resto de las pantallas, con una crítica de Impeccable. Está instalada en las dos compus (en DESKTOP-PA57B7I, dentro del proyecto y sin subir a git). La crítica anterior, del 2026-10-17, está en `.impeccable/critique/`.
+2. El resto de las pantallas: la crítica de Impeccable está hecha (22/40, 50 hallazgos, 7 de ellos P1), en `.impeccable/critique/2026-12-27T17-41-48Z__index-html.md`. Falta que el usuario elija qué arreglar; lo que cambie cómo se ve, con bocetos antes. Sugerido antes de prender las cuentas: F1 a F7.
 
 Al terminar, prender las cuentas para todos siguiendo "Lanzamiento" en `supabase/README.md`.
 
@@ -105,6 +105,7 @@ Al terminar, prender las cuentas para todos siguiendo "Lanzamiento" en `supabase
 
 ## Bitácora
 ### 2026-12-27
+- Crítica de Impeccable de toda la app, con dos revisiones independientes: 22/40 (en octubre, 25/40, con menos pantallas). Lo más grave: una receta del plan que no carga desaparece sin aviso (F1).
 - Contraseñas: `CamposContrasenaNueva` (barra de seguridad y repetir) al crear la cuenta, al recuperarla y al cambiarla; las reglas están en `src/lib/ingreso.js`. Quien ya tenía una contraseña más simple puede seguir entrando.
 - Corregido: los favoritos guardados en un mismo pedido volvían en cualquier orden, porque la base les ponía la misma hora. Ahora se guardan de a uno. Lo encontró `probar-nube.mjs`.
 - En DESKTOP-PA57B7I se instalaron Impeccable y, para todos los proyectos (`~/.claude/skills`), las skills del documento de referencia que faltaban: `mobile-native`, `emil-design-eng`, `improve-animations`, `brainstorming`, `writing-plans`, `systematic-debugging`, `verification-before-completion`, `finishing-a-development-branch` y `find-skills`. `animate` y `find-animation-opportunities` ya no existen: su autor las fusionó con las otras.
