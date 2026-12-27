@@ -168,9 +168,10 @@ assert.equal(seCompra("water chestnuts"), true);
 - **F44:** el menú lateral se puede desplazar y usa `100dvh`: "Cerrar sesión" y "Borrar mi cuenta" se alcanzan a 667x375.
 
 ## B2. Datos del perfil (F9, F24, F33)
-**Boceto:** actividades con su descripción a la vista.
+**Boceto:** actividades con su descripción a la vista, y dónde y cómo se ve el aviso de consultar con un profesional.
 - **F9:** cargar un peso no pisa lo que se está editando en "Tus datos": solo se actualizan los campos sin tocar. Al guardar no se pierde el foco. Prueba en `probar-macros.mjs`: con la edad editada a 45 sin guardar y un peso nuevo, la edad sigue en 45 y el peso se actualiza.
 - **F24:** una línea dice para qué se usan los datos y qué son los macros. A menores de 18 no se les ofrece "Bajar", y un perfil ya guardado así se calcula como "Mantener". Pruebas para 17 y 18 años.
+- **Consultar con un profesional** (pedido por el usuario el 2026-12-27): "Es una estimación para orientarte. Para seguir un plan de alimentación, consultá siempre con un profesional de la nutrición." Va en los dos lugares donde se muestra el objetivo: el final de la bienvenida, que hoy solo dice que es una estimación, y Mi progreso, donde reemplaza a "no un consejo médico". Siempre a la vista, no escondido en una ayuda. A menores de 18, donde iría "Bajar": "Si querés bajar de peso, consultalo antes con un profesional de la nutrición."
 - **F33:** "1,65" en altura se entiende como 165 cm. Prueba con "1,65", "1.65" y "165".
 
 ## B3. Buscar (F8, F15, F16)
@@ -195,7 +196,7 @@ Repasar juntos el texto de privacidad y seguir "Lanzamiento" en `supabase/README
 | C5. Lista de compras | Filas compactas, pasillos que se pliegan, tildados al final, avance que no se pierde; "Limpiar marcados" solo si hay | F19, F34 | sí |
 | C6. Mi progreso | Peso y objetivo arriba, "Tus datos" plegado | F20 | sí |
 | C7. Navegación | Barra inferior en el celular; pestañas en una línea en escritorio | F18, F29 | sí |
-| C8. Portada | "Ya tengo cuenta", qué se puede hacer sin cuenta, objetivo y peso; logo legible; descripción e imagen al compartir | F23, F30, F43, F50 | sí |
+| C8. Portada | "Ya tengo cuenta", qué se puede hacer sin cuenta, objetivo y peso (con el aviso de consultar con un profesional); logo legible; descripción e imagen al compartir | F23, F30, F43, F50 | sí |
 | C9. Terminaciones | Título y grilla de Favoritos alineados, bordes de campos, foco visible, áreas táctiles de 44 px, `:hover` solo con mouse | F28, F35, F37, F45, F47, F48 | sí |
 
 **Para tener en cuenta**

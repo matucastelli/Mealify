@@ -44,6 +44,7 @@ Al terminar las etapas A y B, prender las cuentas para todos siguiendo "Lanzamie
 - [x] 9. Pulido visual (tipografía en controles, grilla de favoritos, mockup de la landing) (PR #12)
 
 ## Decisiones
+- 2026-12-27: donde la app muestre un objetivo de calorías, dice a la vista que para seguir un plan de alimentación hay que consultar con un profesional de la nutrición (pedido del usuario; entra en el B2 del plan de mejoras).
 - 2026-12-27: reglas de la contraseña con barra de seguridad (elegida sobre 3 bocetos: lista que se tilda, texto corto o barra) y contraseña dos veces en los tres lugares donde se elige una.
 - 2026-12-27: borrar la cuenta se confirma escribiendo BORRAR (elegido sobre 3 bocetos). La página de privacidad tiene un resumen en tres tarjetas y el detalle abajo (elegida sobre 3 bocetos); no nombra a Supabase, a pedido del usuario: habla de "proveedores externos". Contacto: `mealifyapp16@gmail.com` en privacidad; en la portada queda el mail personal, porque es un portfolio.
 - 2026-12-27: la app de Google queda en modo de prueba hasta el 3.6 — para publicarla, Google exige una página principal y una política de privacidad, que todavía no existe. Mientras tanto se prueba con mails cargados como usuarios de prueba.
