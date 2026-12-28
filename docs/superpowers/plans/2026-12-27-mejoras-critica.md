@@ -117,16 +117,16 @@ assert.equal(seCompra("water chestnuts"), true);
 
 **Interfaces**
 - `hashDeSeccion("favoritos")` → `"#/favoritos"`; `seccionDesdeHash(hash)` → sección o `null`; `tituloDeSeccion("compras")` → `"Lista de compras · Mealify"`.
-- `useNavegacion({ hayVentana, onCerrarVentanas })` → `{ seccion, irA(seccion) }`. Reemplaza a `seccionActiva`.
+- `useNavegacion(abrirApp)` → `{ seccion, irA(seccion) }`, con `seccion` en `null` en la portada. Reemplaza a `seccionActiva` y `mostrarApp`. Las ventanas no pasan por `App`: cada `Modal` y el menú del celular se anotan en `src/lib/ventanas.js` al abrirse.
 
 **Pasos**
-- [ ] Prueba: ida y vuelta de las cinco secciones; `""`, `"#/"` y `"#/cualquiera"` dan `null`.
-- [ ] Cada cambio de sección suma una entrada al historial, cambia `document.title` y sube al principio de la página. Tocar la sección actual no suma nada.
-- [ ] Una sola entrada para "hay una ventana abierta": se suma cuando `hayVentana` pasa a `true`, así pasar del detalle a "Agregar al plan" no suma otra. Atrás cierra la ventana como su ×. Cerrarla con × saca la entrada. Si la ventana se cierra y a la vez cambia la sección ("Buscar recetas" desde el plan), la entrada de la ventana se reemplaza por la de la sección.
-- [ ] La app abre sin portada si la dirección trae una sección o si hay una sesión guardada (`CLAVE_SESION`). "Empezar ahora" suma `#/buscar`, y Atrás desde ahí vuelve a la portada.
-- [ ] La vuelta de Google sigue andando: limpia `?ingreso=` y deja `#/buscar`.
-- [ ] `privacidad.html`: "Ir a la app" va a `/#/buscar`.
-- [ ] En el navegador: recargar en cada sección; Atrás con cada ventana; dos ventanas seguidas; Adelante después de Atrás; un enlace directo a `#/compras` sin cuenta muestra la invitación.
+- [x] Prueba: ida y vuelta de las cinco secciones; `""`, `"#/"` y `"#/cualquiera"` dan `null`.
+- [x] Cada cambio de sección suma una entrada al historial, cambia `document.title` y sube al principio de la página. Tocar la sección actual no suma nada.
+- [x] Una sola entrada para "hay una ventana abierta": se suma cuando `hayVentana` pasa a `true`, así pasar del detalle a "Agregar al plan" no suma otra. Atrás cierra la ventana como su ×. Cerrarla con × saca la entrada. Si la ventana se cierra y a la vez cambia la sección ("Buscar recetas" desde el plan), la entrada de la ventana se reemplaza por la de la sección.
+- [x] La app abre sin portada si la dirección trae una sección o si hay una sesión guardada (`CLAVE_SESION`). "Empezar ahora" suma `#/buscar`, y Atrás desde ahí vuelve a la portada.
+- [x] La vuelta de Google sigue andando: limpia `?ingreso=` y deja `#/buscar`.
+- [x] `privacidad.html`: "Ir a la app" va a `/#/buscar`.
+- [x] En el navegador: recargar en cada sección; Atrás con cada ventana; dos ventanas seguidas; Adelante después de Atrás; un enlace directo a `#/compras` sin cuenta muestra la invitación.
 
 ## A5. Ventana de receta y ★ (F6, F7, F31, F49)
 **Bocetos:** receta en el celular (pantalla completa con "Agregar al plan" fijo abajo, u otras) y ★ vacía y llena.

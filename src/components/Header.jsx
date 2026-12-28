@@ -1,13 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { SECCIONES } from "../lib/ruta.js";
+import { registrarVentana } from "../lib/ventanas.js";
 import MenuCuenta, { CuentaMovil } from "./MenuCuenta.jsx";
-
-const TABS = [
-    { seccion: "buscar", texto: "Buscar" },
-    { seccion: "favoritos", texto: "Favoritos" },
-    { seccion: "planificador", texto: "Planificador" },
-    { seccion: "compras", texto: "Lista de compras" },
-    { seccion: "progreso", texto: "Mi progreso" },
-];
 
 // Mismo corte que el CSS: por debajo de 768px el nav es un menú lateral
 const CONSULTA_MOVIL = "(max-width: 767px)";
@@ -35,13 +29,15 @@ export default function Header({ seccionActiva, onCambiarSeccion, onClickMarca, 
         setMenuAbierto(false);
     }
 
-    // Menú abierto: el foco entra al menú y Escape lo cierra. Al cerrarse, el foco vuelve a la hamburguesa.
+    // Menú abierto: el foco entra al menú y Escape o Atrás lo cierran. Al cerrarse, el foco vuelve a la hamburguesa.
     useEffect(() => {
         if (!menuAbierto) return;
         btnCerrar.current?.focus();
         const alPresionarTecla = (e) => { if (e.key === "Escape") cerrarMenu(); };
         document.addEventListener("keydown", alPresionarTecla);
+        const quitarVentana = registrarVentana(cerrarMenu);
         return () => {
+            quitarVentana();
             document.removeEventListener("keydown", alPresionarTecla);
             btnMenu.current?.focus();
         };
@@ -87,7 +83,7 @@ export default function Header({ seccionActiva, onCambiarSeccion, onClickMarca, 
             {/* En el celular, con el menú cerrado, inert saca los links del orden de foco */}
             <nav id="nav-principal" className={claseMenu} aria-label="Secciones" inert={esMovil && !menuAbierto}>
                 <button id="btnCerrarTab" ref={btnCerrar} aria-label="Cerrar menú" onClick={cerrarMenu}>×</button>
-                {TABS.map(tab => {
+                {SECCIONES.map(tab => {
                     const activo = tab.seccion === seccionActiva;
                     return (
                         <button
@@ -96,7 +92,7 @@ export default function Header({ seccionActiva, onCambiarSeccion, onClickMarca, 
                             aria-current={activo ? "page" : undefined}
                             onClick={() => elegirSeccion(tab.seccion)}
                         >
-                            {tab.texto}
+                            {tab.nombre}
                         </button>
                     );
                 })}
