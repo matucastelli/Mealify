@@ -1006,6 +1006,232 @@ label {
 
 /*-------- Seccion Planificador --------*/
 
+/* La semana que se ve, con flechas: en el plan, en la lista de compras y en "Agregar al plan" */
+.selector-semana {
+    max-width: 460px;
+    margin: 0 auto var(--espaciado-medio);
+    padding: 0 var(--espaciado-chico);
+    text-align: center;
+}
+
+.selector-semana-fila {
+    display: flex;
+    gap: var(--espaciado-chico);
+}
+
+.selector-semana-flecha,
+.selector-semana-fecha {
+    min-height: 52px;
+    background-color: var(--color-fondo);
+    border: 1px solid var(--color-primario);
+    border-radius: var(--radio-borde);
+}
+
+.selector-semana-flecha {
+    flex: none;
+    width: 48px;
+    font-size: 1rem;
+    color: var(--color-primario);
+    cursor: pointer;
+}
+
+.selector-semana-flecha[aria-disabled="true"],
+.calendario-flecha[aria-disabled="true"] {
+    color: var(--color-borde-campo);
+    border-color: var(--color-terciario);
+    cursor: default;
+}
+
+.selector-semana-fecha {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    padding: 2px 4px;
+    font-size: 0.875rem;
+    line-height: 1.3;
+    color: var(--color-texto);
+}
+
+button.selector-semana-fecha {
+    cursor: pointer;
+}
+
+.selector-semana-fecha strong {
+    font-size: 1rem;
+}
+
+.selector-semana-fecha i {
+    margin-right: 5px;
+    color: var(--color-primario);
+}
+
+#modal-asignar .selector-semana {
+    margin: var(--espaciado-medio) 0 0;
+    padding: 0;
+}
+
+/* Al lado de la fecha que eligió, sin caja: ahí no se toca */
+p.selector-semana-fecha {
+    border-color: transparent;
+}
+
+@media (hover: hover) {
+    .selector-semana-flecha:not([aria-disabled="true"]):hover,
+    button.selector-semana-fecha:hover {
+        background-color: var(--color-suave);
+    }
+}
+
+.volver-semana {
+    display: block;
+    margin: 0 auto;
+    font-size: 0.95rem;
+}
+
+.semana-vacia {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espaciado-chico-medio);
+    max-width: 460px;
+    margin: var(--espaciado-medio) auto;
+    padding: var(--espaciado-medio);
+    text-align: center;
+    border: 1px dashed #8a8a8a;
+    border-radius: var(--radio-borde);
+}
+
+@media (max-width: 767px) {
+    .semana-vacia {
+        margin-inline: var(--espaciado-chico);
+    }
+}
+
+/* Punto de los días con recetas, en la tira y en el calendario */
+.punto-recetas {
+    display: block;
+    width: 6px;
+    height: 6px;
+    margin: 2px auto 0;
+    border-radius: 50%;
+}
+
+.punto-recetas.hay {
+    background-color: var(--color-primario);
+}
+
+.plan-tira-dia.elegido .punto-recetas.hay {
+    background-color: var(--color-fondo);
+}
+
+/* Calendario */
+#modal-calendario .modal-contenido {
+    --relleno: var(--espaciado-medio);
+    max-width: 400px;
+}
+
+/* Más abajo que la ×, para no tocar una por otra */
+.calendario-mes {
+    margin-top: var(--espaciado-medio);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.calendario-mes h3 {
+    font-size: 1.15rem;
+}
+
+.calendario-mes h3::first-letter {
+    text-transform: uppercase;
+}
+
+.calendario-flecha {
+    width: 44px;
+    height: 44px;
+    font-size: 1.1rem;
+    color: var(--color-primario);
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+
+.modal-contenido .calendario-nota {
+    margin: 0;
+    font-size: 0.875rem;
+    text-align: center;
+}
+
+.calendario {
+    width: 100%;
+    margin: 4px 0 var(--espaciado-chico);
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0 3px;
+}
+
+.calendario th {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: #595959;
+}
+
+.calendario abbr {
+    text-decoration: none;
+}
+
+.calendario td {
+    padding: 0;
+}
+
+.calendario td button {
+    width: 100%;
+    min-height: 46px;
+    padding: 0;
+    font-size: 0.95rem;
+    line-height: 1.4;
+    color: var(--color-texto);
+    background: none;
+    border: none;
+    border-radius: var(--radio-borde);
+    cursor: pointer;
+}
+
+.calendario .fuera button {
+    color: #6b6b6b;
+}
+
+.calendario button[aria-disabled="true"] {
+    color: var(--color-terciario);
+    cursor: default;
+}
+
+.calendario .elegida td {
+    background-color: var(--color-suave);
+}
+
+.calendario .elegida td:first-child {
+    border-radius: var(--radio-borde) 0 0 var(--radio-borde);
+}
+
+.calendario .elegida td:last-child {
+    border-radius: 0 var(--radio-borde) var(--radio-borde) 0;
+}
+
+.calendario .hoy button > span:first-child {
+    padding: 0 7px;
+    font-weight: 600;
+    color: var(--color-fondo);
+    background-color: var(--color-primario);
+    border-radius: 99px;
+}
+
+#modal-calendario .btn-secundario {
+    width: 100%;
+}
+
 /* Celular: los siete días de la semana, para elegir cuál se ve */
 .plan-tira {
     display: grid;
@@ -1019,7 +1245,7 @@ label {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    min-height: 50px;
+    min-height: 58px;
     padding: 0;
     font-size: 0.85rem;
     line-height: 1.25;
@@ -1039,6 +1265,15 @@ label {
     color: var(--color-fondo);
     background-color: var(--color-primario);
     border-color: var(--color-primario);
+}
+
+/* Con el plan vacío no está el tacho: que las flechas no se corran de lugar */
+#planificador > .seccion-cabecera {
+    min-height: calc(44px + 2 * var(--espaciado-medio));
+}
+
+#compras .selector-semana {
+    padding: 0 var(--espaciado-medio);
 }
 
 #btnVaciarPlan {

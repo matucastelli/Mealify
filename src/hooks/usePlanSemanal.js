@@ -1,45 +1,50 @@
 import { useState } from "react";
-import { getPlanSemanal, asignarReceta, eliminarReceta, guardarPlan, insertarReceta, moverReceta } from "../lib/storage.js";
+import { getPlanes, asignarReceta, crearPlanVacio, eliminarReceta, guardarPlan, insertarReceta, moverReceta } from "../lib/storage.js";
 import { guardarEnCuenta, useDatosTraidos } from "./useSincronizacion.js";
 
-export function usePlanSemanal() {
-    const [plan, setPlan] = useState(getPlanSemanal);
+const VACIO = crearPlanVacio();
 
-    useDatosTraidos(() => setPlan(getPlanSemanal()));
+// `planes` son todas las semanas con recetas y `plan`, el de la que se ve. Cada comida es
+// { semana, dia, franja }: lo que se deshace vuelve a su semana, aunque ya se esté viendo otra
+export function usePlanSemanal(semana) {
+    const [planes, setPlanes] = useState(getPlanes);
+
+    useDatosTraidos(() => setPlanes(getPlanes()));
 
     function actualizar() {
-        setPlan(getPlanSemanal());
+        setPlanes(getPlanes());
         guardarEnCuenta();
     }
 
-    // Los IDs se guardan como string (igual que en la versión vanilla, que los leía de data-id)
-    function asignar(idReceta, dia, franja) {
-        const seAsigno = asignarReceta(String(idReceta), dia, franja);
+    // Los ids se guardan como texto (igual que en la versión vanilla, que los leía de data-id)
+    function asignar(idReceta, comida) {
+        const seAsigno = asignarReceta({ id: String(idReceta), porciones: 1 }, comida.semana, comida.dia, comida.franja);
         actualizar();
         return seAsigno;
     }
 
-    function eliminar(id, dia, franja) {
-        eliminarReceta(id, dia, franja);
+    function eliminar(id, { semana, dia, franja }) {
+        eliminarReceta(id, semana, dia, franja);
         actualizar();
     }
 
-    function restaurar(id, dia, franja, indice) {
-        const seRestauro = insertarReceta(id, dia, franja, indice);
+    function restaurar(item, { semana, dia, franja }, indice) {
+        const seRestauro = insertarReceta(item, semana, dia, franja, indice);
         actualizar();
         return seRestauro;
     }
 
-    function mover(id, diaOrigen, franjaOrigen, diaDestino, franjaDestino, indiceDestino) {
-        const seMovio = moverReceta(id, diaOrigen, franjaOrigen, diaDestino, franjaDestino, indiceDestino);
+    // Dentro de la misma semana
+    function mover(id, origen, destino, indiceDestino) {
+        const seMovio = moverReceta(id, origen.semana, origen.dia, origen.franja, destino.dia, destino.franja, indiceDestino);
         actualizar();
         return seMovio;
     }
 
-    function reemplazar(nuevoPlan) {
-        guardarPlan(nuevoPlan);
+    function reemplazar(enSemana, nuevoPlan) {
+        guardarPlan(enSemana, nuevoPlan);
         actualizar();
     }
 
-    return { plan, asignar, eliminar, restaurar, mover, reemplazar };
+    return { planes, plan: planes[semana] ?? VACIO, asignar, eliminar, restaurar, mover, reemplazar };
 }

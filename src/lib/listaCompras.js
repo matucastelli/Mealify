@@ -54,28 +54,33 @@ function redondearTotales(totales) {
     return Object.fromEntries(Object.entries(totales).map(([tipo, valor]) => [tipo, Math.round(valor * 1e6) / 1e6]));
 }
 
-// Al cambiar para cuántas personas se cocina, lo ya comprado puede no alcanzar. `estados` es un Map
-// de clave → "marcada" u "oculta"; `compradoPara`, uno de clave → { personas, estado } con lo que se
-// sabe de antes, y `comprarPara(n)` da un Map de clave → lo que hay que comprar para n personas.
-// Devuelve el `compradoPara` nuevo, las claves que `faltan` y las que `alcanzan` otra vez
-export function revisarComprados({ estados, compradoPara, personas, nuevas, comprarPara }) {
-    const revisado = new Map(compradoPara);
-    estados.forEach((estado, clave) => {
-        revisado.set(clave, { personas: revisado.get(clave)?.personas ?? personas, estado });
-    });
-    const calculadas = new Map();
-    const comprar = (clave, cantidad) => {
-        if (!calculadas.has(cantidad)) calculadas.set(cantidad, comprarPara(cantidad));
-        return calculadas.get(cantidad).get(clave);
-    };
+// Al cambiar las personas o las recetas, lo ya comprado puede no alcanzar. `ingredientes` es la lista
+// completa de la semana y `comprado`, un Map de clave → { totales, comprar, estado } con cuánto se
+// compró de cada cosa. Lo tildado que no está ahí se anota con lo que hace falta ahora.
+// Devuelve el `comprado` nuevo (el mismo si no cambió), las claves que `faltan` y las que `alcanzan` otra vez
+export function revisarComprados({ ingredientes, marcadas, ocultas, comprado }) {
+    const revisado = new Map(comprado);
     const faltan = [];
     const alcanzan = [];
-    revisado.forEach(({ personas: compradas }, clave) => {
-        const alcanza = nuevas <= compradas || comprar(clave, compradas) === comprar(clave, nuevas);
-        if (estados.has(clave) && !alcanza) faltan.push(clave);
-        if (!estados.has(clave) && alcanza) alcanzan.push(clave);
+    let cambio = false;
+    ingredientes.forEach(({ clave, totales, comprar }) => {
+        const estado = ocultas.includes(clave) ? "oculta" : marcadas.includes(clave) ? "marcada" : null;
+        const antes = revisado.get(clave);
+        if (antes == null) {
+            if (estado == null) return;
+            revisado.set(clave, { totales, comprar, estado });
+            cambio = true;
+            return;
+        }
+        if (estado != null && estado !== antes.estado) {
+            revisado.set(clave, { ...antes, estado });
+            cambio = true;
+        }
+        const alcanza = comprar === antes.comprar || Object.keys(totales).every(tipo => totales[tipo] <= antes.totales[tipo]);
+        if (estado != null && !alcanza) faltan.push(clave);
+        if (estado == null && alcanza) alcanzan.push(clave);
     });
-    return { compradoPara: revisado, faltan, alcanzan };
+    return { comprado: cambio ? revisado : comprado, faltan, alcanzan };
 }
 
 function compararPasillos(a, b) {
@@ -100,7 +105,7 @@ export function agruparPorPasillo(ingredientes) {
 export function vecesEnElPlan(plan) {
     const veces = new Map();
     Object.values(plan).forEach(dia => {
-        Object.values(dia).forEach(franja => franja.forEach(id => veces.set(id, (veces.get(id) ?? 0) + 1)));
+        Object.values(dia).forEach(franja => franja.forEach(({ id }) => veces.set(id, (veces.get(id) ?? 0) + 1)));
     });
     return veces;
 }

@@ -1,32 +1,87 @@
-// La semana del plan, de lunes a domingo, contra el calendario (funciones puras). El plan no guarda
-// fechas: siempre es el de la semana en curso
-import { DIAS, FRANJAS } from "./constantes.js";
+// Las semanas del plan contra el calendario (funciones puras). Una semana se nombra con la fecha de
+// su lunes, "AAAA-MM-DD". Siempre en la hora local: con toISOString, a la noche ya sería otro día
+import { DIAS, FRANJAS_VISIBLES, describirFranja } from "./constantes.js";
 
-const indiceDeHoy = (hoy) => (hoy.getDay() + 6) % 7;
+// Hasta cuántas semanas para adelante se puede planificar
+export const MAXIMO_ADELANTE = 52;
+// La cuenta no acepta fechas anteriores
+export const PRIMERA_SEMANA = "2020-01-06";
+
+const indiceDelDia = (fecha) => (fecha.getDay() + 6) % 7;
+const dosCifras = (numero) => String(numero).padStart(2, "0");
 
 export function diaDeHoy(hoy = new Date()) {
-    return DIAS[indiceDeHoy(hoy)].valor;
+    return DIAS[indiceDelDia(hoy)].valor;
 }
 
 export function diaSiguiente(dia) {
     return DIAS[(DIAS.findIndex(d => d.valor === dia) + 1) % DIAS.length].valor;
 }
 
-// Los siete días con su fecha
-export function fechasDeLaSemana(hoy = new Date()) {
-    return DIAS.map((dia, i) => ({
-        ...dia,
-        fecha: new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - indiceDeHoy(hoy) + i),
-    }));
+// La semana de una fecha
+export function claveDeSemana(fecha = new Date()) {
+    const lunes = new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate() - indiceDelDia(fecha));
+    return `${lunes.getFullYear()}-${dosCifras(lunes.getMonth() + 1)}-${dosCifras(lunes.getDate())}`;
 }
 
-// "5 al 11 de enero" o "28 de diciembre al 3 de enero"
-export function describirSemana(hoy = new Date()) {
-    const semana = fechasDeLaSemana(hoy);
-    const [desde, hasta] = [semana[0].fecha, semana.at(-1).fecha];
-    const mes = fecha => fecha.toLocaleDateString("es-AR", { month: "long" });
-    const mesInicio = desde.getMonth() === hasta.getMonth() ? "" : ` de ${mes(desde)}`;
-    return `${desde.getDate()}${mesInicio} al ${hasta.getDate()} de ${mes(hasta)}`;
+// La fecha que está a tantos días del lunes. Con el calendario y no con horas: un día puede tener 23
+function fechaEn(semana, dias) {
+    const [anio, mes, dia] = semana.split("-").map(Number);
+    return new Date(anio, mes - 1, dia + dias);
+}
+
+export function sumarSemanas(semana, cantidad) {
+    return claveDeSemana(fechaEn(semana, cantidad * 7));
+}
+
+// Los siete días con su fecha
+export function fechasDeLaSemana(semana) {
+    return DIAS.map((dia, i) => ({ ...dia, fecha: fechaEn(semana, i) }));
+}
+
+export function nombreDeSemana(semana, actual) {
+    if (semana === actual) return "Esta semana";
+    if (semana === sumarSemanas(actual, -1)) return "Semana pasada";
+    if (semana === sumarSemanas(actual, 1)) return "Semana que viene";
+    return semana < actual ? "Semana anterior" : "Más adelante";
+}
+
+const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+
+// "28 dic al 3 ene"
+export function rangoDeSemana(semana) {
+    const [desde, hasta] = [fechaEn(semana, 0), fechaEn(semana, 6)];
+    return `${desde.getDate()} ${MESES[desde.getMonth()]} al ${hasta.getDate()} ${MESES[hasta.getMonth()]}`;
+}
+
+// Las semanas que se dibujan en un mes: desde la que tiene el día 1 hasta la que tiene el último
+export function semanasDelMes(anio, mes) {
+    const semanas = [];
+    const ultima = claveDeSemana(new Date(anio, mes + 1, 0));
+    for (let semana = claveDeSemana(new Date(anio, mes, 1)); semana <= ultima; semana = sumarSemanas(semana, 1)) semanas.push(semana);
+    return semanas;
+}
+
+// "Lunes · Almuerzo", o "Lunes 4 de enero · Almuerzo" si no es de la semana actual
+export function describirComida({ semana, dia, franja }, actual) {
+    if (semana === actual) return describirFranja(dia, franja);
+    const { fecha } = fechasDeLaSemana(semana).find(d => d.valor === dia);
+    const [nombreDia, nombreFranja] = describirFranja(dia, franja).split(" · ");
+    return `${nombreDia} ${fecha.getDate()} de ${fecha.toLocaleDateString("es-AR", { month: "long" })} · ${nombreFranja}`;
+}
+
+// Al volver a la app pudo empezar otra semana: quien veía la actual pasa a la nueva
+export function semanaAlVolver({ elegida, actualAnterior, actualNueva }) {
+    return elegida === actualAnterior ? actualNueva : elegida;
+}
+
+// La más reciente antes de esa, o null. Las semanas vacías no se guardan
+export function ultimaSemanaConRecetas(planes, antesDe) {
+    return Object.keys(planes).filter(semana => semana < antesDe).sort().at(-1) ?? null;
+}
+
+export function contarRecetas(plan) {
+    return Object.values(plan ?? {}).flatMap(dia => Object.values(dia)).reduce((suma, items) => suma + items.length, 0);
 }
 
 const TIPOS_POR_FRANJA = {
@@ -37,6 +92,6 @@ const TIPOS_POR_FRANJA = {
 
 // Comida para la que sirve la receta, mejor si ese día está libre. null si no se sabe
 export function sugerirFranja(tipos, planDelDia) {
-    const posibles = FRANJAS.map(franja => franja.valor).filter(franja => tipos?.some(tipo => TIPOS_POR_FRANJA[franja].includes(tipo)));
+    const posibles = FRANJAS_VISIBLES.map(franja => franja.valor).filter(franja => tipos?.some(tipo => TIPOS_POR_FRANJA[franja].includes(tipo)));
     return posibles.find(franja => planDelDia[franja].length === 0) ?? posibles[0] ?? null;
 }

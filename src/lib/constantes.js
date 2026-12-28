@@ -11,8 +11,14 @@ export const DIAS = [
 export const FRANJAS = [
     { valor: "desayuno", nombre: "Desayuno", conArticulo: "el desayuno", icono: "fa-mug-hot" },
     { valor: "almuerzo", nombre: "Almuerzo", conArticulo: "el almuerzo", icono: "fa-utensils" },
+    { valor: "merienda", nombre: "Merienda", conArticulo: "la merienda", icono: "fa-cookie-bite" },
     { valor: "cena", nombre: "Cena", conArticulo: "la cena", icono: "fa-moon" },
+    // Opcional: un día sin colaciones puede estar completo
+    { valor: "colaciones", nombre: "Colaciones", icono: "fa-apple-whole", opcional: true },
 ];
+
+// Merienda y colaciones ya se guardan, pero todavía no se muestran
+export const FRANJAS_VISIBLES = FRANJAS.filter(franja => !["merienda", "colaciones"].includes(franja.valor));
 
 // "Lunes · Almuerzo", para títulos y avisos
 export function describirFranja(dia, franja) {

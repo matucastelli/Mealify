@@ -2,18 +2,24 @@
 // dos versiones para saber qué cambió (funciones puras, sin React, storage ni red).
 import { DIAS, FRANJAS } from "./constantes.js";
 import { claveIngrediente } from "./ingredientes.js";
+import { crearPlanVacio } from "./storage.js";
 
 const CAMPOS_PERFIL = ["sexo", "edad", "altura", "actividad", "meta", "reparto"];
 // Las recetas al azar llegan completas: en la cuenta va solo lo que usan las tarjetas
 const CAMPOS_RECETA = ["id", "title", "image", "imageType", "dishTypes"];
+const CAMPOS_SIMPLE = ["nombre", "calorias", "proteinas", "grasas", "carbohidratos"];
 
 // `clave`: columnas que identifican la fila dentro de la cuenta (el perfil es una sola).
-// `orden`: cómo se piden
+// `orden`: cómo se piden. No puede haber empates: si son muchas, se traen en varias partes
 export const TABLAS = {
     perfiles: { clave: [], columnas: [...CAMPOS_PERFIL, "personas", "perfil_omitido"], orden: [] },
-    favoritos: { clave: ["receta_id"], columnas: ["receta_id", "receta"], orden: ["creado"] },
-    plan: { clave: ["dia", "franja", "receta_id"], columnas: ["dia", "franja", "receta_id", "orden"], orden: ["orden", "receta_id"] },
-    compras: { clave: ["clave"], columnas: ["clave", "estado"], orden: ["clave"] },
+    favoritos: { clave: ["receta_id"], columnas: ["receta_id", "receta"], orden: ["creado", "receta_id"] },
+    plan: {
+        clave: ["semana", "dia", "franja", "receta_id"],
+        columnas: ["semana", "dia", "franja", "receta_id", "orden", "porciones", "simple"],
+        orden: ["semana", "dia", "franja", "receta_id"],
+    },
+    compras: { clave: ["semana", "clave"], columnas: ["semana", "clave", "estado"], orden: ["semana", "clave"] },
     pesos: { clave: ["fecha"], columnas: ["fecha", "kg"], orden: ["fecha"] },
 };
 
@@ -34,13 +40,16 @@ function ordenarReparto(reparto) {
     return reparto == null ? null : { proteinaPorKg: reparto.proteinaPorKg, grasasPct: reparto.grasasPct };
 }
 
+const ordenarSimple = (simple) => simple == null ? null : elegir(simple, CAMPOS_SIMPLE);
+
 // Una cuenta puede tener compras guardadas con nombres de antes. Si dos pasan a ser la misma,
 // gana "oculta", igual que en filasDesdeLocal
 function unificarCompras(compras) {
     const porClave = new Map();
-    for (const { clave, estado } of compras) {
+    for (const { semana, clave, estado } of compras) {
         const actual = claveIngrediente(clave);
-        if (porClave.get(actual)?.estado !== "oculta") porClave.set(actual, { clave: actual, estado });
+        const unica = `${semana}|${actual}`;
+        if (porClave.get(unica)?.estado !== "oculta") porClave.set(unica, { semana, clave: actual, estado });
     }
     return [...porClave.values()];
 }
@@ -53,6 +62,7 @@ export function filasDesdeCuenta(tablas) {
             ? tablas.perfiles.map(fila => ({ ...fila, reparto: ordenarReparto(fila.reparto) }))
             : [PERFIL_VACIO],
         favoritos: tablas.favoritos.map(fila => ({ ...fila, receta: elegir(fila.receta, CAMPOS_RECETA) })),
+        plan: tablas.plan.map(fila => ({ ...fila, simple: ordenarSimple(fila.simple) })),
         compras: unificarCompras(tablas.compras),
     };
 }
@@ -114,9 +124,11 @@ export function asignarOrdenes(ids, ordenPrevio) {
     return enOrden ? ordenes : ids.map((_, i) => i);
 }
 
+const esConocida = ({ dia, franja }) => DIAS.some(d => d.valor === dia) && FRANJAS.some(f => f.valor === franja);
+
 // `previas` son las últimas filas conocidas: de ahí sale el orden de las recetas del plan
 export function filasDesdeLocal(datos, previas = FILAS_VACIAS) {
-    const { favoritos, plan, marcadas, ocultas, personas, perfil, perfilOmitido, pesos } = datos;
+    const { favoritos, planes, compras, personas, perfil, perfilOmitido, pesos } = datos;
 
     // El perfil nunca se borra desde la app: si acá no está, queda como estaba en la cuenta.
     // El peso no va: es el último de `pesos`
@@ -124,41 +136,58 @@ export function filasDesdeLocal(datos, previas = FILAS_VACIAS) {
         ? elegir(previas.perfiles[0], CAMPOS_PERFIL)
         : { ...Object.fromEntries(CAMPOS_PERFIL.map(campo => [campo, perfil[campo] ?? null])), reparto: ordenarReparto(perfil.reparto) };
 
-    const filasPlan = DIAS.flatMap(({ valor: dia }) => FRANJAS.flatMap(({ valor: franja }) => {
-        const ids = plan[dia][franja];
-        const previos = previas.plan.filter(fila => fila.dia === dia && fila.franja === franja);
-        const ordenes = asignarOrdenes(ids, new Map(previos.map(fila => [fila.receta_id, fila.orden])));
-        return ids.map((id, i) => ({ dia, franja, receta_id: id, orden: ordenes[i] }));
-    }));
+    // De una vez: con muchas semanas, buscar las de cada comida entre todas se nota
+    const ordenesPrevios = new Map();
+    for (const { semana, dia, franja, receta_id, orden } of previas.plan) {
+        const comida = `${semana}|${dia}|${franja}`;
+        if (!ordenesPrevios.has(comida)) ordenesPrevios.set(comida, new Map());
+        ordenesPrevios.get(comida).set(receta_id, orden);
+    }
+    const filasPlan = Object.entries(planes).flatMap(([semana, plan]) => DIAS.flatMap(({ valor: dia }) => FRANJAS.flatMap(({ valor: franja }) => {
+        const items = plan[dia][franja];
+        const ordenes = asignarOrdenes(items.map(item => item.id), ordenesPrevios.get(`${semana}|${dia}|${franja}`) ?? new Map());
+        return items.map(({ id, porciones, simple }, i) => ({ semana, dia, franja, receta_id: id, orden: ordenes[i], porciones, simple: ordenarSimple(simple) }));
+    })));
+    // Lo que cargó una versión más nueva y acá no se entiende se deja como está en la cuenta
+    const desconocidas = previas.plan.filter(fila => !esConocida(fila));
 
     return {
         perfiles: [{ ...camposPerfil, personas, perfil_omitido: perfilOmitido }],
         favoritos: favoritos.map(receta => ({ receta_id: String(receta.id), receta: elegir(receta, CAMPOS_RECETA) })),
-        plan: filasPlan,
-        compras: [
-            ...ocultas.map(clave => ({ clave, estado: "oculta" })),
-            ...marcadas.filter(clave => !ocultas.includes(clave)).map(clave => ({ clave, estado: "marcada" })),
-        ],
+        plan: [...filasPlan, ...desconocidas],
+        compras: Object.entries(compras).flatMap(([semana, { marcadas, ocultas }]) => [
+            ...ocultas.map(clave => ({ semana, clave, estado: "oculta" })),
+            ...marcadas.filter(clave => !ocultas.includes(clave)).map(clave => ({ semana, clave, estado: "marcada" })),
+        ]),
         // La tabla guarda un decimal
         pesos: pesos.map(({ fecha, kg }) => ({ fecha, kg: Math.round(kg * 10) / 10 })),
     };
 }
 
 export function localDesdeFilas({ perfiles: [fila], favoritos, plan, compras, pesos }) {
-    const planLocal = Object.fromEntries(DIAS.map(dia => [dia.valor, Object.fromEntries(FRANJAS.map(franja => [franja.valor, []]))]));
-    [...plan]
-        .sort((a, b) => a.orden - b.orden || a.receta_id.localeCompare(b.receta_id))
-        .forEach(({ dia, franja, receta_id }) => planLocal[dia][franja].push(receta_id));
+    // Por semana y en orden: así dos copias iguales se escriben igual
+    const planes = {};
+    plan.filter(esConocida)
+        .sort((a, b) => a.semana.localeCompare(b.semana) || a.orden - b.orden || a.receta_id.localeCompare(b.receta_id))
+        .forEach(({ semana, dia, franja, receta_id, porciones, simple }) => {
+            planes[semana] ??= crearPlanVacio();
+            planes[semana][dia][franja].push({ id: receta_id, porciones, ...(simple && { simple }) });
+        });
 
-    const clavesDe = (estado) => compras.filter(compra => compra.estado === estado).map(compra => compra.clave).sort();
+    const comprasLocales = {};
+    [...compras]
+        .sort((a, b) => a.semana.localeCompare(b.semana) || (a.clave < b.clave ? -1 : 1))
+        .forEach(({ semana, clave, estado }) => {
+            comprasLocales[semana] ??= { marcadas: [], ocultas: [] };
+            comprasLocales[semana][estado === "oculta" ? "ocultas" : "marcadas"].push(clave);
+        });
     const pesosLocales = pesos.map(({ fecha, kg }) => ({ fecha, kg })).sort((a, b) => a.fecha.localeCompare(b.fecha));
     const { sexo, edad, altura, actividad, meta, reparto } = fila;
 
     return {
         favoritos: favoritos.map(({ receta }) => receta),
-        plan: planLocal,
-        marcadas: clavesDe("marcada"),
-        ocultas: clavesDe("oculta"),
+        planes,
+        compras: comprasLocales,
         personas: fila.personas,
         // Sin todos los datos no se puede calcular el objetivo: es como no tener perfil
         perfil: sexo == null || pesosLocales.length === 0

@@ -21,9 +21,10 @@ const ingrediente = (name, amount, unit) => ({ name, amount, unit, aisle: "Produ
 const guiso = { id: 1, title: "Guiso", servings: 4, extendedIngredients: [ingrediente("chicken", 800, "g"), ingrediente("eggs", 4, "")] };
 const ensalada = { id: 2, title: "Ensalada", servings: 2, extendedIngredients: [ingrediente("chicken", 100, "g")] };
 
+const item = (id) => ({ id, porciones: 1 });
 const plan = {
-    lunes: { desayuno: [], almuerzo: ["1"], cena: ["2"] },
-    martes: { desayuno: [], almuerzo: ["1"], cena: [] },
+    lunes: { desayuno: [], almuerzo: [item("1")], cena: [item("2")] },
+    martes: { desayuno: [], almuerzo: [item("1")], cena: [] },
 };
 const fila = (lista, clave) => lista.find(i => i.clave === clave);
 
@@ -131,28 +132,51 @@ caso("todos los ingredientes de mocks/ tienen nombre propio y una clave estable"
     }
 });
 
-caso("al cocinar para más, lo comprado que no alcanza vuelve a pendientes", () => {
+caso("lo comprado que no alcanza vuelve a pendientes, y si vuelve a alcanzar se tilda solo", () => {
     // Por persona: 200 g de pollo (250 g, 500 g, 1 kg...) y 1 huevo (de a 6)
-    const comprarPara = n => new Map(armarListaCompras([guiso], [], { personas: n }).map(({ clave, comprar }) => [clave, comprar]));
+    const para = n => armarListaCompras([guiso], [], { personas: n });
     const pollo = "chicken";
-    const huevo = [...comprarPara(1).keys()].find(clave => clave !== pollo);
-    const revisar = (estados, compradoPara, personas, nuevas) => revisarComprados({ estados: new Map(estados), compradoPara, personas, nuevas, comprarPara });
+    const huevo = para(1).find(({ clave }) => clave !== pollo).clave;
+    // Como en la app: se revisa, y lo que falta o alcanza cambia lo tildado
+    const estado = { marcadas: [pollo], ocultas: [huevo], comprado: new Map() };
+    const revisar = (ingredientes) => {
+        const { comprado, faltan, alcanzan } = revisarComprados({ ingredientes, ...estado });
+        const con = (cual) => alcanzan.filter(clave => comprado.get(clave).estado === cual);
+        estado.marcadas = [...estado.marcadas.filter(clave => !faltan.includes(clave)), ...con("marcada")];
+        estado.ocultas = [...estado.ocultas.filter(clave => !faltan.includes(clave)), ...con("oculta")];
+        estado.comprado = comprado;
+        return { faltan, alcanzan };
+    };
+    const igual = { faltan: [], alcanzan: [] };
 
+    assert.deepEqual(revisar(para(1)), igual);
     // De 1 a 2: hace falta más pollo y la media docena alcanza
-    const primera = revisar([[pollo, "marcada"], [huevo, "oculta"]], new Map(), 1, 2);
-    assert.deepEqual([primera.faltan, primera.alcanzan], [[pollo], []]);
+    assert.deepEqual(revisar(para(2)), { faltan: [pollo], alcanzan: [] });
     // De 2 a 7: ahora también huevos. El pollo ya estaba pendiente
-    const segunda = revisar([[huevo, "oculta"]], primera.compradoPara, 2, 7);
-    assert.deepEqual([segunda.faltan, segunda.alcanzan], [[huevo], []]);
-    // De vuelta a 1: alcanza todo, y cada cosa recuerda si estaba tildada o limpiada
-    const tercera = revisar([], segunda.compradoPara, 7, 1);
-    assert.deepEqual([tercera.faltan, tercera.alcanzan], [[], [pollo, huevo]]);
-    assert.deepEqual([...tercera.compradoPara.values()].map(({ estado }) => estado), ["marcada", "oculta"]);
-    // Comprado para 7: bajar y volver a subir no lo saca
-    const baja = revisar([[pollo, "marcada"]], new Map(), 7, 2);
-    assert.deepEqual([baja.faltan, revisar([[pollo, "marcada"]], baja.compradoPara, 2, 7).faltan], [[], []]);
+    assert.deepEqual(revisar(para(7)), { faltan: [huevo], alcanzan: [] });
+    assert.deepEqual(revisar(para(7)), igual);
+    // De vuelta a 1: alcanza todo, y cada cosa queda como estaba: tildada o limpiada
+    assert.deepEqual(revisar(para(1)), { faltan: [], alcanzan: [huevo, pollo] });
+    assert.deepEqual([estado.marcadas, estado.ocultas], [[pollo], [huevo]]);
+    // Sin cambios no se anota nada nuevo: si no, la pantalla se dibujaría sin parar
+    const antes = estado.comprado;
+    revisar(para(1));
+    assert.equal(estado.comprado, antes);
+
+    // Otra receta con el mismo ingrediente: 200 g + 50 g entran en el paquete de 250 g, y otra vez no
+    const conEnsalada = (veces) => armarListaCompras([guiso, ensalada], [], { veces: new Map([["1", 1], ["2", veces]]) });
+    assert.deepEqual(revisar(conEnsalada(1)), igual);
+    assert.deepEqual(revisar(conEnsalada(2)), { faltan: [pollo], alcanzan: [] });
+    // Al sacar la receta alcanza de nuevo
+    assert.deepEqual(revisar(para(1)), { faltan: [], alcanzan: [pollo] });
+});
+
+caso("lo comprado para más sigue alcanzando al bajar y volver a subir", () => {
+    const lista = n => armarListaCompras([guiso], [], { personas: n });
+    const { comprado } = revisarComprados({ ingredientes: lista(7), marcadas: ["chicken"], ocultas: [], comprado: new Map() });
+    for (const n of [2, 7]) assert.deepEqual(revisarComprados({ ingredientes: lista(n), marcadas: ["chicken"], ocultas: [], comprado }).faltan, []);
     // Lo tildado de una receta que ya no está en el plan no cuenta
-    assert.deepEqual(revisar([["leche", "marcada"]], new Map(), 1, 5).faltan, []);
+    assert.deepEqual(revisarComprados({ ingredientes: lista(5), marcadas: ["leche"], ocultas: [], comprado: new Map() }).faltan, []);
 });
 
 caso("aviso de porciones en la receta", () => {

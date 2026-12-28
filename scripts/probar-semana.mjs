@@ -2,8 +2,8 @@
 // "Vaciar el plan" se pueda deshacer.
 // Uso: node scripts/probar-semana.mjs
 import assert from "node:assert/strict";
-import { describirSemana, diaDeHoy, diaSiguiente, fechasDeLaSemana, sugerirFranja } from "../src/lib/semana.js";
-import { asignarReceta, crearPlanVacio, getComprasMarcadas, getComprasOcultas, getPlanSemanal, guardarCompras, guardarPlan, restaurarCompras } from "../src/lib/storage.js";
+import { claveDeSemana, contarRecetas, describirComida, diaDeHoy, diaSiguiente, fechasDeLaSemana, nombreDeSemana, rangoDeSemana, semanaAlVolver, semanasDelMes, sugerirFranja, sumarSemanas, ultimaSemanaConRecetas } from "../src/lib/semana.js";
+import { asignarReceta, crearPlanVacio, getCompras, getPlan, getPlanes, guardarCompras, guardarPlan, pasarAPlanesPorSemana, restaurarCompras, toggleCompra } from "../src/lib/storage.js";
 
 const guardado = new Map();
 globalThis.localStorage = {
@@ -24,19 +24,49 @@ function caso(nombre, prueba) {
     }
 }
 
-caso("la semana va de lunes a domingo, también si hoy es domingo", () => {
+caso("la semana va de lunes a domingo, también si hoy es domingo a la noche", () => {
     const lunes = new Date(2026, 11, 28, 0, 5);
-    const domingo = new Date(2027, 0, 3, 23, 55);
+    const domingo = new Date(2027, 0, 3, 23, 59);
     assert.equal(diaDeHoy(lunes), "lunes");
     assert.equal(diaDeHoy(domingo), "domingo");
-    for (const hoy of [lunes, domingo]) {
-        assert.deepEqual(fechasDeLaSemana(hoy).map(dia => dia.fecha.getDate()), [28, 29, 30, 31, 1, 2, 3]);
-        assert.equal(describirSemana(hoy), "28 de diciembre al 3 de enero");
-    }
+    assert.equal(claveDeSemana(lunes), "2026-12-28");
+    assert.equal(claveDeSemana(domingo), "2026-12-28");
+    assert.equal(claveDeSemana(new Date(2027, 0, 4, 0, 1)), "2027-01-04");
+    assert.deepEqual(fechasDeLaSemana("2026-12-28").map(dia => dia.fecha.getDate()), [28, 29, 30, 31, 1, 2, 3]);
 });
 
-caso("si la semana no cambia de mes, el mes se dice una sola vez", () => {
-    assert.equal(describirSemana(new Date(2027, 0, 6)), "4 al 10 de enero");
+caso("sumar semanas da siempre lunes, también con cambio de año y de hora", () => {
+    assert.equal(sumarSemanas("2026-12-28", 1), "2027-01-04");
+    assert.equal(sumarSemanas("2026-03-02", -1), "2026-02-23");
+    let semana = "2026-01-05";
+    for (let i = 1; i <= 104; i++) {
+        semana = sumarSemanas(semana, 1);
+        assert.equal(fechasDeLaSemana(semana)[0].fecha.getDay(), 1, semana);
+        assert.equal(sumarSemanas("2026-01-05", i), semana);
+    }
+    assert.equal(semana, "2028-01-03");
+});
+
+caso("la semana en palabras", () => {
+    const actual = "2026-12-28";
+    const nombres = ["2026-12-14", "2026-12-21", actual, "2027-01-04", "2027-01-11"].map(semana => nombreDeSemana(semana, actual));
+    assert.deepEqual(nombres, ["Semana anterior", "Semana pasada", "Esta semana", "Semana que viene", "Más adelante"]);
+    assert.equal(rangoDeSemana(actual), "28 dic al 3 ene");
+    const comida = { dia: "lunes", franja: "almuerzo" };
+    assert.equal(describirComida({ ...comida, semana: actual }, actual), "Lunes · Almuerzo");
+    assert.equal(describirComida({ ...comida, semana: "2027-01-04" }, actual), "Lunes 4 de enero · Almuerzo");
+});
+
+caso("las semanas que se dibujan en un mes", () => {
+    assert.deepEqual(semanasDelMes(2026, 11), ["2026-11-30", "2026-12-07", "2026-12-14", "2026-12-21", "2026-12-28"]);
+    // Febrero de 2027 va justo de lunes a domingo
+    assert.deepEqual(semanasDelMes(2027, 1), ["2027-02-01", "2027-02-08", "2027-02-15", "2027-02-22"]);
+});
+
+caso("si la app quedó abierta hasta el lunes, la semana actual pasa a la nueva", () => {
+    const cambio = { actualAnterior: "2026-12-28", actualNueva: "2027-01-04" };
+    assert.equal(semanaAlVolver({ ...cambio, elegida: "2026-12-28" }), "2027-01-04");
+    assert.equal(semanaAlVolver({ ...cambio, elegida: "2026-12-14" }), "2026-12-14");
 });
 
 caso("después del domingo viene el lunes", () => {
@@ -54,20 +84,82 @@ caso("propone la comida según el tipo de receta, mejor si está libre", () => {
     assert.equal(sugerirFranja(undefined, libre), null);
 });
 
-caso("empezar otra semana y deshacerlo deja el plan y la lista como estaban", () => {
-    asignarReceta("716429", "lunes", "cena");
-    guardarCompras({ marcadas: ["garlic"], ocultas: ["rice"] });
-    const anterior = { plan: getPlanSemanal(), marcadas: getComprasMarcadas(), ocultas: getComprasOcultas() };
+const SEMANA = "2026-12-28";
+const receta = (id, porciones = 1) => ({ id, porciones });
 
-    guardarPlan(crearPlanVacio());
-    restaurarCompras();
-    assert.deepEqual(getPlanSemanal(), crearPlanVacio());
-    assert.deepEqual([getComprasMarcadas(), getComprasOcultas()], [[], []]);
+caso("vaciar una semana y deshacerlo la deja como estaba, sin tocar las otras", () => {
+    asignarReceta(receta("1"), "2026-12-21", "martes", "almuerzo");
+    guardarCompras("2026-12-21", { marcadas: ["eggs"], ocultas: [] });
+    asignarReceta(receta("716429"), SEMANA, "lunes", "cena");
+    guardarCompras(SEMANA, { marcadas: ["garlic"], ocultas: ["rice"] });
+    const anterior = { plan: getPlan(SEMANA), compras: getCompras(SEMANA) };
 
-    guardarPlan(anterior.plan);
-    guardarCompras(anterior);
-    assert.deepEqual(getPlanSemanal(), anterior.plan);
-    assert.deepEqual([getComprasMarcadas(), getComprasOcultas()], [["garlic"], ["rice"]]);
+    guardarPlan(SEMANA, crearPlanVacio());
+    restaurarCompras(SEMANA);
+    assert.deepEqual(getPlan(SEMANA), crearPlanVacio());
+    assert.deepEqual(getCompras(SEMANA), { marcadas: [], ocultas: [] });
+    assert.deepEqual(Object.keys(getPlanes()), ["2026-12-21"]);
+    assert.deepEqual(getCompras("2026-12-21").marcadas, ["eggs"]);
+
+    guardarPlan(SEMANA, anterior.plan);
+    guardarCompras(SEMANA, anterior.compras);
+    assert.deepEqual(getPlan(SEMANA), anterior.plan);
+    assert.deepEqual(getCompras(SEMANA), { marcadas: ["garlic"], ocultas: ["rice"] });
+});
+
+caso("lo tildado en una semana no aparece en otra", () => {
+    toggleCompra(SEMANA, "garlic");
+    assert.deepEqual(getCompras("2027-01-04").marcadas, []);
+    toggleCompra(SEMANA, "garlic");
+    assert.equal(guardado.get("comprasPorSemana"), "{}");
+});
+
+caso("la última semana con recetas, aunque haya semanas vacías en el medio", () => {
+    asignarReceta(receta("1"), "2026-11-30", "lunes", "cena");
+    asignarReceta(receta("2"), "2026-12-07", "lunes", "cena");
+    asignarReceta(receta("3"), "2027-01-11", "lunes", "cena");
+    assert.equal(ultimaSemanaConRecetas(getPlanes(), SEMANA), "2026-12-07");
+    assert.equal(ultimaSemanaConRecetas(getPlanes(), "2026-11-30"), null);
+    assert.equal(contarRecetas(getPlanes()["2026-12-07"]), 1);
+    assert.equal(contarRecetas(undefined), 0);
+});
+
+// ---------- Lo guardado antes de tener semanas ----------
+
+const viejo = () => {
+    const dias = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"];
+    const plan = Object.fromEntries(dias.map(dia => [dia, { desayuno: [], almuerzo: [], cena: [] }]));
+    plan.lunes.almuerzo = ["1", "2"];
+    guardado.set("plan", JSON.stringify(plan));
+    guardado.set("comprasMarcadas", JSON.stringify(["garlic", "extra virgin olive oil|g"]));
+    guardado.set("comprasOcultas", JSON.stringify(["rice"]));
+};
+
+caso("el plan de antes y sus compras pasan a la semana de hoy, con 1 porción", () => {
+    viejo();
+    pasarAPlanesPorSemana(new Date(2027, 0, 3, 22));
+    assert.deepEqual(getPlan(SEMANA).lunes.almuerzo, [receta("1"), receta("2")]);
+    assert.deepEqual(getPlan(SEMANA).lunes.merienda, []);
+    assert.deepEqual(getCompras(SEMANA), { marcadas: ["garlic", "olive oil"], ocultas: ["rice"] });
+    assert.deepEqual([...guardado.keys()].sort(), ["comprasPorSemana", "planes"]);
+    const antes = [...guardado];
+    pasarAPlanesPorSemana(new Date(2027, 0, 20));
+    assert.deepEqual([...guardado], antes);
+});
+
+caso("una pestaña con la versión anterior no pisa lo nuevo", () => {
+    asignarReceta(receta("9"), SEMANA, "lunes", "cena");
+    guardarCompras(SEMANA, { marcadas: ["eggs"], ocultas: [] });
+    viejo();
+    assert.deepEqual(getPlan(SEMANA).lunes.cena, [receta("9")]);
+    assert.deepEqual(getPlan(SEMANA).lunes.almuerzo, []);
+    assert.deepEqual(getCompras(SEMANA).marcadas, ["eggs"]);
+});
+
+caso("lo que no se entiende no rompe el plan", () => {
+    guardado.set("planes", JSON.stringify({ [SEMANA]: { lunes: { cena: [{ id: "1", porciones: "abc" }, { id: 2, porciones: 0.5 }, null, {}], sobremesa: [{ id: "3" }] } } }));
+    assert.deepEqual(getPlan(SEMANA).lunes.cena, [receta("1"), receta("2", 0.5)]);
+    assert.deepEqual(Object.keys(getPlan(SEMANA).lunes), ["desayuno", "almuerzo", "merienda", "cena", "colaciones"]);
 });
 
 console.log(fallas === 0 ? "\nTodo bien" : `\n${fallas} con fallas`);

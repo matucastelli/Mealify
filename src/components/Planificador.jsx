@@ -1,11 +1,13 @@
 import { useRef, useState } from "react";
-import { FRANJAS, describirFranja } from "../lib/constantes.js";
+import { FRANJAS_VISIBLES, describirFranja } from "../lib/constantes.js";
 import { useEsMovil } from "../hooks/useEsMovil.js";
-import { describirSemana, diaDeHoy, fechasDeLaSemana } from "../lib/semana.js";
+import { contarRecetas, diaDeHoy, fechasDeLaSemana, ultimaSemanaConRecetas } from "../lib/semana.js";
 import { enumerar } from "../lib/textos.js";
 import { estadoDelDia, formatearNumero, macrosDelDia, promedioSemanal } from "../lib/macros.js";
 import AvisoFaltantes from "./AvisoFaltantes.jsx";
 import ImagenReceta from "./ImagenReceta.jsx";
+import { PuntoRecetas } from "./ModalCalendario.jsx";
+import SelectorSemana, { VolverAEstaSemana } from "./SelectorSemana.jsx";
 import { NumeroAnimado } from "./BarrasMacros.jsx";
 
 const NOMBRES_MACROS = [
@@ -14,21 +16,24 @@ const NOMBRES_MACROS = [
     { clave: "carbohidratos", nombre: "Carbohidratos" },
 ];
 
+// `plan` es el de la semana que se ve (`semana`) y `planes`, todos: si está vacía se puede copiar otra.
 // En el celular se ve un día por vez (`diaVisible`); en escritorio, los siete.
 // En escritorio las recetas se pueden arrastrar entre franjas; en cualquier pantalla
 // (y con teclado) se usan los botones "Repetir", "Mover" y "+ Agregar".
 // Con perfil, cada día y el promedio de la semana se comparan con el objetivo diario.
 // Las recetas que todavía cargan o que fallaron también se ven: si no, parecerían borradas.
 // `favoritos` da el nombre de las que fallaron, cuando está ahí.
-export default function Planificador({ oculto, plan, recetas, fallidas, reintentando, onReintentar, favoritos, objetivo, onVerReceta, onEliminar, onSoltar, onAbrirMover, onAbrirRepetir, onAbrirAgregar, onIrAProgreso, diaVisible, onCambiarDia, onVaciar }) {
+export default function Planificador({ oculto, semana, actual, onCambiarSemana, onAbrirCalendario, onVolver, onCopiar, onElegirParaCopiar, planes, plan, recetas, fallidas, reintentando, onReintentar, favoritos, objetivo, onVerReceta, onEliminar, onSoltar, onAbrirMover, onAbrirRepetir, onAbrirAgregar, onIrAProgreso, diaVisible, onCambiarDia, onVaciar }) {
     const recetaArrastrada = useRef(null);
     const [franjaActiva, setFranjaActiva] = useState(null);
     const titulo = useRef(null);
     const esMovil = useEsMovil();
-    const hoy = diaDeHoy();
-    const semana = fechasDeLaSemana();
-    const totalesPorDia = semana.map(dia => macrosDelDia(plan[dia.valor], recetas));
-    const planVacio = Object.values(plan).every(dia => Object.values(dia).every(ids => ids.length === 0));
+    // null si se ve otra semana
+    const hoy = semana === actual ? diaDeHoy() : null;
+    const dias = fechasDeLaSemana(semana);
+    const totalesPorDia = dias.map(dia => macrosDelDia(plan[dia.valor], recetas));
+    const planVacio = contarRecetas(plan) === 0;
+    const seOfreceCopiar = planVacio && Object.keys(planes).length > 0;
 
     function describirReceta(id) {
         if (!recetas.has(id)) return { estado: "cargando" };
@@ -58,6 +63,9 @@ export default function Planificador({ oculto, plan, recetas, fallidas, reintent
         });
     }
 
+    // Los botones desaparecen al copiar: el foco pasa al título
+    const enfocarTitulo = () => requestAnimationFrame(() => titulo.current?.focus());
+
     function soltar(e, dia, franja) {
         e.preventDefault();
         setFranjaActiva(null);
@@ -80,40 +88,48 @@ export default function Planificador({ oculto, plan, recetas, fallidas, reintent
     return (
         <section id="planificador" className={`seccion ${oculto ? "oculto" : ""}`} onDragOver={(e) => e.preventDefault()}>
             <div className="seccion-cabecera">
-                <div>
-                    <h2 ref={titulo} tabIndex={-1}>Plan semanal</h2>
-                    <p>{describirSemana()}</p>
-                </div>
+                <h2 ref={titulo} tabIndex={-1}>Plan semanal</h2>
                 {!planVacio && (
-                    <button id="btnVaciarPlan" className="btn-secundario" aria-label="Vaciar el plan" title="Vaciar el plan" onClick={vaciar}>
+                    <button id="btnVaciarPlan" className="btn-secundario" aria-label="Vaciar esta semana" title="Vaciar esta semana" onClick={vaciar}>
                         <i className="fa-regular fa-trash-can" aria-hidden="true"></i>
                     </button>
                 )}
             </div>
+            <SelectorSemana semana={semana} actual={actual} onCambiar={onCambiarSemana} onAbrirCalendario={onAbrirCalendario} onVolver={esMovil ? undefined : onVolver} />
             <AvisoFaltantes texto={textoFallidas(fallidas.size, reintentando)} reintentando={reintentando} onReintentar={onReintentar} />
             {esMovil ? (
                 <div className="plan-tira" role="group" aria-label="Día que se ve">
-                    {semana.map(dia => (
+                    {dias.map(dia => (
                         <button
                             key={dia.valor}
                             className={`plan-tira-dia ${dia.valor === diaVisible ? "elegido" : ""} ${dia.valor === hoy ? "hoy" : ""}`}
                             aria-pressed={dia.valor === diaVisible}
-                            aria-label={`${dia.nombre} ${dia.fecha.getDate()}${dia.valor === hoy ? ", hoy" : ""}`}
+                            aria-label={`${dia.nombre} ${dia.fecha.getDate()}${dia.valor === hoy ? ", hoy" : ""}${tieneRecetas(plan[dia.valor]) ? ", con recetas" : ""}`}
                             onClick={() => onCambiarDia(dia.valor)}
                         >
                             {dia.nombre.slice(0, 3)}
                             <strong>{dia.fecha.getDate()}</strong>
+                            <PuntoRecetas hay={tieneRecetas(plan[dia.valor])} />
                         </button>
                     ))}
                 </div>
-            ) : resumen}
+            ) : !seOfreceCopiar && resumen}
+            {seOfreceCopiar && (
+                <SemanaVacia
+                    semana={semana}
+                    actual={actual}
+                    planes={planes}
+                    onCopiar={(desde) => { onCopiar(desde, enfocarTitulo); enfocarTitulo(); }}
+                    onElegirOtra={() => onElegirParaCopiar(enfocarTitulo)}
+                />
+            )}
             <div className="plan-dias">
-                {semana.map((dia, i) => (!esMovil || dia.valor === diaVisible) && (
+                {dias.map((dia, i) => (!esMovil || dia.valor === diaVisible) && (
                     <div className={`dia ${dia.valor === hoy ? "hoy" : ""}`} key={dia.valor}>
                         <TotalesDia nombre={`${dia.nombre} ${dia.fecha.getDate()}`} esHoy={dia.valor === hoy} totales={totalesPorDia[i]} objetivo={objetivo} />
-                        {FRANJAS.map(franja => {
+                        {FRANJAS_VISIBLES.map(franja => {
                             const claveFranja = `${dia.valor}|${franja.valor}`;
-                            const ids = plan[dia.valor][franja.valor];
+                            const items = plan[dia.valor][franja.valor];
 
                             return (
                                 <div
@@ -130,7 +146,7 @@ export default function Planificador({ oculto, plan, recetas, fallidas, reintent
                                 >
                                     <p className="franja-titulo"><i className={`fa-solid ${franja.icono}`}></i> {franja.nombre}</p>
                                     <div className="franja-recetas">
-                                        {ids.map((id, i) => (
+                                        {items.map(({ id }, i) => (
                                             <RecetaPlanCard
                                                 key={`${id}-${i}`}
                                                 {...describirReceta(id)}
@@ -164,8 +180,29 @@ export default function Planificador({ oculto, plan, recetas, fallidas, reintent
                     </div>
                 ))}
             </div>
-            {esMovil && resumen}
+            {esMovil && semana !== actual && <VolverAEstaSemana onClick={onVolver} />}
+            {esMovil && !seOfreceCopiar && resumen}
         </section>
+    );
+}
+
+const tieneRecetas = (dia) => Object.values(dia).some(items => items.length > 0);
+
+// Una semana sin nada, cuando hay otras para copiar
+function SemanaVacia({ semana, actual, planes, onCopiar, onElegirOtra }) {
+    const anterior = ultimaSemanaConRecetas(planes, semana);
+    const recetas = contarRecetas(planes[anterior]);
+
+    return (
+        <div className="semana-vacia">
+            <p>{semana < actual ? "Esa semana no planificaste nada." : "Todavía no planificaste esta semana."}</p>
+            {anterior && (
+                <button className="btn-principal" onClick={() => onCopiar(anterior)}>
+                    Copiar la anterior ({recetas === 1 ? "1 receta" : `${recetas} recetas`})
+                </button>
+            )}
+            <button className="btn-secundario" onClick={onElegirOtra}>Elegir otra semana para copiar</button>
+        </div>
     );
 }
 
@@ -337,7 +374,7 @@ function TotalesDia({ nombre, esHoy, totales, objetivo }) {
 // Sin comidas vacías, está incompleto porque falta algún dato: eso ya se dice aparte
 function textoEstado({ estado, diferencia }, vacias) {
     if (estado === "incompleto") {
-        const comidas = FRANJAS.filter(franja => vacias.includes(franja.valor)).map(franja => franja.conArticulo);
+        const comidas = FRANJAS_VISIBLES.filter(franja => vacias.includes(franja.valor)).map(franja => franja.conArticulo);
         return comidas.length > 0 && `Te quedan ${formatearNumero(diferencia)} kcal para ${enumerar(comidas)}`;
     }
     if (estado === "de-mas") return `${formatearNumero(diferencia)} kcal de más`;

@@ -1,103 +1,118 @@
 import { useEffect, useRef, useState } from "react";
-import { getComprasMarcadas, getComprasOcultas, toggleCompra, ocultarComprasMarcadas, mostrarCompras, restaurarCompras, guardarCompras, getPersonas, guardarPersonas } from "../lib/storage.js";
+import { getCompras, getComprasPorSemana, toggleCompra, ocultarComprasMarcadas, mostrarCompras, restaurarCompras, guardarCompras, getPersonas, guardarPersonas } from "../lib/storage.js";
 import { revisarComprados } from "../lib/listaCompras.js";
 import { guardarEnCuenta, useDatosTraidos } from "./useSincronizacion.js";
 
-export function useCompras(usuarioId) {
-    const [marcadas, setMarcadas] = useState(getComprasMarcadas);
-    const [ocultas, setOcultas] = useState(getComprasOcultas);
+const NADA = { marcadas: [], ocultas: [] };
+const SIN_COMPRAR = new Map();
+
+// Lo tildado y lo limpiado de la semana que se ve
+export function useCompras(usuarioId, semana) {
+    const [compras, setCompras] = useState(getComprasPorSemana);
     const [personas, setPersonas] = useState(getPersonas);
-    // Para cuántas personas se compró cada cosa: Map de clave → { personas, estado }. Solo mientras
-    // la app está abierta, para saber qué dejó de alcanzar y poder volver a tildarlo
-    const [compradoPara, setCompradoPara] = useState(() => new Map());
-    const faltaMas = [...compradoPara.keys()].filter(clave => !marcadas.includes(clave) && !ocultas.includes(clave));
+    // Cuánto se compró de cada cosa en cada semana: { [semana]: Map de clave → { totales, comprar,
+    // estado } }. Solo mientras la app está abierta, para saber qué dejó de alcanzar
+    const [compradoPorSemana, setCompradoPorSemana] = useState({});
+    const { marcadas, ocultas } = compras[semana] ?? NADA;
+    const comprado = compradoPorSemana[semana] ?? SIN_COMPRAR;
+    const faltaMas = [...comprado.keys()].filter(clave => !marcadas.includes(clave) && !ocultas.includes(clave));
 
     useDatosTraidos(() => {
-        releer();
+        const traidas = getComprasPorSemana();
+        // Lo que se destildó en otro dispositivo no se vuelve a tildar solo
+        const tildada = ({ marcadas, ocultas } = NADA, clave) => marcadas.includes(clave) || ocultas.includes(clave);
+        setCompradoPorSemana(actual => Object.fromEntries(Object.entries(actual).map(([enSemana, anotado]) => [
+            enSemana,
+            new Map([...anotado].filter(([clave]) => !tildada(compras[enSemana], clave) || tildada(traidas[enSemana], clave))),
+        ])));
+        setCompras(traidas);
         setPersonas(getPersonas());
     });
 
     // Con otra cuenta es otra lista
-    useEffect(() => setCompradoPara(new Map()), [usuarioId]);
-
-    function releer() {
-        setMarcadas(getComprasMarcadas());
-        setOcultas(getComprasOcultas());
-    }
+    useEffect(() => setCompradoPorSemana({}), [usuarioId]);
 
     function actualizar() {
-        releer();
+        setCompras(getComprasPorSemana());
         guardarEnCuenta();
     }
 
-    function olvidarComprado(claves) {
-        setCompradoPara(actual => new Map([...actual].filter(([clave]) => !claves.includes(clave))));
+    function olvidarComprado(claves, enSemana = semana) {
+        setCompradoPorSemana(actual => ({
+            ...actual,
+            [enSemana]: new Map([...(actual[enSemana] ?? [])].filter(([clave]) => !claves.includes(clave))),
+        }));
     }
 
     function alternarCompra(clave) {
-        toggleCompra(clave);
+        toggleCompra(semana, clave);
         olvidarComprado([clave]);
         actualizar();
     }
 
     function limpiarMarcadas() {
-        ocultarComprasMarcadas();
+        ocultarComprasMarcadas(semana);
         actualizar();
     }
 
-    // Vuelve a mostrar ingredientes ocultos (por ejemplo, al planificar de nuevo una receta)
-    function mostrar(claves) {
-        mostrarCompras(claves);
-        olvidarComprado(claves);
+    // Vuelven a pendientes (por ejemplo, al sumar una receta a una semana que no se está viendo)
+    function mostrar(claves, enSemana) {
+        mostrarCompras(enSemana, claves);
+        olvidarComprado(claves, enSemana);
         actualizar();
     }
 
-    function restaurar() {
-        restaurarCompras();
-        setCompradoPara(new Map());
+    function restaurar(enSemana = semana) {
+        restaurarCompras(enSemana);
+        setCompradoPorSemana(actual => ({ ...actual, [enSemana]: new Map() }));
         actualizar();
     }
 
-    function reponer(compras) {
-        guardarCompras(compras);
+    function reponer(enSemana, anteriores) {
+        guardarCompras(enSemana, anteriores);
         actualizar();
     }
 
-    // Lo tildado o limpiado que ya no alcanza vuelve a pendientes, y si vuelve a alcanzar se tilda
-    // solo. Devuelve si cambió algo y cuántas cosas quedan sin alcanzar
-    function cambiarPersonas(cantidad, comprarPara) {
-        const estados = new Map([...ocultas.map(clave => [clave, "oculta"]), ...marcadas.map(clave => [clave, "marcada"])]);
-        const revision = revisarComprados({ estados, compradoPara, personas, nuevas: cantidad, comprarPara });
-        setCompradoPara(revision.compradoPara);
-        if (revision.faltan.length > 0) mostrarCompras(revision.faltan);
-        if (revision.alcanzan.length > 0) tildar(revision.alcanzan, revision.compradoPara);
+    function cambiarPersonas(cantidad) {
         guardarPersonas(cantidad);
         setPersonas(cantidad);
-        actualizar();
-        return {
-            cambio: revision.faltan.length + revision.alcanzan.length > 0,
-            total: faltaMas.length + revision.faltan.length - revision.alcanzan.length,
-        };
+        guardarEnCuenta();
     }
 
-    // "Deshacer": se da por comprado para las personas de ahora. En un ref, porque el aviso queda
+    // Con todas las recetas de la semana cargadas: lo tildado o limpiado que ya no alcanza vuelve a
+    // pendientes, y si vuelve a alcanzar se tilda solo. Devuelve cuántas cosas de la lista quedan sin
+    // alcanzar, o null si no cambió nada
+    function revisar(ingredientes) {
+        const revision = revisarComprados({ ingredientes, marcadas, ocultas, comprado });
+        if (revision.comprado !== comprado) setCompradoPorSemana(actual => ({ ...actual, [semana]: revision.comprado }));
+        if (revision.faltan.length + revision.alcanzan.length === 0) return null;
+        if (revision.faltan.length > 0) mostrarCompras(semana, revision.faltan);
+        if (revision.alcanzan.length > 0) tildar(semana, revision.alcanzan, revision.comprado);
+        actualizar();
+        return ingredientes.filter(({ clave }) =>
+            revision.faltan.includes(clave) || (faltaMas.includes(clave) && !revision.alcanzan.includes(clave)),
+        ).length;
+    }
+
+    // "Deshacer": se da por comprado lo que hace falta ahora. En un ref, porque el aviso queda
     // abierto mientras se sigue cambiando la cantidad
     const volverATildar = useRef(null);
     volverATildar.current = () => {
-        tildar(faltaMas, compradoPara);
-        setCompradoPara(new Map([...compradoPara].map(([clave, comprado]) =>
-            [clave, faltaMas.includes(clave) ? { ...comprado, personas } : comprado])));
+        tildar(semana, faltaMas, comprado);
+        // Al revisar se anota de nuevo, con la cantidad de ahora
+        olvidarComprado(faltaMas);
         actualizar();
     };
 
-    // Las deja como estaban: tildadas o limpiadas
-    function tildar(claves, comprado) {
-        const conEstado = estado => claves.filter(clave => comprado.get(clave)?.estado === estado);
-        guardarCompras({
-            marcadas: [...new Set([...getComprasMarcadas(), ...conEstado("marcada")])],
-            ocultas: [...new Set([...getComprasOcultas(), ...conEstado("oculta")])],
-        });
-    }
+    return { marcadas, ocultas, personas, alternarCompra, limpiarMarcadas, mostrar, restaurar, reponer, cambiarPersonas, revisar, faltaMas, volverATildar: () => volverATildar.current() };
+}
 
-    return { marcadas, ocultas, personas, alternarCompra, limpiarMarcadas, mostrar, restaurar, reponer, cambiarPersonas, faltaMas, volverATildar: () => volverATildar.current() };
+// Las deja como estaban: tildadas o limpiadas
+function tildar(semana, claves, comprado) {
+    const { marcadas, ocultas } = getCompras(semana);
+    const conEstado = estado => claves.filter(clave => comprado.get(clave)?.estado === estado);
+    guardarCompras(semana, {
+        marcadas: [...new Set([...marcadas, ...conEstado("marcada")])],
+        ocultas: [...new Set([...ocultas, ...conEstado("oculta")])],
+    });
 }

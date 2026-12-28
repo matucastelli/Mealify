@@ -24,7 +24,7 @@ const TEXTOS = {
 };
 
 // Lo que se ve sin cuenta en las secciones que la necesitan. `datos` es lo que quedó en el
-// dispositivo de antes de las cuentas: { favoritos, plan, pesos, perfil }
+// dispositivo de antes de las cuentas: { favoritos, planes, pesos, perfil }
 export default function InvitacionCuenta({ seccion, datos, onEntrar }) {
     const { icono, titulo, texto } = TEXTOS[seccion];
     const guardado = describirGuardado(datos);

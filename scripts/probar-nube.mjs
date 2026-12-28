@@ -7,6 +7,8 @@ import { createClient } from "@supabase/supabase-js";
 import { claveIngrediente } from "../src/lib/ingredientes.js";
 import { crearNube } from "../src/lib/nube.js";
 import { diferencias, filasDesdeLocal, localDesdeFilas } from "../src/lib/datosCuenta.js";
+import { sumarSemanas } from "../src/lib/semana.js";
+import { crearPlanVacio } from "../src/lib/storage.js";
 
 process.loadEnvFile(".env");
 const { VITE_SUPABASE_URL: url, VITE_SUPABASE_CLAVE_PUBLICABLE: publicable, SUPABASE_CLAVE_SECRETA: secreta } = process.env;
@@ -25,6 +27,10 @@ async function caso(nombre, prueba) {
 }
 
 const receta = (id) => ({ id, title: `Receta ${id}`, image: `https://img/${id}.jpg`, imageType: "jpg", dishTypes: ["dinner"] });
+const ESTA = "2026-12-28";
+const PROXIMA = "2027-01-04";
+const item = (id, porciones = 1) => ({ id, porciones });
+const banana = { ...item("simple:banana", 2), simple: { nombre: "Banana", calorias: 105, proteinas: 1.3, grasas: 0.4, carbohidratos: 27 } };
 let usuarioId;
 
 try {
@@ -49,21 +55,22 @@ try {
 
     const vacia = await compu.traer(usuarioId);
     const nuevos = localDesdeFilas(vacia);
-    await caso("subir a una cuenta vacía, no pisar una con datos y reemplazar solo el plan", async () => {
+    await caso("subir a una cuenta vacía, no pisar una con datos y reemplazar solo una semana", async () => {
         nuevos.favoritos = [receta(2), receta(1)];
-        nuevos.plan.lunes.cena = ["2", "1"];
-        nuevos.marcadas = ["pan 1\" corte"];
+        nuevos.planes = { [ESTA]: crearPlanVacio(), [PROXIMA]: crearPlanVacio() };
+        nuevos.planes[ESTA].lunes.cena = [item("2", 0.5), item("1")];
+        nuevos.planes[PROXIMA].lunes.colaciones = [banana];
+        nuevos.compras = { [ESTA]: { marcadas: ["pan 1\" corte"], ocultas: [] }, [PROXIMA]: { marcadas: ["huevo"], ocultas: [] } };
         nuevos.personas = 2;
         nuevos.pesos = [{ fecha: "2026-12-27", kg: 70.5 }];
         nuevos.perfil = { sexo: "hombre", edad: 40, altura: 180, peso: 70.5, actividad: "moderada", meta: "subir", reparto: { proteinaPorKg: 2, grasasPct: 30 } };
         await compu.importar(filasDesdeLocal(nuevos));
         assert.deepEqual(localDesdeFilas(await celular.traer(usuarioId)), nuevos);
         await assert.rejects(celular.importar(filasDesdeLocal(nuevos)), { message: "cuenta_con_datos" });
-        nuevos.plan.lunes.cena = [];
-        nuevos.plan.viernes.almuerzo = ["3"];
-        nuevos.marcadas = [];
-        nuevos.ocultas = ["sal"];
-        const { plan, compras } = filasDesdeLocal(nuevos);
+        nuevos.planes[ESTA].lunes.cena = [];
+        nuevos.planes[ESTA].viernes.almuerzo = [item("3", 4)];
+        nuevos.compras[ESTA] = { marcadas: [], ocultas: ["sal"] };
+        const { plan, compras } = filasDesdeLocal({ ...nuevos, planes: { [ESTA]: nuevos.planes[ESTA] }, compras: { [ESTA]: nuevos.compras[ESTA] } });
         await celular.reemplazarPlan(plan, compras);
         assert.deepEqual(localDesdeFilas(await compu.traer(usuarioId)), nuevos);
     });
@@ -81,10 +88,14 @@ try {
     });
 
     datos.favoritos = [receta(30), receta(10)];
-    datos.plan.lunes.cena = ["10", "30", "20"];
-    datos.plan.martes.cena = ["10"];
-    datos.marcadas = ["huevo", "pollo, sin piel", "queso (rallado)", "pan 1\" \\ corte"].sort();
-    datos.ocultas = Array.from({ length: 120 }, (_, i) => `ingrediente ${String(i).padStart(3, "0")}`);
+    datos.planes = { [ESTA]: crearPlanVacio(), [PROXIMA]: crearPlanVacio() };
+    datos.planes[ESTA].lunes.cena = [item("10"), item("30", 2), item("20")];
+    datos.planes[ESTA].martes.cena = [item("10")];
+    datos.planes[PROXIMA].lunes.cena = [item("10")];
+    datos.compras = { [ESTA]: {
+        marcadas: ["huevo", "pollo, sin piel", "queso (rallado)", "pan 1\" \\ corte"].sort(),
+        ocultas: Array.from({ length: 120 }, (_, i) => `ingrediente ${String(i).padStart(3, "0")}`),
+    } };
     datos.personas = 3;
     datos.pesos = [{ fecha: "2026-10-01", kg: 80 }, { fecha: "2026-11-01", kg: 78.5 }];
     datos.perfil = { sexo: "mujer", edad: 30, altura: 165, peso: 78.5, actividad: "ligera", meta: "bajar", reparto: { proteinaPorKg: 2.1, grasasPct: 30 } };
@@ -96,12 +107,13 @@ try {
 
     await caso("mover, reordenar, borrar y cambiar", async () => {
         const antes = await celular.traer(usuarioId);
-        datos.plan.lunes.cena = ["20", "10"];
-        datos.plan.domingo.desayuno = ["30"];
-        datos.plan.martes.cena = [];
+        // Se agrega una, se mueve otra y se cambian porciones a la vez: ninguna pierde las suyas
+        datos.planes[ESTA].lunes.cena = [item("20"), item("30", 2), item("40", 3), item("10", 0.5)];
+        datos.planes[ESTA].domingo.desayuno = [item("30")];
+        datos.planes[ESTA].martes.cena = [];
+        delete datos.planes[PROXIMA];
         datos.favoritos = [receta(10)];
-        datos.marcadas = [];
-        datos.ocultas = datos.ocultas.slice(0, 5);
+        datos.compras[ESTA] = { marcadas: [], ocultas: datos.compras[ESTA].ocultas.slice(0, 5) };
         datos.pesos = [{ fecha: "2026-10-01", kg: 80 }];
         datos.perfil = { ...datos.perfil, peso: 80, reparto: null };
         await guardarTodo(celular, antes, datos);
@@ -118,7 +130,7 @@ try {
     });
 
     await caso("compras con nombres de antes: al traerlas se limpian también en la cuenta", async () => {
-        const viejas = [{ clave: "extra virgin olive oil", estado: "marcada" }, { clave: "catsup", estado: "oculta" }];
+        const viejas = [{ semana: ESTA, clave: "extra virgin olive oil", estado: "marcada" }, { semana: ESTA, clave: "catsup", estado: "oculta" }];
         await compu.guardar(usuarioId, { tabla: "compras", accion: "poner", filas: viejas });
         await celular.traer(usuarioId);
         const { data } = await admin.from("compras").select("clave,estado").eq("usuario_id", usuarioId);
@@ -128,10 +140,19 @@ try {
         assert.ok(data.every(fila => claveIngrediente(fila.clave) === fila.clave));
     });
 
+    await caso("más de 1.000 filas llegan todas", async () => {
+        const plan = Array.from({ length: 1100 }, (_, i) => ({ semana: sumarSemanas("2027-02-01", i % 50), dia: "lunes", franja: "cena", receta_id: String(1000 + i), orden: i, porciones: 1, simple: null }));
+        const antes = (await compu.traer(usuarioId)).plan.length;
+        await compu.guardar(usuarioId, { tabla: "plan", accion: "poner", filas: plan });
+        const filas = (await celular.traer(usuarioId)).plan;
+        assert.equal(filas.length, antes + 1100);
+        assert.equal(new Set(filas.map(fila => fila.semana + fila.receta_id + fila.dia + fila.franja)).size, filas.length);
+    });
+
     await caso("sin sesión, o a nombre de otro, da error (no una cuenta vacía)", async () => {
         const visita = crearNube(crearCliente(publicable));
         await assert.rejects(visita.traer(usuarioId), { codigo: "42501" });
-        await assert.rejects(compu.guardar(randomUUID(), { tabla: "compras", accion: "poner", filas: [{ clave: "x", estado: "marcada" }] }), { codigo: "42501" });
+        await assert.rejects(compu.guardar(randomUUID(), { tabla: "compras", accion: "poner", filas: [{ semana: ESTA, clave: "x", estado: "marcada" }] }), { codigo: "42501" });
     });
 } catch (error) {
     fallas++;

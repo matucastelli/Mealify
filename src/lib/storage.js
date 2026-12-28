@@ -1,5 +1,6 @@
-import { MAX_PERSONAS } from "./constantes.js";
+import { DIAS, FRANJAS, MAX_PERSONAS } from "./constantes.js";
 import { actualizarClaves } from "./ingredientes.js";
+import { claveDeSemana } from "./semana.js";
 
 export function getFavoritos() {
     const datosGuardados = localStorage.getItem("favoritos");
@@ -32,118 +33,164 @@ export function agregarFavorito(receta) {
     return true;
 }
 
+/*-------- Plan --------*/
+
+// El plan de una semana: { lunes: { desayuno: [item], ... }, ... }. Cada item es
+// { id, porciones, simple? }, con el id como texto
 export function crearPlanVacio() {
-    const dias = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"];
-    return Object.fromEntries(dias.map(dia => [dia, { desayuno: [], almuerzo: [], cena: [] }]));
+    return Object.fromEntries(DIAS.map(dia => [dia.valor, Object.fromEntries(FRANJAS.map(franja => [franja.valor, []]))]));
 }
 
-export function getPlanSemanal() {
-    const datosGuardados = localStorage.getItem("plan");
-    return datosGuardados == null ? crearPlanVacio() : JSON.parse(datosGuardados);
-}
+const esPorcionValida = (porciones) => porciones === 0.5 || (Number.isInteger(porciones) && porciones >= 1 && porciones <= 12);
 
-// Cambia el plan entero: al vaciarlo y al deshacerlo
-export function guardarPlan(plan) {
-    localStorage.setItem("plan", JSON.stringify(plan));
-}
-
-export function asignarReceta(idReceta, dia, franja) {
-    const planSemanal = getPlanSemanal();
-    const planes = planSemanal[dia][franja];
-
-    if (planes.includes(idReceta)) {
-        return false;
-    } else {
-        const plan = [...planes, idReceta];
-        planSemanal[dia][franja] = plan;
-        localStorage.setItem("plan", JSON.stringify(planSemanal));
-        return true;
+// Completa lo que falte y descarta lo que esta versión no entiende. Los planes de antes tenían solo ids
+function leerPlan(guardado) {
+    const plan = crearPlanVacio();
+    for (const [dia, franjas] of Object.entries(plan)) {
+        for (const franja of Object.keys(franjas)) {
+            const items = guardado?.[dia]?.[franja];
+            if (!Array.isArray(items)) continue;
+            franjas[franja] = items
+                .map(item => typeof item === "object" && item != null ? item : { id: item })
+                .filter(({ id }) => id != null)
+                .map(({ id, porciones, simple }) => ({ id: String(id), porciones: esPorcionValida(porciones) ? porciones : 1, ...(simple && { simple }) }));
+        }
     }
+    return plan;
 }
 
-export function eliminarReceta(id, dia, franja) {
-    const plan = getPlanSemanal();
-    let planEliminarReceta = plan[dia][franja].filter(idGuardado => idGuardado !== id);
-    plan[dia][franja] = planEliminarReceta;
-    localStorage.setItem("plan", JSON.stringify(plan));
+const estaVacio = (plan) => Object.values(plan).every(franjas => Object.values(franjas).every(items => items.length === 0));
+
+// Antes había un solo plan y una sola lista de compras, sin fecha: eran los de la semana en curso.
+// Se escribe lo nuevo antes de borrar lo viejo. Si lo nuevo ya está, lo viejo es de una pestaña
+// que quedó abierta con la versión anterior, y se ignora
+export function pasarAPlanesPorSemana(hoy = new Date()) {
+    const viejas = ["plan", "comprasMarcadas", "comprasOcultas"].filter(clave => localStorage.getItem(clave) != null);
+    if (viejas.length === 0) return;
+    const leer = (clave) => JSON.parse(localStorage.getItem(clave) ?? "null");
+    if (localStorage.getItem("planes") == null) {
+        const plan = leerPlan(leer("plan"));
+        guardarPlanes(estaVacio(plan) ? {} : { [claveDeSemana(hoy)]: plan });
+    }
+    if (localStorage.getItem("comprasPorSemana") == null) {
+        guardarComprasPorSemana(sinVacias({ [claveDeSemana(hoy)]: { marcadas: leer("comprasMarcadas") ?? [], ocultas: leer("comprasOcultas") ?? [] } }));
+    }
+    viejas.forEach(clave => localStorage.removeItem(clave));
 }
 
-// Para deshacer: la pone en ese lugar de la franja. Devuelve false si ya estaba
-export function insertarReceta(id, dia, franja, indice) {
-    const plan = getPlanSemanal();
-    if (plan[dia][franja].includes(id)) return false;
-    plan[dia][franja].splice(indice, 0, id);
-    localStorage.setItem("plan", JSON.stringify(plan));
+// Todas las semanas con recetas: { "AAAA-MM-DD": plan }
+export function getPlanes() {
+    pasarAPlanesPorSemana();
+    const guardados = JSON.parse(localStorage.getItem("planes") ?? "{}");
+    return Object.fromEntries(Object.keys(guardados).sort().map(semana => [semana, leerPlan(guardados[semana])]));
+}
+
+function guardarPlanes(planes) {
+    localStorage.setItem("planes", JSON.stringify(planes));
+}
+
+export function getPlan(semana) {
+    return getPlanes()[semana] ?? crearPlanVacio();
+}
+
+// Cambia la semana entera. Vacía no se guarda
+export function guardarPlan(semana, plan) {
+    const { [semana]: _, ...planes } = getPlanes();
+    if (!estaVacio(plan)) planes[semana] = plan;
+    guardarPlanes(planes);
+}
+
+const tiene = (items, id) => items.some(item => item.id === id);
+
+// Devuelve false si la receta ya estaba en esa comida
+export function asignarReceta(item, semana, dia, franja) {
+    return insertarReceta(item, semana, dia, franja, Infinity);
+}
+
+export function eliminarReceta(id, semana, dia, franja) {
+    const plan = getPlan(semana);
+    plan[dia][franja] = plan[dia][franja].filter(item => item.id !== id);
+    guardarPlan(semana, plan);
+}
+
+// La pone en ese lugar de la franja (para deshacer). Devuelve false si ya estaba
+export function insertarReceta(item, semana, dia, franja, indice) {
+    const plan = getPlan(semana);
+    if (tiene(plan[dia][franja], item.id)) return false;
+    plan[dia][franja].splice(indice, 0, item);
+    guardarPlan(semana, plan);
     return true;
 }
 
-// Sin índice de destino, la receta va al final de la franja
-export function moverReceta(id, diaOrigen, franjaOrigen, diaDestino, franjaDestino, indiceDestino = Infinity) {
-    const plan = getPlanSemanal();
+// Dentro de la misma semana. Sin índice de destino, la receta va al final de la franja
+export function moverReceta(id, semana, diaOrigen, franjaOrigen, diaDestino, franjaDestino, indiceDestino = Infinity) {
+    const plan = getPlan(semana);
     const mismaFranja = diaOrigen === diaDestino && franjaOrigen === franjaDestino;
-    if (!mismaFranja && plan[diaDestino][franjaDestino].includes(id)) {
-        return false;
-    }
-    plan[diaOrigen][franjaOrigen] = plan[diaOrigen][franjaOrigen].filter(idGuardado => idGuardado !== id);
-    plan[diaDestino][franjaDestino].splice(indiceDestino, 0, id);
-    localStorage.setItem("plan", JSON.stringify(plan));
+    const item = plan[diaOrigen][franjaOrigen].find(guardado => guardado.id === id);
+    if (item == null || (!mismaFranja && tiene(plan[diaDestino][franjaDestino], id))) return false;
+    plan[diaOrigen][franjaOrigen] = plan[diaOrigen][franjaOrigen].filter(guardado => guardado.id !== id);
+    plan[diaDestino][franjaDestino].splice(indiceDestino, 0, item);
+    guardarPlan(semana, plan);
     return true;
 }
 
-// Antes la clave era "nombre|unidad" y después el nombre tal como venía en la receta; ahora es el
-// nombre limpio (ver ingredientes.js). Lo guardado de antes se pasa al leerlo
-function leerClavesCompras(nombreItem) {
-    const datosGuardados = localStorage.getItem(nombreItem);
-    if (datosGuardados == null) return [];
-    const claves = JSON.parse(datosGuardados);
-    const migradas = actualizarClaves(claves.map(clave => clave.includes("|") ? clave.slice(0, clave.lastIndexOf("|")) : clave));
-    if (migradas.length !== claves.length || migradas.some((clave, i) => clave !== claves[i])) {
-        localStorage.setItem(nombreItem, JSON.stringify(migradas));
-    }
-    return migradas;
+/*-------- Compras --------*/
+
+// Lo tildado y lo limpiado de cada semana: { "AAAA-MM-DD": { marcadas, ocultas } }.
+// La clave de un ingrediente era "nombre|unidad" y después el nombre tal como venía en la receta;
+// ahora es el nombre limpio (ver ingredientes.js). Lo guardado de antes se pasa al leerlo
+export function getComprasPorSemana() {
+    pasarAPlanesPorSemana();
+    const guardadas = JSON.parse(localStorage.getItem("comprasPorSemana") ?? "{}");
+    return Object.fromEntries(Object.keys(guardadas).sort().map(semana => [semana, leerCompras(guardadas[semana])]));
 }
 
-export function getComprasMarcadas() {
-    return leerClavesCompras("comprasMarcadas");
+function leerCompras(guardadas) {
+    const limpiar = (claves) => actualizarClaves((claves ?? []).map(clave => clave.includes("|") ? clave.slice(0, clave.lastIndexOf("|")) : clave));
+    return { marcadas: limpiar(guardadas?.marcadas), ocultas: limpiar(guardadas?.ocultas) };
 }
 
-export function toggleCompra(clave) {
-    const marcadas = getComprasMarcadas();
-    const nuevasMarcadas = marcadas.includes(clave)
-        ? marcadas.filter(item => item !== clave)
-        : [...marcadas, clave];
-    localStorage.setItem("comprasMarcadas", JSON.stringify(nuevasMarcadas));
+const sinVacias = (compras) => Object.fromEntries(Object.entries(compras).filter(([, { marcadas, ocultas }]) => marcadas.length + ocultas.length > 0));
+
+function guardarComprasPorSemana(compras) {
+    localStorage.setItem("comprasPorSemana", JSON.stringify(compras));
 }
 
-export function getComprasOcultas() {
-    return leerClavesCompras("comprasOcultas");
+export function getCompras(semana) {
+    pasarAPlanesPorSemana();
+    return leerCompras(JSON.parse(localStorage.getItem("comprasPorSemana") ?? "{}")[semana]);
 }
 
-export function ocultarComprasMarcadas() {
-    const marcadas = getComprasMarcadas();
-    const ocultas = getComprasOcultas();
-    const nuevasOcultas = [...new Set([...ocultas, ...marcadas])];
-    localStorage.setItem("comprasOcultas", JSON.stringify(nuevasOcultas));
-    localStorage.removeItem("comprasMarcadas");
+export function guardarCompras(semana, { marcadas, ocultas }) {
+    pasarAPlanesPorSemana();
+    const guardadas = JSON.parse(localStorage.getItem("comprasPorSemana") ?? "{}");
+    guardarComprasPorSemana(sinVacias({ ...guardadas, [semana]: { marcadas, ocultas } }));
 }
 
-export function mostrarCompras(claves) {
-    const ocultas = getComprasOcultas().filter(clave => !claves.includes(clave));
-    const marcadas = getComprasMarcadas().filter(clave => !claves.includes(clave));
-    localStorage.setItem("comprasOcultas", JSON.stringify(ocultas));
-    localStorage.setItem("comprasMarcadas", JSON.stringify(marcadas));
+export function toggleCompra(semana, clave) {
+    const { marcadas, ocultas } = getCompras(semana);
+    guardarCompras(semana, {
+        marcadas: marcadas.includes(clave) ? marcadas.filter(item => item !== clave) : [...marcadas, clave],
+        ocultas,
+    });
 }
 
-export function restaurarCompras() {
-    localStorage.removeItem("comprasOcultas");
-    localStorage.removeItem("comprasMarcadas");
+export function ocultarComprasMarcadas(semana) {
+    const { marcadas, ocultas } = getCompras(semana);
+    guardarCompras(semana, { marcadas: [], ocultas: [...new Set([...ocultas, ...marcadas])] });
 }
 
-// Para deshacer "Vaciar el plan" y volver a tildar lo que alcanza
-export function guardarCompras({ marcadas, ocultas }) {
-    localStorage.setItem("comprasMarcadas", JSON.stringify(marcadas));
-    localStorage.setItem("comprasOcultas", JSON.stringify(ocultas));
+export function mostrarCompras(semana, claves) {
+    const { marcadas, ocultas } = getCompras(semana);
+    const quedan = (lista) => lista.filter(clave => !claves.includes(clave));
+    guardarCompras(semana, { marcadas: quedan(marcadas), ocultas: quedan(ocultas) });
 }
+
+export function restaurarCompras(semana) {
+    guardarCompras(semana, { marcadas: [], ocultas: [] });
+}
+
+/*-------- Personas, perfil y pesos --------*/
 
 // Para cuántas personas se cocina: solo cambia las cantidades de la lista de compras
 export function getPersonas() {
@@ -230,9 +277,8 @@ export function cambiarCuentaLocal(usuarioId) {
 export function leerDatosLocales() {
     return {
         favoritos: getFavoritos(),
-        plan: getPlanSemanal(),
-        marcadas: getComprasMarcadas(),
-        ocultas: getComprasOcultas(),
+        planes: getPlanes(),
+        compras: getComprasPorSemana(),
         personas: getPersonas(),
         perfil: getPerfil(),
         perfilOmitido: getPerfilOmitido(),
@@ -240,11 +286,10 @@ export function leerDatosLocales() {
     };
 }
 
-export function escribirDatosLocales({ favoritos, plan, marcadas, ocultas, personas, perfil, perfilOmitido, pesos }) {
+export function escribirDatosLocales({ favoritos, planes, compras, personas, perfil, perfilOmitido, pesos }) {
     localStorage.setItem("favoritos", JSON.stringify(favoritos));
-    localStorage.setItem("plan", JSON.stringify(plan));
-    localStorage.setItem("comprasMarcadas", JSON.stringify(marcadas));
-    localStorage.setItem("comprasOcultas", JSON.stringify(ocultas));
+    guardarPlanes(planes);
+    guardarComprasPorSemana(compras);
     localStorage.setItem("personas", String(personas));
     localStorage.setItem("pesos", JSON.stringify(pesos));
     if (perfil == null) localStorage.removeItem("perfil");
@@ -255,6 +300,6 @@ export function escribirDatosLocales({ favoritos, plan, marcadas, ocultas, perso
 
 // El cache de recetas queda: no es personal
 export function borrarDatosLocales() {
-    ["favoritos", "plan", "comprasMarcadas", "comprasOcultas", "personas", "perfil", "perfilOmitido", "pesos", "cuentaLocal"]
+    ["favoritos", "planes", "comprasPorSemana", "plan", "comprasMarcadas", "comprasOcultas", "personas", "perfil", "perfilOmitido", "pesos", "cuentaLocal"]
         .forEach(clave => localStorage.removeItem(clave));
 }

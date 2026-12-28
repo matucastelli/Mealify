@@ -1,0 +1,91 @@
+import { useState } from "react";
+import { claveDeSemana, contarRecetas, diaDeHoy, fechasDeLaSemana, MAXIMO_ADELANTE, PRIMERA_SEMANA, semanasDelMes, sumarSemanas } from "../lib/semana.js";
+import { DIAS } from "../lib/constantes.js";
+import Modal from "./Modal.jsx";
+
+// El mes, con un punto en los días que tienen recetas. Tocar un día elige su semana. Con `paraCopiar`
+// se elige de qué semana copiar: abre en esa, y las vacías no sirven
+export default function ModalCalendario({ semana, dia, actual, planes, paraCopiar, onElegir, onCerrar }) {
+    const [{ anio, mes }, setMes] = useState(() => {
+        const { fecha } = paraCopiar
+            ? fechasDeLaSemana(paraCopiar)[0]
+            : fechasDeLaSemana(semana).find(d => d.valor === dia);
+        return { anio: fecha.getFullYear(), mes: fecha.getMonth() };
+    });
+    const [vacia, setVacia] = useState(false);
+    const ultima = sumarSemanas(actual, MAXIMO_ADELANTE);
+    const titulo = new Date(anio, mes, 1).toLocaleDateString("es-AR", { month: "long", year: "numeric" });
+
+    function elegir(enSemana, enDia) {
+        if (enSemana < PRIMERA_SEMANA || enSemana > ultima) return;
+        if (paraCopiar && contarRecetas(planes[enSemana]) === 0) setVacia(true);
+        else onElegir(enSemana, enDia);
+    }
+
+    const flecha = (paso, icono, etiqueta) => {
+        const nuevo = new Date(anio, mes + paso, 1);
+        const enElLimite = claveDeSemana(new Date(anio, mes + paso + 1, 0)) < PRIMERA_SEMANA || claveDeSemana(nuevo) > ultima;
+        return (
+            <button
+                type="button"
+                className="calendario-flecha"
+                aria-label={etiqueta}
+                aria-disabled={enElLimite}
+                onClick={() => { if (!enElLimite) setMes({ anio: nuevo.getFullYear(), mes: nuevo.getMonth() }); }}
+            >
+                <i className={`fa-solid ${icono}`} aria-hidden="true"></i>
+            </button>
+        );
+    };
+
+    return (
+        <Modal id="modal-calendario" abierto onCerrar={onCerrar} idTitulo="titulo-calendario" idBotonCerrar="btnCerrarCalendario">
+            <div className="calendario-mes">
+                {flecha(-1, "fa-chevron-left", "Mes anterior")}
+                <h3 id="titulo-calendario" aria-live="polite">{titulo}</h3>
+                {flecha(1, "fa-chevron-right", "Mes siguiente")}
+            </div>
+            <p className="calendario-nota" role="status">
+                {vacia ? "Esa semana está vacía. Elegí otra." : paraCopiar ? "Tocá la semana que querés copiar" : "Los días con punto tienen recetas"}
+            </p>
+            <table className="calendario">
+                <thead>
+                    <tr>{DIAS.map(d => <th key={d.valor} scope="col"><abbr title={d.nombre}>{d.nombre[0]}</abbr></th>)}</tr>
+                </thead>
+                <tbody>
+                    {semanasDelMes(anio, mes).map(enSemana => (
+                        <tr key={enSemana} className={enSemana === semana ? "elegida" : ""}>
+                            {fechasDeLaSemana(enSemana).map(({ valor, nombre, fecha }) => {
+                                const recetas = contarRecetas({ [valor]: planes[enSemana]?.[valor] ?? {} });
+                                const esHoy = enSemana === actual && valor === diaDeHoy();
+                                return (
+                                    <td key={valor} className={`${fecha.getMonth() === mes ? "" : "fuera"} ${esHoy ? "hoy" : ""}`}>
+                                        <button
+                                            type="button"
+                                            aria-label={[
+                                                `${nombre} ${fecha.getDate()} de ${fecha.toLocaleDateString("es-AR", { month: "long" })}`,
+                                                esHoy && "hoy",
+                                                recetas > 0 && (recetas === 1 ? "1 receta" : `${recetas} recetas`),
+                                            ].filter(Boolean).join(", ")}
+                                            aria-disabled={enSemana < PRIMERA_SEMANA || enSemana > ultima}
+                                            onClick={() => elegir(enSemana, valor)}
+                                        >
+                                            <span>{fecha.getDate()}</span>
+                                            <PuntoRecetas hay={recetas > 0} />
+                                        </button>
+                                    </td>
+                                );
+                            })}
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+            {!paraCopiar && <button type="button" className="btn-secundario" onClick={() => onElegir(claveDeSemana(), diaDeHoy())}>Ir a hoy</button>}
+        </Modal>
+    );
+}
+
+// Siempre ocupa su lugar, así los números quedan alineados
+export function PuntoRecetas({ hay }) {
+    return <span className={`punto-recetas ${hay ? "hay" : ""}`} aria-hidden="true"></span>;
+}

@@ -1,5 +1,6 @@
 // Cálculos del objetivo diario (funciones puras, sin React ni storage).
 // El objetivo es una estimación: Mifflin-St Jeor × actividad × meta.
+import { FRANJAS_VISIBLES } from "./constantes.js";
 
 export const ACTIVIDADES = [
     { valor: "sedentaria", nombre: "Sedentaria", descripcion: "Poco o nada de ejercicio", factor: 1.2 },
@@ -117,8 +118,8 @@ const MACROS = ["calorias", "proteinas", "grasas", "carbohidratos"];
 // `vacias` son las comidas sin recetas; está `completo` si no hay ninguna y se sumaron todas
 export function macrosDelDia(dia, recetas) {
     const total = { calorias: 0, proteinas: 0, grasas: 0, carbohidratos: 0, conDatos: 0, sinDatos: 0 };
-    const ids = Object.values(dia).flat();
-    ids.forEach(id => {
+    const items = Object.values(dia).flat();
+    items.forEach(({ id }) => {
         if (!recetas.has(id)) return;
         const macros = recetas.get(id)?.macros;
         if (macros == null) {
@@ -128,8 +129,8 @@ export function macrosDelDia(dia, recetas) {
         total.conDatos++;
         MACROS.forEach(macro => total[macro] += macros[macro]);
     });
-    total.vacias = Object.keys(dia).filter(franja => dia[franja].length === 0);
-    total.completo = total.vacias.length === 0 && total.conDatos === ids.length;
+    total.vacias = FRANJAS_VISIBLES.map(franja => franja.valor).filter(franja => dia[franja].length === 0);
+    total.completo = total.vacias.length === 0 && total.conDatos === items.length;
     return total;
 }
 
