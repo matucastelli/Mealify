@@ -128,10 +128,10 @@ export default function App() {
         try {
             const recetasIniciales = await obtenerRecetasIniciales();
             if (idBusqueda === ultimaBusqueda.current) setRecetas(recetasIniciales);
-        } catch {
+        } catch (error) {
             if (idBusqueda !== ultimaBusqueda.current) return;
             setRecetas([]);
-            setEstadoBusqueda("error");
+            setEstadoBusqueda(error.sinConexion ? "sinConexion" : "error");
         }
     }
 
@@ -208,7 +208,9 @@ export default function App() {
         setAviso(actual => actual?.accion ? null : actual);
     }, [sinCuenta]);
 
-    async function buscar(termino) {
+    async function buscar(texto) {
+        const termino = texto.trim();
+        if (termino === "") return;
         // Si llega la respuesta de una búsqueda vieja (o ya se volvió al inicio), se descarta
         const idBusqueda = ++ultimaBusqueda.current;
         setMostrarSugerencias(false);
@@ -219,11 +221,11 @@ export default function App() {
             if (idBusqueda !== ultimaBusqueda.current) return;
             setRecetas(resultados);
             setEstadoBusqueda("listo");
-        } catch {
+        } catch (error) {
             // Error de red o del servidor: no es lo mismo que "no hay resultados"
             if (idBusqueda !== ultimaBusqueda.current) return;
             setRecetas([]);
-            setEstadoBusqueda("error");
+            setEstadoBusqueda(error.sinConexion ? "sinConexion" : "error");
         }
     }
 
@@ -379,9 +381,13 @@ export default function App() {
     }
 
     function volverAlInicio() {
+        irA("buscar");
+        limpiarBusqueda();
+    }
+
+    function limpiarBusqueda() {
         setTextoBusqueda("");
         setMostrarSugerencias(true);
-        irA("buscar");
         mostrarRecetasIniciales();
     }
 
@@ -477,6 +483,7 @@ export default function App() {
                     texto={textoBusqueda}
                     onCambiarTexto={setTextoBusqueda}
                     onBuscar={buscar}
+                    onLimpiar={limpiarBusqueda}
                     mostrarSugerencias={mostrarSugerencias}
                     recetas={recetas}
                     estadoBusqueda={estadoBusqueda}

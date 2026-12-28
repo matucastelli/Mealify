@@ -1,6 +1,7 @@
 // Comprueba en qué estado queda cada receta según lo que conteste /api/detalle, sin red.
 // Uso: node scripts/probar-recetas.mjs
 import assert from "node:assert/strict";
+import { buscarRecetas } from "../src/lib/api.js";
 import { estadoReceta, leerReceta, obtenerRecetaCacheada } from "../src/lib/cacheRecetas.js";
 
 let fallas = 0;
@@ -17,6 +18,18 @@ async function caso(nombre, prueba) {
 const contestar = (status, datos) => {
     globalThis.fetch = async () => ({ ok: status === 200, status, json: async () => datos });
 };
+
+await caso("sin conexión y falla del servidor no son lo mismo", async () => {
+    globalThis.fetch = async () => { throw new TypeError("Failed to fetch"); };
+    await assert.rejects(buscarRecetas("pollo"), error => error.sinConexion === true);
+    contestar(500, {});
+    await assert.rejects(buscarRecetas("pollo"), error => !error.sinConexion);
+    // Contestó algo que no es JSON: tampoco es la conexión
+    globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError("Unexpected token"); } });
+    await assert.rejects(buscarRecetas("pollo"), error => !error.sinConexion);
+    contestar(200, { results: [] });
+    assert.deepEqual(await buscarRecetas("pollo"), []);
+});
 
 await caso("sin pedirla, todavía está cargando", () => {
     assert.equal(estadoReceta("1"), "cargando");

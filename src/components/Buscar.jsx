@@ -1,13 +1,34 @@
+import { useRef } from "react";
 import RecetaCard from "./RecetaCard.jsx";
 
 // Están en el diccionario de búsqueda, así que se traducen al instante (api/_lib/traducir.js)
 const FILTROS_RAPIDOS = ["Pollo", "Carne", "Arroz", "Cerdo", "Vegano"];
 
-export default function Buscar({ oculto, texto, onCambiarTexto, onBuscar, mostrarSugerencias, recetas, estadoBusqueda, terminoBuscado, onReintentar, favoritos, idCargandoDetalle, accionesReceta }) {
-    function buscarConFiltro(termino) {
+// Lo que se ve en lugar de las recetas
+const FALLAS = {
+    sinConexion: { icono: "fa-wifi", texto: "No tenés conexión. Revisala y probá de nuevo." },
+    error: { icono: "fa-triangle-exclamation", texto: "Tenemos un problema técnico. Intentá de nuevo en unos minutos." },
+};
+
+export default function Buscar({ oculto, texto, onCambiarTexto, onBuscar, onLimpiar, mostrarSugerencias, recetas, estadoBusqueda, terminoBuscado, onReintentar, favoritos, idCargandoDetalle, accionesReceta }) {
+    const campo = useRef(null);
+    const falla = FALLAS[estadoBusqueda];
+
+    function buscarConFiltro(e, termino) {
+        // El último filtro puede estar a medias, en el borde de la fila
+        e.currentTarget.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
         onCambiarTexto(termino);
         onBuscar(termino);
     }
+
+    function limpiar() {
+        // Si todavía no se buscó, las recetas del principio siguen ahí
+        if (mostrarSugerencias) onCambiarTexto("");
+        else onLimpiar();
+        campo.current.focus();
+    }
+
+    const esElegido = filtro => !mostrarSugerencias && filtro.toLowerCase() === terminoBuscado.toLowerCase();
 
     return (
         <section id="buscar" className={`seccion ${oculto ? "oculto" : ""}`}>
@@ -17,54 +38,72 @@ export default function Buscar({ oculto, texto, onCambiarTexto, onBuscar, mostra
                     <p>Miles de recetas para tu semana.</p>
                 </div>
             </div>
-            <div className="buscador-wrapper">
-                <i className="fa-solid fa-magnifying-glass icono-buscar"></i>
+            <form role="search" className="buscador-wrapper" onSubmit={e => { e.preventDefault(); onBuscar(texto); }}>
+                <label htmlFor="buscador" className="sr-only">Buscar receta</label>
+                <i className="fa-solid fa-magnifying-glass icono-buscar" aria-hidden="true"></i>
                 <input
-                    type="text"
+                    ref={campo}
+                    type="search"
                     id="buscador"
                     placeholder="Buscar receta..."
+                    enterKeyHint="search"
+                    autoComplete="off"
                     value={texto}
                     onChange={(e) => onCambiarTexto(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === "Enter") onBuscar(texto); }}
                 />
+                {(texto !== "" || !mostrarSugerencias) && (
+                    <button type="button" className="btn-limpiar-busqueda" aria-label="Limpiar la búsqueda" onClick={limpiar}>
+                        <i className="fa-solid fa-xmark" aria-hidden="true"></i>
+                    </button>
+                )}
+            </form>
+
+            {mostrarSugerencias && <p className="pregunta-inicio">¿Qué tenés ganas de cocinar hoy?</p>}
+            <div className="filtros-rapidos">
+                {FILTROS_RAPIDOS.map(filtro => (
+                    <button
+                        key={filtro}
+                        className={`btn-filtro ${esElegido(filtro) ? "elegido" : ""}`}
+                        aria-current={esElegido(filtro) ? "true" : undefined}
+                        onClick={e => buscarConFiltro(e, filtro)}
+                    >
+                        {filtro}
+                    </button>
+                ))}
             </div>
 
-            <div id="sugerencias-inicio" className={`estado-vacio ${mostrarSugerencias ? "" : "oculto"}`}>
-                <p>¿Qué tenés ganas de cocinar hoy?</p>
-                <div className="filtros-rapidos">
-                    {FILTROS_RAPIDOS.map(filtro => (
-                        <button key={filtro} className="btn-filtro" onClick={() => buscarConFiltro(filtro)}>{filtro}</button>
-                    ))}
-                </div>
-            </div>
-
-            <div id="resultados">
+            {/* Siempre está, para que los lectores de pantalla anuncien lo que cambia adentro */}
+            <div role="status">
                 {estadoBusqueda === "buscando" ? (
                     <div className="estado-vacio">
                         <p>Buscando recetas...</p>
                     </div>
-                ) : estadoBusqueda === "error" ? (
+                ) : falla ? (
                     <div className="estado-vacio">
-                        <i className="fa-solid fa-wifi icono-lista-vacia"></i>
-                        <p>No pudimos conectarnos. Revisá tu conexión y probá de nuevo.</p>
-                        <button className="btn-filtro" onClick={onReintentar}>Reintentar</button>
+                        <i className={`fa-solid ${falla.icono} icono-lista-vacia`} aria-hidden="true"></i>
+                        <p>{falla.texto}</p>
                     </div>
                 ) : estadoBusqueda === "listo" && recetas.length === 0 ? (
                     <div className="estado-vacio">
-                        <i className="fa-solid fa-magnifying-glass icono-lista-vacia"></i>
-                        <p>No encontramos recetas para “{terminoBuscado}”. Probá con otra palabra.</p>
+                        <i className="fa-solid fa-magnifying-glass icono-lista-vacia" aria-hidden="true"></i>
+                        <p>No encontramos recetas para “{terminoBuscado}”. Probá con otra palabra o con un filtro.</p>
                     </div>
-                ) : (
-                    recetas.map(receta => (
-                        <RecetaCard
-                            key={receta.id}
-                            receta={receta}
-                            esFavorito={favoritos.some(fav => fav.id === receta.id)}
-                            cargandoDetalle={idCargandoDetalle === receta.id}
-                            {...accionesReceta}
-                        />
-                    ))
+                ) : estadoBusqueda === "listo" && (
+                    <p className="cantidad-resultados"><strong>{recetas.length} {recetas.length === 1 ? "receta" : "recetas"}</strong> para “{terminoBuscado}”</p>
                 )}
+            </div>
+            {falla && <button className="btn-filtro btn-reintentar-busqueda" onClick={onReintentar}>Reintentar</button>}
+
+            <div id="resultados">
+                {estadoBusqueda !== "buscando" && recetas.map(receta => (
+                    <RecetaCard
+                        key={receta.id}
+                        receta={receta}
+                        esFavorito={favoritos.some(fav => fav.id === receta.id)}
+                        cargandoDetalle={idCargandoDetalle === receta.id}
+                        {...accionesReceta}
+                    />
+                ))}
             </div>
         </section>
     );
