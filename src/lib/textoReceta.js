@@ -6,11 +6,11 @@
 /*-------- Medidas --------*/
 
 const FRACCIONES = { "¼": 0.25, "½": 0.5, "¾": 0.75, "⅓": 1 / 3, "⅔": 2 / 3, "⅛": 0.125 };
-const NUMERO = "(?:\\d+\\s+\\d+/\\d+|\\d+/\\d+|\\d+\\s?[¼½¾⅓⅔⅛]|\\d+(?:[.,]\\d+)?|[¼½¾⅓⅔⅛])";
+export const NUMERO = "(?:\\d+\\s+\\d+/\\d+|\\d+/\\d+|\\d+\\s?[¼½¾⅓⅔⅛]|\\d+(?:[.,]\\d+)?|[¼½¾⅓⅔⅛])";
 const CANTIDAD = `(${NUMERO})(?:(\\s*(?:a|o|-|–)\\s*)(${NUMERO}))?`;
 
 // "2 1/2", "2½", "1,5" o "3/4" → número
-function leerNumero(texto) {
+export function leerNumero(texto) {
     const separado = texto.replace(/[¼½¾⅓⅔⅛]/, simbolo => ` ${FRACCIONES[simbolo]}`);
     return separado.trim().split(/\s+/).reduce((suma, parte) => {
         const [arriba, abajo] = parte.replace(",", ".").split("/").map(Number);

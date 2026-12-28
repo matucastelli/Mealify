@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { actualizarClaves, claveIngrediente, nombreIngrediente, seCompra } from "../src/lib/ingredientes.js";
-import { avisoPorciones, esPorcionChica, PASOS_PORCIONES, porcionesACocinar, siguientePorcion, textoPorciones } from "../src/lib/porciones.js";
+import { esPorcionChica, PASOS_PORCIONES, porcionesACocinar, siguienteParaCocinar, siguientePorcion, textoPorciones } from "../src/lib/porciones.js";
 import { armarListaCompras, porcionesEnElPlan, revisarComprados } from "../src/lib/listaCompras.js";
 
 let fallas = 0;
@@ -87,7 +87,7 @@ caso("pasos de las porciones: media y de 1 a 12", () => {
 });
 
 caso("texto de las porciones", () => {
-    assert.deepEqual([0.5, 1, 2, 12, 2.5].map(textoPorciones), ["½ porción", "1 porción", "2 porciones", "12 porciones", "2,5 porciones"]);
+    assert.deepEqual([0.5, 1, 2, 12, 2.5].map(textoPorciones), ["½ porción", "1 porción", "2 porciones", "12 porciones", "2½ porciones"]);
 });
 
 caso("una porción para una persona", () => {
@@ -237,23 +237,11 @@ caso("lo comprado para más sigue alcanzando al bajar y volver a subir", () => {
     assert.deepEqual(revisarComprados({ ingredientes: lista(5), marcadas: ["leche"], ocultas: [], comprado: new Map() }).faltan, []);
 });
 
-caso("aviso de porciones en la receta", () => {
-    assert.equal(avisoPorciones(4, 4), null);
-    assert.equal(avisoPorciones(4, null), null);
-    assert.equal(avisoPorciones(undefined, 2), null);
-    assert.deepEqual(avisoPorciones(4, 2), {
-        rinde: "Estas cantidades son para 4 porciones.",
-        lista: "Tu lista de compras está calculada para 2: usá la mitad.",
-    });
-    assert.equal(avisoPorciones(1, 1), null);
-    assert.equal(avisoPorciones(1, 2).rinde, "Estas cantidades son para 1 porción.");
-    assert.equal(avisoPorciones(1, 2).lista, "Tu lista de compras está calculada para 2: usá el doble.");
-    assert.equal(avisoPorciones(24, 2).lista, "Tu lista de compras está calculada para 2: dividilas por 12.");
-    // 4 a 3 no da una cuenta redonda
-    assert.equal(avisoPorciones(4, 3).lista, "Tu lista de compras está calculada para 3.");
-    // Media porción para una persona, o para tres
-    assert.equal(avisoPorciones(2, 0.5).lista, "Tu lista de compras está calculada para ½: usá un cuarto.");
-    assert.equal(avisoPorciones(4, 1.5).lista, "Tu lista de compras está calculada para 1,5.");
+caso("porciones para cocinar de la receta abierta: de a una, de 1 a 144", () => {
+    assert.deepEqual([siguienteParaCocinar(4, 1), siguienteParaCocinar(4, -1)], [5, 3]);
+    assert.deepEqual([siguienteParaCocinar(0.5, 1), siguienteParaCocinar(0.5, -1)], [1, null]);
+    assert.deepEqual([siguienteParaCocinar(4.5, 1), siguienteParaCocinar(4.5, -1)], [5, 4]);
+    assert.deepEqual([siguienteParaCocinar(1, -1), siguienteParaCocinar(144, 1), siguienteParaCocinar(143, 1)], [null, null, 144]);
 });
 
 console.log(fallas === 0 ? "\nTodo bien" : `\n${fallas} caso(s) con fallas`);
