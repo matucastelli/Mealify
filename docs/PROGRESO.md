@@ -8,7 +8,7 @@ El 2026-10-21 se armó el plan **Mealify fitness**, que suma recetas propias y m
 ## Próximo paso
 Revisión de detalles con el usuario, que quiere revisar **toda** la app:
 1. Contraseñas: listo y mergeado (PR #24). Falta que el usuario ponga la misma regla en el panel de Supabase (Sign In / Providers > Email > Password requirements, la opción con minúsculas, mayúsculas, números y símbolos).
-2. El resto de las pantallas: la crítica de Impeccable dio 22/40 con 50 hallazgos (`.impeccable/critique/2026-12-27T17-41-48Z__index-html.md`). El plan para los 50 está en `docs/superpowers/plans/2026-12-27-mejoras-critica.md`: 18 PRs en tres etapas. El **A1** (las recetas del plan no desaparecen) está mergeado (PR #25). El **A2** (ingredientes con nombres de verdad) está mergeado (PR #26) y publicado. El **A3** (deshacer en el plan y en favoritos) está mergeado (PR #27) y publicado. El **A4** (Atrás, recargar y enlaces) está mergeado (PR #29) y en producción. El **A5** (ventana de receta y ★) está mergeado (PR #30) y en producción. El **A6** (crear la cuenta sin perder lo que hacías) está mergeado (PR #31) y en producción: **la etapa A está terminada**. El **B1** (ventanas de la cuenta) está mergeado (PR #32) y en producción. El **B2** (datos del perfil) está mergeado (PR #33) y en producción. El **B3** (Buscar) está mergeado (PR #34) y en producción. Terminó la etapa B: sigue el **lanzamiento de las cuentas**, que empieza por repasar con el usuario el texto de privacidad.
+2. El resto de las pantallas: la crítica de Impeccable dio 22/40 con 50 hallazgos (`.impeccable/critique/2026-12-27T17-41-48Z__index-html.md`). El plan para los 50 está en `docs/superpowers/plans/2026-12-27-mejoras-critica.md`: 18 PRs en tres etapas. El **A1** (las recetas del plan no desaparecen) está mergeado (PR #25). El **A2** (ingredientes con nombres de verdad) está mergeado (PR #26) y publicado. El **A3** (deshacer en el plan y en favoritos) está mergeado (PR #27) y publicado. El **A4** (Atrás, recargar y enlaces) está mergeado (PR #29) y en producción. El **A5** (ventana de receta y ★) está mergeado (PR #30) y en producción. El **A6** (crear la cuenta sin perder lo que hacías) está mergeado (PR #31) y en producción: **la etapa A está terminada**. El **B1** (ventanas de la cuenta) está mergeado (PR #32) y en producción. El **B2** (datos del perfil) está mergeado (PR #33) y en producción. El **B3** (Buscar) está mergeado (PR #34) y en producción. Terminó la etapa B. La **etapa C** (C1 a C9) está programada y probada en local: **falta el PR**. Después: aplicar lo legal, repetir la crítica para ver la nota y el **lanzamiento de las cuentas**.
 
 Al terminar las etapas A y B, prender las cuentas para todos siguiendo "Lanzamiento" en `supabase/README.md`.
 
@@ -44,6 +44,9 @@ Al terminar las etapas A y B, prender las cuentas para todos siguiendo "Lanzamie
 - [x] 9. Pulido visual (tipografía en controles, grilla de favoritos, mockup de la landing) (PR #12)
 
 ## Decisiones
+- 2026-12-28: diseños de la etapa C elegidos sobre bocetos (`docs/bocetos/README.md`). El del planificador, un día por vez en el celular, quedó con dudas: puede querer cambiarlo.
+- 2026-12-28: "Empezar semana nueva" vacía el plan y lo marcado en la lista de compras, y se deshace desde el aviso. El plan sigue sin guardar fechas: siempre es el de la semana en curso.
+- 2026-12-28: la búsqueda pide la nutrición para mostrar tiempo y calorías. Cada búsqueda nueva, o cada "Ver más", pasa de 1,1 a unos 1,6 puntos de los 50 diarios de Spoonacular (0,025 más por receta por la información y otro tanto por la nutrición, según su documentación).
 - 2026-12-28: en Buscar, los filtros quedan siempre a la vista en una sola fila que en celular se desliza de costado (elegida sobre 3 bocetos), con el elegido en naranja. Si falla el servidor, el texto es formal, a pedido del usuario: "Tenemos un problema técnico. Intentá de nuevo en unos minutos."
 - 2026-12-28: la actividad se elige en renglones con un círculo y su descripción a la vista, como la ventana para elegir el plan (elegida sobre 3 bocetos; reemplaza a los botones del 2026-10-26). El aviso de consultar con un profesional va en un recuadro naranja claro al final de "Tu objetivo diario" y de la bienvenida (elegido sobre 3 bocetos).
 - 2026-12-28: a menores de 18 no se les ofrece "Bajar". Un perfil guardado así se calcula como "Mantener".
@@ -95,13 +98,14 @@ Al terminar las etapas A y B, prender las cuentas para todos siguiendo "Lanzamie
 - 2026-10-12: los commits se hacen en el orden del plan; aunque aparezca algo de un commit posterior (por ejemplo la grilla de favoritos, del 9), no se adelanta.
 
 ## Legal, antes del lanzamiento (revisado el 2026-12-28; no reemplaza a un abogado)
+- **Estado:** el usuario aprobó los textos (privacidad completa, términos de uso, link a Spoonacular y avisos al crear la cuenta y cargar los datos), pero **todavía no están aplicados**.
 - **Privacidad:** falta el texto que exige la Resolución AAIP 14/2018 (art. 3), quién es el responsable y su domicilio, qué datos son opcionales y qué pasa si no se cargan.
 - **Registro Nacional de Bases de Datos Personales (AAIP):** por cómo define la AAIP "destinada a dar informes", la base de Mealify parece alcanzada. El trámite lo hace el usuario por TAD; conviene consultarlo antes.
 - **Términos de uso:** no hay. Página corta: valores nutricionales estimados, alergias, no reemplaza a un profesional, recetas de terceros, edad mínima.
 - **Spoonacular** ([términos](https://spoonacular.com/food-api/terms)): el plan gratis exige un link a su página, que falta. Solo deja guardar las recetas 1 hora y con permiso escrito; id, título e imagen, sin límite. Hoy se guardan 30 días en la CDN (`api/_lib/traducirRespuesta.js`), hasta 50 en cada dispositivo (`src/lib/cacheRecetas.js`) y en `mocks/`, que es público en GitHub. Sin esa copia se gasta más cuota: decidir con el usuario, empezando por pedirles permiso.
 
 ## Pendientes para la otra compu
-- En DESKTOP-PA57B7I quedaron dos mocks sin subir, a propósito (el usuario decidió no subirlos): `mocks/detalle_n_633548.json` y `mocks/detalle_es_n_633548.json`. No commitearlos.
+- En DESKTOP-PA57B7I quedaron mocks sin subir, a propósito (el usuario decidió no subirlos): los de `633548` y los cuatro `buscar_n_chicken*` y `buscar_es_n_chicken*`. No commitearlos. Los `buscar_*` viejos ya no se usan: la búsqueda ahora los guarda como `buscar_n_*`.
 - En LAPTOP-2UJ4PI2A, agregar al `.env` las tres claves de Supabase: `VITE_SUPABASE_URL`, `VITE_SUPABASE_CLAVE_PUBLICABLE` y `SUPABASE_CLAVE_SECRETA` (están en el panel de Supabase). En DESKTOP-PA57B7I y en Vercel ya están.
 - `supabase/migraciones/001_cuentas.sql` ya se corrió en Supabase: no hay que volver a correrlo.
 - El panel de Supabase se configura una sola vez (`supabase/README.md`): no depende de la compu. En el `.env` de cada compu va `VITE_CUENTAS=si` para ver las cuentas en local.
@@ -119,6 +123,7 @@ Al terminar las etapas A y B, prender las cuentas para todos siguiendo "Lanzamie
 
 ## Bitácora
 ### 2026-12-28
+- C1, C2 y C4 a C9: ventana de día y comida con lo que ya hay, destino a la vista al buscar desde el plan, tiempo y calorías y "Ver más" en los resultados, plan con fechas, un día por vez en el celular, repetir receta y semana nueva, lista de compras plegable con "Ya comprados" y avance que no se pierde, Mi progreso con el peso primero, barra de secciones abajo en el celular, "Ya tengo cuenta" en la portada, logo nuevo, imagen y descripción al compartir, bordes y foco más visibles. Prueba nueva: `scripts/probar-semana.mjs`. Falta el PR y probarlo en el iPhone.
 - C3 (texto de las recetas): onzas, libras, pulgadas y °F pasan a g, kg, cm y °C; palabras de Argentina y voseo en los pasos (`src/lib/textoReceta.js`, `scripts/probar-textos.mjs`). Se aplica al leer, sin volver a pedir recetas. Falta el PR.
 - Bocetos de C1, C2 y C4 a C9 mandados al usuario; falta que elija. No mandar mails a Spoonacular (pedido del usuario).
 - Privacidad: edad mínima de 15 años, y permiso de un adulto para menores de 18 (pedido del usuario). Falta el PR.

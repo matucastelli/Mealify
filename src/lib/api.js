@@ -16,9 +16,11 @@ async function pedirJson(url) {
     return respuesta.json();
 }
 
-export async function buscarRecetas(query) {
-    const datos = await pedirJson(`/api/buscar?query=${encodeURIComponent(query)}`);
-    return (datos.results ?? []).map(adaptarReceta);
+// Diez recetas a partir de `desde`, y cuántas hay en total. `v=2`: desde que traen tiempo y macros
+export async function buscarRecetas(query, desde = 0) {
+    const datos = await pedirJson(`/api/buscar?query=${encodeURIComponent(query)}&desde=${desde}&v=2`);
+    const recetas = (datos.results ?? []).map(adaptarReceta);
+    return { recetas, total: datos.totalResults ?? recetas.length };
 }
 
 // `v=2`: desde que el detalle trae macros. La CDN de Vercel guarda cada URL 30 días,

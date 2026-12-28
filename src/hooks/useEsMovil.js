@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
-// Mismo corte que el CSS: por debajo de 768px el nav es un menú lateral y la receta, una hoja
+// Mismo corte que el CSS: por debajo de 768px las secciones van en una barra abajo, el plan
+// muestra un día por vez y la receta es una hoja
 const CONSULTA_MOVIL = "(max-width: 767px)";
 
 export function useEsMovil() {

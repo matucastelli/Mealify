@@ -4,20 +4,32 @@ import { registrarError } from "./_lib/registrarError.js";
 import { traducirAIngles } from "./_lib/traducir.js";
 import { traducirRespuesta } from "./_lib/traducirRespuesta.js";
 import { traducirTitulos } from "./_lib/traducirReceta.js";
+import { extraerMacros } from "./_lib/macros.js";
+
+const POR_PAGINA = 10;
+// Spoonacular no deja saltear más
+const DESDE_MAXIMO = 900;
+
+// Con la información completa cada receta es muy pesada: queda lo que usan las tarjetas
+function resumir({ id, title, image, imageType, dishTypes, readyInMinutes, nutrition }) {
+    return { id, title, image, imageType, dishTypes, readyInMinutes, macros: extraerMacros(nutrition) };
+}
 
 export default async function handler(req, res) {
     const { query } = req.query;
+    const desde = Math.min(Math.max(Math.trunc(Number(req.query.desde)) || 0, 0), DESDE_MAXIMO);
 
     try {
         // Spoonacular solo busca en inglés; el mock se guarda con el término ya traducido
         const queryIngles = await traducirAIngles(query);
-        const termino = queryIngles.toLowerCase().replace(/[^a-z0-9]/g, "_");
-        const original = await withMock(`buscar_${termino}`, async () => {
-            const url = `https://api.spoonacular.com/recipes/complexSearch?query=${encodeURIComponent(queryIngles)}&apiKey=${process.env.SPOONACULAR_KEY}`;
+        const termino = queryIngles.toLowerCase().replace(/[^a-z0-9]/g, "_") + (desde > 0 ? `_${desde}` : "");
+        const original = await withMock(`buscar_n_${termino}`, async () => {
+            const url = `https://api.spoonacular.com/recipes/complexSearch?query=${encodeURIComponent(queryIngles)}&number=${POR_PAGINA}&offset=${desde}&addRecipeNutrition=true&apiKey=${process.env.SPOONACULAR_KEY}`;
             const respuesta = await axios.get(url);
-            return respuesta.data;
+            const { results = [], ...resto } = respuesta.data;
+            return { ...resto, results: results.map(resumir) };
         });
-        const datos = await traducirRespuesta(res, `buscar_es_${termino}`, original, async ({ results = [], ...resto }) => ({
+        const datos = await traducirRespuesta(res, `buscar_es_n_${termino}`, original, async ({ results = [], ...resto }) => ({
             ...resto,
             results: await traducirTitulos(results),
         }));

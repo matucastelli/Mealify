@@ -1,22 +1,60 @@
 import { DIAS, FRANJAS } from "../lib/constantes.js";
+import ImagenReceta from "./ImagenReceta.jsx";
 import Modal from "./Modal.jsx";
 
-// Elegir día y comida: se usa para agregar una receta al plan y para moverla.
-// La selección vive en App, así se puede preelegir desde afuera y se recuerda entre aperturas.
-export default function ModalAsignar({ abierto, titulo, seleccion, error, onCambiarSeleccion, onConfirmar, onCerrar }) {
+// Elegir día y comida para una receta: agregarla al plan, moverla o repetirla. Muestra qué hay ya en
+// cada comida. `accion` es el comienzo del botón ("Agregar al") y `nombreDe` da el título de un id.
+// La selección vive en App, así se puede preelegir desde afuera
+export default function ModalAsignar({ etiqueta, accion, receta, plan, nombreDe, seleccion, error, onCambiarSeleccion, onConfirmar, onCerrar }) {
+    const dia = DIAS.find(d => d.valor === seleccion.dia);
+    const franja = FRANJAS.find(f => f.valor === seleccion.franja);
+
     return (
-        <Modal id="modal-asignar" abierto={abierto} onCerrar={onCerrar} idTitulo="titulo-modal-asignar" idBotonCerrar="btnCerrarAsignar">
-            <h3 id="titulo-modal-asignar">{titulo}</h3>
-            <label htmlFor="selectDia">Día</label>
-            <select id="selectDia" value={seleccion.dia} onChange={(e) => onCambiarSeleccion({ ...seleccion, dia: e.target.value })}>
-                {DIAS.map(d => <option key={d.valor} value={d.valor}>{d.nombre}</option>)}
-            </select>
-            <label htmlFor="selectFranja">Comida</label>
-            <select id="selectFranja" value={seleccion.franja} onChange={(e) => onCambiarSeleccion({ ...seleccion, franja: e.target.value })}>
-                {FRANJAS.map(f => <option key={f.valor} value={f.valor}>{f.nombre}</option>)}
-            </select>
+        <Modal id="modal-asignar" abierto onCerrar={onCerrar} idTitulo="titulo-modal-asignar" idBotonCerrar="btnCerrarAsignar">
+            <div className="asignar-receta">
+                <ImagenReceta src={receta.image} />
+                <h3 id="titulo-modal-asignar"><span>{etiqueta}</span> {receta.title}</h3>
+            </div>
+            <fieldset className="asignar-grupo">
+                <legend>Día</legend>
+                <div className="opciones-botones opciones-dias">
+                    {DIAS.map(d => (
+                        <label key={d.valor} className={d.valor === seleccion.dia ? "elegida" : ""}>
+                            <input
+                                type="radio"
+                                name="asignar-dia"
+                                aria-label={d.nombre}
+                                checked={d.valor === seleccion.dia}
+                                onChange={() => onCambiarSeleccion({ ...seleccion, dia: d.valor })}
+                            />
+                            {d.nombre.slice(0, 3)}
+                        </label>
+                    ))}
+                </div>
+            </fieldset>
+            <fieldset className="asignar-grupo">
+                <legend>Comida</legend>
+                <div className="opciones-lista">
+                    {FRANJAS.map(f => (
+                        <label key={f.valor} className={f.valor === seleccion.franja ? "elegida" : ""}>
+                            <input
+                                type="radio"
+                                name="asignar-franja"
+                                checked={f.valor === seleccion.franja}
+                                onChange={() => onCambiarSeleccion({ ...seleccion, franja: f.valor })}
+                            />
+                            <span>
+                                <strong>{f.nombre}</strong>
+                                <span className="opcion-detalle">{plan[seleccion.dia][f.valor].map(nombreDe).join(", ") || "Libre"}</span>
+                            </span>
+                        </label>
+                    ))}
+                </div>
+            </fieldset>
             {error && <p className="mensaje-error" role="alert">{error}</p>}
-            <button id="btnConfirmarAsignar" onClick={onConfirmar}>Confirmar</button>
+            <button className="btn-principal" onClick={onConfirmar}>
+                {accion} {dia.nombre.toLowerCase()}, {franja.nombre.toLowerCase()}
+            </button>
         </Modal>
     );
 }

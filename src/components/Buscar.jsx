@@ -1,5 +1,7 @@
 import { useRef } from "react";
 import RecetaCard from "./RecetaCard.jsx";
+import { describirFranja } from "../lib/constantes.js";
+import { formatearNumero } from "../lib/macros.js";
 
 // Están en el diccionario de búsqueda, así que se traducen al instante (api/_lib/traducir.js)
 const FILTROS_RAPIDOS = ["Pollo", "Carne", "Arroz", "Cerdo", "Vegano"];
@@ -10,8 +12,10 @@ const FALLAS = {
     error: { icono: "fa-triangle-exclamation", texto: "Tenemos un problema técnico. Intentá de nuevo en unos minutos." },
 };
 
-export default function Buscar({ oculto, texto, onCambiarTexto, onBuscar, onLimpiar, mostrarSugerencias, recetas, estadoBusqueda, terminoBuscado, onReintentar, favoritos, idCargandoDetalle, accionesReceta }) {
+// `destino` es la comida del plan para la que se está eligiendo ({ dia, franja }), o null
+export default function Buscar({ oculto, texto, onCambiarTexto, onBuscar, onLimpiar, mostrarSugerencias, recetas, estadoBusqueda, terminoBuscado, total, cargandoMas, onVerMas, destino, onCancelarDestino, onReintentar, favoritos, idCargandoDetalle, accionesReceta }) {
     const campo = useRef(null);
+    const resultados = useRef(null);
     const falla = FALLAS[estadoBusqueda];
 
     function buscarConFiltro(e, termino) {
@@ -28,6 +32,13 @@ export default function Buscar({ oculto, texto, onCambiarTexto, onBuscar, onLimp
         campo.current.focus();
     }
 
+    // El foco sigue en la primera de las recetas nuevas
+    async function verMas() {
+        const cantidad = recetas.length;
+        if (!await onVerMas()) return;
+        requestAnimationFrame(() => resultados.current?.querySelectorAll(".btn-ver-receta")[cantidad]?.focus({ preventScroll: true }));
+    }
+
     const esElegido = filtro => !mostrarSugerencias && filtro.toLowerCase() === terminoBuscado.toLowerCase();
 
     return (
@@ -38,6 +49,12 @@ export default function Buscar({ oculto, texto, onCambiarTexto, onBuscar, onLimp
                     <p>Miles de recetas para tu semana.</p>
                 </div>
             </div>
+            {destino && (
+                <div className="buscar-destino">
+                    <p><i className="fa-solid fa-calendar-week" aria-hidden="true"></i> Eligiendo para <strong>{describirFranja(destino.dia, destino.franja)}</strong></p>
+                    <button type="button" className="btn-link" onClick={() => { onCancelarDestino(); campo.current.focus(); }}>Cancelar</button>
+                </div>
+            )}
             <form role="search" className="buscador-wrapper" onSubmit={e => { e.preventDefault(); onBuscar(texto); }}>
                 <label htmlFor="buscador" className="sr-only">Buscar receta</label>
                 <i className="fa-solid fa-magnifying-glass icono-buscar" aria-hidden="true"></i>
@@ -89,12 +106,12 @@ export default function Buscar({ oculto, texto, onCambiarTexto, onBuscar, onLimp
                         <p>No encontramos recetas para “{terminoBuscado}”. Probá con otra palabra o con un filtro.</p>
                     </div>
                 ) : estadoBusqueda === "listo" && (
-                    <p className="cantidad-resultados"><strong>{recetas.length} {recetas.length === 1 ? "receta" : "recetas"}</strong> para “{terminoBuscado}”</p>
+                    <p className="cantidad-resultados"><strong>{formatearNumero(total)} {total === 1 ? "receta" : "recetas"}</strong> para “{terminoBuscado}”</p>
                 )}
             </div>
             {falla && <button className="btn-filtro btn-reintentar-busqueda" onClick={onReintentar}>Reintentar</button>}
 
-            <div id="resultados">
+            <div id="resultados" ref={resultados}>
                 {estadoBusqueda !== "buscando" && recetas.map(receta => (
                     <RecetaCard
                         key={receta.id}
@@ -105,6 +122,11 @@ export default function Buscar({ oculto, texto, onCambiarTexto, onBuscar, onLimp
                     />
                 ))}
             </div>
+            {estadoBusqueda === "listo" && recetas.length > 0 && recetas.length < total && (
+                <button className="btn-filtro btn-ver-mas" aria-busy={cargandoMas} onClick={verMas}>
+                    {cargandoMas ? "Cargando…" : "Ver más recetas"}
+                </button>
+            )}
         </section>
     );
 }

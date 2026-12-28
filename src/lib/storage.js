@@ -32,18 +32,19 @@ export function agregarFavorito(receta) {
     return true;
 }
 
+export function crearPlanVacio() {
+    const dias = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"];
+    return Object.fromEntries(dias.map(dia => [dia, { desayuno: [], almuerzo: [], cena: [] }]));
+}
+
 export function getPlanSemanal() {
     const datosGuardados = localStorage.getItem("plan");
-    if (datosGuardados == null){
-    const dias = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"];
-    const planVacio = {};
-    dias.forEach(dia => {
-        planVacio[dia] = { desayuno: [], almuerzo: [], cena: [] };
-    });
-    return planVacio;
-    } else {
-        return JSON.parse(datosGuardados);
-    }
+    return datosGuardados == null ? crearPlanVacio() : JSON.parse(datosGuardados);
+}
+
+// Cambia el plan entero: al empezar otra semana y al deshacerlo
+export function guardarPlan(plan) {
+    localStorage.setItem("plan", JSON.stringify(plan));
 }
 
 export function asignarReceta(idReceta, dia, franja) {
@@ -136,6 +137,12 @@ export function mostrarCompras(claves) {
 export function restaurarCompras() {
     localStorage.removeItem("comprasOcultas");
     localStorage.removeItem("comprasMarcadas");
+}
+
+// Para deshacer "Empezar semana nueva"
+export function guardarCompras({ marcadas, ocultas }) {
+    localStorage.setItem("comprasMarcadas", JSON.stringify(marcadas));
+    localStorage.setItem("comprasOcultas", JSON.stringify(ocultas));
 }
 
 // Para cuántas personas se cocina: solo cambia las cantidades de la lista de compras

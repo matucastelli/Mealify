@@ -1,11 +1,11 @@
-// Ventanas abiertas (los modales y el menú del celular). Cada una se anota al abrirse con la
+// Ventanas abiertas (los modales). Cada una se anota al abrirse con la
 // función que la cierra, así el botón Atrás hace lo mismo que su ×
 const abiertas = [];
 let avisar = () => {};
 const GESTOS = ["touchmove", "wheel"];
 
 // Con una ventana abierta, el dedo y la rueda del mouse solo desplazan lo que está adentro. Si se moviera la página de
-// atrás, la barra de Safari cambiaría de tamaño y con ella el alto del menú
+// atrás, la barra de Safari cambiaría de tamaño y con ella el alto de la ventana
 function frenarPagina(e) {
     // Con dos dedos, o con Ctrl y la rueda, se hace zoom; los controles deslizantes necesitan el gesto
     if (e.touches?.length > 1 || e.ctrlKey || !e.cancelable || e.target.closest("input[type=range]")) return;

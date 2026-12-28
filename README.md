@@ -4,7 +4,7 @@ Aplicación web para buscar recetas, guardar tus favoritas y planificar tus comi
 
 **🔗 Demo en vivo:** [mealify-mtt.vercel.app](https://mealify-mtt.vercel.app/)
 
-![Mealify landing preview](public/logo.png)
+![Mealify: organizá tu semana, un plato a la vez](public/compartir.png)
 
 ## Funcionalidades
 
@@ -13,10 +13,11 @@ Aplicación web para buscar recetas, guardar tus favoritas y planificar tus comi
 - **Cuentas** — ingreso con Google o con email, y tus datos en todos tus dispositivos (Supabase, con permisos por usuario en la base). `localStorage` queda como copia, para que la app abra al instante. Se puede borrar la cuenta con todos sus datos. Se prenden con una variable de entorno.
 - **Macros y objetivo diario** — calorías, proteínas, grasas y carbohidratos por receta y por día, comparados con tu objetivo, y registro de peso.
 - **Planificador semanal** — organizá desayuno, almuerzo y cena para los 7 días de la semana, con:
-  - Drag & drop para mover recetas entre franjas y días.
+  - En el celular, un día por vez; en escritorio, los siete, con drag & drop para mover recetas entre franjas y días.
+  - Repetir una receta en otro día y empezar una semana nueva, con opción de deshacer.
   - Validación de duplicados (no podés asignar la misma receta dos veces al mismo día/franja).
   - Resaltado visual de la zona de destino mientras arrastrás.
-- **Lista de compras** — genera automáticamente los ingredientes de todo el plan semanal, agrupa cantidades repetidas de un mismo ingrediente entre recetas distintas, permite marcar productos como comprados y sacarlos de la lista con "Limpiar marcados".
+- **Lista de compras** — genera automáticamente los ingredientes de todo el plan semanal, agrupa cantidades repetidas de un mismo ingrediente entre recetas distintas, los separa en pasillos que se pliegan y pasa lo marcado a "Ya comprados".
 - **Landing page** — sección de presentación con animaciones de scroll, mockup de la app con imágenes reales, y diseño responsive.
 - **Estado inicial inteligente** — la sección de búsqueda precarga recetas al azar mientras el usuario todavía está en la landing, para que nunca se sienta vacía.
 - **Header sticky** y microinteracciones (hover, transiciones) en toda la interfaz.
@@ -40,7 +41,7 @@ Mealify/
 ├── privacidad.html      # Página de privacidad
 ├── style.css
 ├── vite.config.js       # Incluye el plugin que sirve /api en desarrollo
-├── public/logo.png
+├── public/              # Logo, íconos e imagen para compartir
 ├── api/
 │   ├── buscar.js        # Proxy a Spoonacular complexSearch
 │   ├── detalle.js       # Proxy a Spoonacular recipe information

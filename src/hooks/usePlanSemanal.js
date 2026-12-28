@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { getPlanSemanal, asignarReceta, eliminarReceta, insertarReceta, moverReceta } from "../lib/storage.js";
+import { getPlanSemanal, asignarReceta, eliminarReceta, guardarPlan, insertarReceta, moverReceta } from "../lib/storage.js";
 import { guardarEnCuenta, useDatosTraidos } from "./useSincronizacion.js";
 
 export function usePlanSemanal() {
@@ -36,5 +36,10 @@ export function usePlanSemanal() {
         return seMovio;
     }
 
-    return { plan, asignar, eliminar, restaurar, mover };
+    function reemplazar(nuevoPlan) {
+        guardarPlan(nuevoPlan);
+        actualizar();
+    }
+
+    return { plan, asignar, eliminar, restaurar, mover, reemplazar };
 }

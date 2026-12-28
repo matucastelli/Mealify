@@ -10,6 +10,9 @@
     --color-primario-claro: #D96C2C;
     --color-secundario: #f4f4f4;
     --color-terciario: #ccc;
+    /* Borde de los campos: 4,5:1 sobre blanco */
+    --color-borde-campo: #767676;
+    --color-suave: #FDF4EF;
     --color-texto: #222;
     --color-fondo: #fff;
     --espaciado-chico: 0.5rem;
@@ -17,6 +20,8 @@
     --espaciado-medio: 1rem;
     --espaciado-grande: 2rem;
     --radio-borde: 8px;
+    /* Barra de secciones del celular. En los iPhone sin botón, más la franja del gesto de inicio */
+    --alto-barra: calc(60px + env(safe-area-inset-bottom));
 }
 
 body {
@@ -30,6 +35,18 @@ button, input, select, textarea {
     font-family: inherit;
 }
 
+/* Marca de foco propia: la del navegador casi no se ve sobre el blanco ni sobre el naranja */
+:focus-visible {
+    outline: 3px solid var(--color-texto);
+    outline-offset: 3px;
+}
+
+/* Sobre fondo oscuro */
+footer :focus-visible,
+.aviso :focus-visible {
+    outline-color: var(--color-fondo);
+}
+
 /*-------- Seccion Header --------*/
 
 #header-principal {
@@ -40,7 +57,9 @@ button, input, select, textarea {
     z-index: 30;
     grid-template-columns: 1fr auto;
     align-items: center;
-    padding: var(--espaciado-chico-medio);
+    gap: var(--espaciado-chico);
+    min-height: 57px;
+    padding: 6px var(--espaciado-chico-medio);
     border-bottom: 1px solid #ccc;
 }
 
@@ -48,58 +67,61 @@ h1 {
     color: var(--color-primario);
 }
 
+/* Celular: barra fija abajo, con las cinco secciones a la vista */
 #nav-principal {
     position: fixed;
-    top: 0;
+    left: 0;
     right: 0;
-    /* Y no 100vh: en el iPhone no descuenta la barra del navegador, que taparía lo de abajo */
     bottom: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    width: 250px;
     display: flex;
-    flex-direction: column;
-    gap: var(--espaciado-chico);
+    height: var(--alto-barra);
+    padding-bottom: env(safe-area-inset-bottom);
     background-color: var(--color-fondo);
-    padding: var(--espaciado-medio);
-    box-shadow: 2px 0 8px rgba(0, 0, 0, 0.15);
-    transform: translateX(100%);
-    transition: transform 0.3s ease;
-    z-index: 20;
+    border-top: 1px solid var(--color-terciario);
 }
 
 .tab {
-    border: none;
-    width: 95%;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    padding: 0;
+    font-size: 0.75rem;
+    color: #555;
+    white-space: nowrap;
     background: none;
-    font-size: 1.1rem;
-    font-weight: 500;
-    color: var(--color-primario);
-    padding: var(--espaciado-chico);
+    border: none;
     cursor: pointer;
-    border-radius: var(--radio-borde);
-    transition: background-color 0.2s ease;
 }
 
-.tab:hover {
-    background-color: var(--color-secundario);
+.tab i {
+    font-size: 1.2rem;
 }
 
 .tab.activo {
-    background-color: var(--color-secundario);
     font-weight: 600;
+    color: var(--color-primario);
 }
 
-#nav-principal:not(.oculto) {
-    transform: translateX(0);
+/* Va pegada a los bordes de la pantalla: el contorno de foco, hacia adentro */
+.tab:focus-visible {
+    outline-offset: -3px;
+}
+
+@media (max-width: 767px) {
+    #app {
+        padding-bottom: var(--alto-barra);
+    }
 }
 
 .marca {
     margin: 0;
 }
 
-/* El logo + nombre es un botón (vuelve al inicio). En celular el nombre queda centrado
-   entre el logo y la hamburguesa, como antes */
+/* El logo + nombre es un botón (vuelve al inicio). En celular el nombre queda centrado */
 .btn-marca {
     display: grid;
     grid-template-columns: auto 1fr;
@@ -115,44 +137,6 @@ h1 {
 
 .btn-marca span {
     text-align: center;
-}
-
-#menu-backdrop {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background-color: rgba(0, 0, 0, 0.4);
-    z-index: 15;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.3s ease;
-}
-
-#menu-backdrop:not(.oculto) {
-    opacity: 1;
-    pointer-events: auto;
-}
-
-#btnMenu {
-    display: flex;
-    border: none;
-    background: none;
-    cursor: pointer;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    gap: 3px;
-    min-width: 44px;
-    min-height: 44px;
-}
-
-.barra {
-    width: 25px;
-    height: 4px;
-    background-color: var(--color-primario-claro);
-    border-radius: var(--radio-borde);
 }
 
 .oculto {
@@ -186,7 +170,7 @@ h1 {
     width: 100%;
     min-height: 44px;
     border-radius: 999px;
-    border: 1px solid #ccc;
+    border: 1px solid var(--color-borde-campo);
     padding: 6px 48px 6px var(--espaciado-grande);
     font-size: 1rem;
     /* Sin esto, Safari le pone su propia forma */
@@ -226,17 +210,23 @@ h1 {
         justify-content: space-between;
         align-items: center;
     }
-    #btnMenu {
-        display: none;
-    }
     #nav-principal {
         position: static;
-        overflow: visible;
-        width: auto;
-        flex-direction: row;
-        box-shadow: none;
-        transform: none;
+        gap: 4px;
+        height: auto;
+        margin-left: auto;
         padding: 0;
+        border: none;
+    }
+
+    .tab {
+        flex: none;
+        min-height: 44px;
+        padding: 0 var(--espaciado-chico-medio);
+        font-size: 1rem;
+        font-weight: 500;
+        color: var(--color-primario);
+        border-radius: var(--radio-borde);
     }
 
     .btn-marca {
@@ -249,13 +239,16 @@ h1 {
         text-align: left;
     }
 
-    #btnCerrarTab {
-        display: none;
-    }
-
-    /* En escritorio el tab activo además se subraya, como una pestaña */
+    /* El tab activo se subraya, como una pestaña */
     .tab.activo {
+        background-color: var(--color-secundario);
         box-shadow: inset 0 -2px 0 var(--color-primario);
+    }
+}
+
+@media (min-width: 768px) and (hover: hover) {
+    .tab:hover {
+        background-color: var(--color-secundario);
     }
 }
 
@@ -339,6 +332,28 @@ h1 {
     overflow: hidden;
 }
 
+/* Tiempo y calorías, en etiquetas */
+.receta-datos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+    list-style: none;
+}
+
+.receta-datos li {
+    padding: 3px 10px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    background-color: var(--color-fondo);
+    border-radius: 999px;
+}
+
+.receta-datos i {
+    margin-right: 2px;
+    color: var(--color-primario);
+}
+
 .btn-favorito {
     grid-area: favorito;
     width: 44px;
@@ -367,7 +382,7 @@ h1 {
 }
 
 /* 14px: con más, "Agregar al plan" se parte en dos líneas a 1024px y a 320px */
-.btn-ver-receta, #btnConfirmarAsignar {
+.btn-ver-receta {
     padding: var(--espaciado-chico);
     font-size: 0.875rem;
     background-color: var(--color-primario);
@@ -448,6 +463,12 @@ h1 {
     z-index: 35;
 }
 
+@media (max-width: 767px) {
+    .aviso-region {
+        bottom: calc(var(--alto-barra) + var(--espaciado-chico));
+    }
+}
+
 .aviso {
     display: flex;
     align-items: center;
@@ -500,7 +521,7 @@ h1 {
     position: relative;
 }
 
-.btn-cerrar-modal, #btnCerrarTab  {
+.btn-cerrar-modal {
     position: absolute;
     font-size: 20px;
     top: 5px;
@@ -512,8 +533,8 @@ h1 {
     font-weight: 800;
 }
 
-/* Botones de cerrar (modales y menú): área táctil de 44px en la esquina */
-.btn-cerrar-modal, #btnCerrarTab {
+/* Área táctil de 44px en la esquina */
+.btn-cerrar-modal {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -534,17 +555,11 @@ h1 {
     background: radial-gradient(circle, var(--color-fondo) 14px, transparent 14.5px);
 }
 
-/* En escritorio el nav no es un menú lateral: no hace falta cerrarlo */
-@media (min-width: 768px) {
-    #btnCerrarTab {
-        display: none;
+@media (hover: hover) {
+    .btn-cerrar-modal:hover {
+        opacity: 0.8;
     }
 }
-
-.btn-cerrar-modal:hover, #btnConfirmarAsignar:hover, #btnCerrarTab:hover {
-    opacity: 0.8;
-}
-
 
 .receta-detallada-wrapper img,
 .receta-detallada-wrapper .imagen-reemplazo {
@@ -849,17 +864,70 @@ label {
     margin-top: var(--espaciado-chico-medio);
 }
 
-select {
-    width: 100%;
-    padding: var(--espaciado-chico-medio);
+/* Ventana para elegir día y comida: agregar, mover o repetir */
+#modal-asignar .modal-contenido {
+    max-width: 420px;
+}
+
+.asignar-receta {
+    display: flex;
+    align-items: center;
+    gap: var(--espaciado-chico-medio);
+}
+
+.asignar-receta img,
+.asignar-receta .imagen-reemplazo {
+    flex-shrink: 0;
+    width: 58px;
+    height: 58px;
+    object-fit: cover;
     border-radius: var(--radio-borde);
-    font-size: 1rem;
 }
 
-select:last-of-type {
-    margin-bottom: var(--espaciado-chico-medio);
+.asignar-receta h3 {
+    min-width: 0;
+    font-size: 1.1rem;
+    line-height: 1.3;
+    overflow-wrap: break-word;
 }
 
+.asignar-receta h3 span {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 400;
+    color: #595959;
+}
+
+.asignar-grupo {
+    min-width: 0;
+    margin-top: var(--espaciado-medio);
+    border: none;
+}
+
+.asignar-grupo legend {
+    margin-bottom: 6px;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+#modal-asignar .btn-principal {
+    width: 100%;
+    margin-top: var(--espaciado-medio);
+}
+
+@media (max-width: 767px) {
+    #modal-asignar .modal-contenido {
+        --relleno: var(--espaciado-medio);
+    }
+
+    .opciones-dias {
+        gap: 4px;
+    }
+
+    .opciones-dias label {
+        padding: 4px 0;
+    }
+}
 
 /*-------- Queries Tarjetas --------*/
 @media (min-width: 768px) {
@@ -875,8 +943,25 @@ select:last-of-type {
        no se estiran, así con pocas quedan en el medio y la última fila arranca a la izquierda */
     #resultados,
     #listaFavoritos {
-        grid-template-columns: repeat(auto-fit, minmax(280px, 340px));
+        grid-template-columns: repeat(auto-fit, minmax(280px, 312px));
         justify-content: center;
+    }
+    /* En Favoritos el título va en la misma grilla, así arranca donde arrancan las tarjetas */
+    #favoritos:not(.oculto) {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 312px));
+        gap: var(--espaciado-chico);
+        justify-content: center;
+        margin: 0 var(--espaciado-grande);
+    }
+    #favoritos > .seccion-cabecera {
+        grid-column: 1 / -1;
+        width: 100%;
+        max-width: none;
+        padding-inline: var(--espaciado-chico);
+    }
+    #listaFavoritos {
+        display: contents;
     }
     .receta-card {
         display: flex;
@@ -905,6 +990,51 @@ select:last-of-type {
 
 /*-------- Seccion Planificador --------*/
 
+/* Celular: los siete días de la semana, para elegir cuál se ve */
+.plan-tira {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 5px;
+    margin: 0 var(--espaciado-chico);
+}
+
+.plan-tira-dia {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 50px;
+    padding: 0;
+    font-size: 0.85rem;
+    line-height: 1.25;
+    color: var(--color-texto);
+    background-color: var(--color-fondo);
+    border: 1px solid #8a8a8a;
+    border-radius: var(--radio-borde);
+    cursor: pointer;
+}
+
+.plan-tira-dia.hoy {
+    color: var(--color-primario);
+    border-color: var(--color-primario);
+}
+
+.plan-tira-dia.elegido {
+    color: var(--color-fondo);
+    background-color: var(--color-primario);
+    border-color: var(--color-primario);
+}
+
+#btnSemanaNueva i {
+    margin-right: 4px;
+}
+
+@media (max-width: 500px) {
+    #btnSemanaNueva {
+        width: 100%;
+    }
+}
+
 .plan-dias {
     display: flex;
     flex-direction: column;
@@ -920,7 +1050,18 @@ select:last-of-type {
 }
 
 .dia h3 {
-    font-size: 1.5rem;
+    font-size: 1.25rem;
+}
+
+.dia-hoy {
+    margin-left: var(--espaciado-chico);
+    padding: 2px 10px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    vertical-align: 2px;
+    color: var(--color-fondo);
+    background-color: var(--color-primario);
+    border-radius: 999px;
 }
 
 .franja {
@@ -1305,6 +1446,24 @@ button.receta-plan-ver {
     }
 }
 
+/* Hoy, marcado entre los siete. Con subgrid, cada comida empieza a la misma altura en todos los días
+   de la fila; sin subgrid cada día acomoda lo suyo */
+@media (min-width: 768px) {
+    .dia.hoy {
+        outline: 2px solid var(--color-primario);
+    }
+
+    @supports (grid-template-rows: subgrid) {
+        .dia {
+            display: grid;
+            grid-row: span 4;
+            grid-template-rows: subgrid;
+            grid-template-columns: minmax(0, 1fr);
+            row-gap: 0;
+        }
+    }
+}
+
 @media (min-width: 1024px) {
     .plan-dias {
         grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1513,9 +1672,11 @@ button.receta-plan-ver {
     transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
 
-.feature-card:hover {
-    transform: translateY(-5px); 
-    box-shadow: 0 8px 25px rgba(217, 108, 44, 0.20); 
+@media (hover: hover) {
+    .feature-card:hover {
+        transform: translateY(-5px); 
+        box-shadow: 0 8px 25px rgba(217, 108, 44, 0.20); 
+    }
 }
 
 .feature-card i { 
@@ -1594,6 +1755,10 @@ footer {
 }
 
 .footer-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
     text-decoration: none;
     color: var(--color-secundario);
 }
@@ -1608,7 +1773,8 @@ footer {
 .hero .marca-landing,
 .hero .palabra,
 .hero-contenido p,
-#btnEmpezar {
+#btnEmpezar,
+.btn-ya-cuenta {
     opacity: 0;
     animation: subir 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
 }
@@ -1624,6 +1790,12 @@ footer {
 
 #btnEmpezar {
     animation-delay: 0.9s;
+}
+
+.btn-ya-cuenta {
+    margin-top: var(--espaciado-chico);
+    font-weight: 500;
+    animation-delay: 1s;
 }
 
 .hero-mockup {
@@ -1702,6 +1874,9 @@ footer {
         text-align: left;
         flex: 1;
     }
+    .btn-ya-cuenta {
+        margin-left: var(--espaciado-grande);
+    }
     .hero-mockup {
         flex: 1;
     }
@@ -1749,6 +1924,38 @@ footer {
 
 .filtros-rapidos .btn-filtro {
     flex-shrink: 0;
+}
+
+/* Comida del plan para la que se está eligiendo */
+.buscar-destino {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--espaciado-medio);
+    max-width: 640px;
+    margin: 0 auto var(--espaciado-chico);
+    padding: 4px var(--espaciado-medio);
+    font-size: 0.9rem;
+    background-color: var(--color-suave);
+    border: 1px solid var(--color-primario);
+    border-radius: var(--radio-borde);
+}
+
+.buscar-destino i {
+    margin-right: 4px;
+    color: var(--color-primario);
+}
+
+@media (max-width: 660px) {
+    .buscar-destino {
+        margin-inline: var(--espaciado-chico);
+    }
+}
+
+.btn-ver-mas {
+    display: block;
+    min-width: 13rem;
+    margin: var(--espaciado-medio) auto var(--espaciado-grande);
 }
 
 .btn-reintentar-busqueda {
@@ -1816,12 +2023,13 @@ footer {
 }
 
 .btn-limpiar-compras {
+    min-height: 44px;
     font-size: 0.875rem;
     border: 1px solid var(--color-primario);
     color: var(--color-primario);
     background: transparent;
     border-radius: var(--radio-borde);
-    padding: var(--espaciado-chico);
+    padding: 0 var(--espaciado-chico-medio);
     cursor: pointer;
     white-space: nowrap;
 }
@@ -1928,21 +2136,37 @@ footer {
     padding: 0 var(--espaciado-medio) var(--espaciado-grande);
 }
 
+/* Qué parte de la lista ya está comprada */
+.compras-avance {
+    height: 9px;
+    max-width: calc(900px - 2 * var(--espaciado-medio));
+    margin: 0 max(var(--espaciado-medio), calc((100% - 900px) / 2 + var(--espaciado-medio))) var(--espaciado-medio);
+    overflow: hidden;
+    background-color: #e4dfdb;
+    border-radius: 999px;
+}
+
+.compras-avance div {
+    height: 100%;
+    background-color: var(--color-primario);
+    transition: width 0.3s ease;
+}
+
 .item-compra {
     display: flex;
     align-items: center;
-    gap: var(--espaciado-chico);
-    padding: var(--espaciado-chico-medio) var(--espaciado-medio);
-    margin-bottom: 6px;
-    background-color: var(--color-secundario);
-    border-radius: var(--radio-borde);
+    gap: 12px;
+    min-height: 48px;
+    margin: 0;
+    padding: 4px 0;
+    border-top: 1px solid #e6e6e6;
     cursor: pointer;
 }
 
 .item-compra input {
     accent-color: var(--color-primario);
-    width: 18px;
-    height: 18px;
+    width: 21px;
+    height: 21px;
     flex-shrink: 0;
 }
 
@@ -1953,16 +2177,53 @@ footer {
     color: var(--color-primario);
 }
 
-.grupo-compras + .grupo-compras {
-    margin-top: var(--espaciado-medio);
+/* Pasillos que se pliegan */
+.grupo-compras {
+    border-top: 1px solid var(--color-terciario);
+}
+
+.grupo-compras summary {
+    display: flex;
+    align-items: center;
+    gap: var(--espaciado-chico);
+    min-height: 48px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.grupo-compras summary::-webkit-details-marker {
+    display: none;
+}
+
+/* Flecha de Font Awesome (chevron-down) que gira al abrir */
+.grupo-compras summary::after {
+    content: "\f078";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+    font-size: 0.8rem;
+    color: #666;
+    transition: transform 0.2s ease;
+}
+
+.grupo-compras[open] summary::after {
+    transform: rotate(180deg);
 }
 
 .grupo-compras h3 {
-    display: flex;
-    align-items: baseline;
-    gap: var(--espaciado-chico);
+    flex: 1;
     font-size: 1rem;
-    margin-bottom: var(--espaciado-chico);
+    font-weight: 600;
+}
+
+.grupo-compras.comprados {
+    margin-top: var(--espaciado-medio);
+}
+
+.grupo-compras.comprados summary {
+    margin-inline: calc(-1 * var(--espaciado-chico));
+    padding-inline: var(--espaciado-chico);
+    background-color: var(--color-suave);
+    border-radius: var(--radio-borde);
 }
 
 .grupo-compras-contador {
@@ -1976,7 +2237,6 @@ footer {
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 2px;
 }
 
 .item-compra-nombre {
@@ -1988,10 +2248,13 @@ footer {
     text-transform: uppercase;
 }
 
+/* En un solo renglón, para que la lista sea corta */
 .item-compra small {
+    overflow: hidden;
     font-size: 0.8rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     opacity: 0.7;
-    overflow-wrap: anywhere;
 }
 
 .item-compra strong {
@@ -2054,6 +2317,26 @@ footer {
     margin-bottom: var(--espaciado-chico);
 }
 
+.tarjeta-progreso h3:focus {
+    outline: none;
+}
+
+/* "Tus datos" en un renglón, con "Editar" */
+.tarjeta-datos-plegada {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--espaciado-medio);
+}
+
+.tarjeta-datos-plegada h3 {
+    margin-bottom: 0;
+}
+
+.tarjeta-datos-plegada p {
+    font-size: 0.9rem;
+}
+
 .datos-intro {
     margin-bottom: var(--espaciado-medio);
     font-size: 0.85rem;
@@ -2103,7 +2386,7 @@ footer {
     width: 6rem;
     min-height: 44px;
     padding: 0 var(--espaciado-chico);
-    border: 1px solid var(--color-terciario);
+    border: 1px solid var(--color-borde-campo);
     border-radius: var(--radio-borde);
     font-size: 1rem;
     background-color: var(--color-fondo);
@@ -2164,8 +2447,8 @@ footer {
 }
 
 .opciones-botones label:has(input:focus-visible) {
-    outline: 2px solid var(--color-texto);
-    outline-offset: -4px;
+    outline: 3px solid var(--color-texto);
+    outline-offset: 1px;
 }
 
 .opciones-botones input {
@@ -2328,6 +2611,26 @@ footer {
     display: block;
     width: auto;
     margin-top: var(--espaciado-medio);
+}
+
+/* Celular: el botón al lado del último peso */
+@media (max-width: 767px) {
+    .peso-recordatorio {
+        padding-top: 6px;
+    }
+
+    .peso-actual {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        justify-items: start;
+        column-gap: var(--espaciado-chico);
+    }
+
+    .tarjeta-progreso .peso-actual .btn-principal {
+        grid-area: 1 / 2 / span 2;
+        margin-top: 0;
+    }
 }
 
 /* La línea se estira con la tarjeta; los puntos y los números son HTML para que no se deformen */
@@ -2496,7 +2799,7 @@ footer {
 }
 
 .peso-modal-kg:focus-within {
-    outline: 2px solid var(--color-primario);
+    outline: 3px solid var(--color-texto);
     outline-offset: 2px;
 }
 
@@ -2557,7 +2860,7 @@ footer {
     width: 100%;
     min-height: 44px;
     padding: 0 var(--espaciado-chico);
-    border: 1px solid var(--color-terciario);
+    border: 1px solid var(--color-borde-campo);
     border-radius: var(--radio-borde);
     font-size: 1rem;
 }
@@ -2764,6 +3067,11 @@ footer {
     overflow: hidden;
     padding: 4px;
     margin: -4px;
+}
+
+/* Si no, el contorno queda cortado por el borde */
+.bienvenida-pasos :focus-visible {
+    outline-offset: 0;
 }
 
 .sale-adelante,
@@ -3111,7 +3419,7 @@ form + .ingreso-ayuda {
 }
 
 .opciones-lista label:has(input:focus-visible) {
-    outline: 3px solid var(--color-primario);
+    outline: 3px solid var(--color-texto);
     outline-offset: 2px;
 }
 
@@ -3254,47 +3562,15 @@ form + .ingreso-ayuda {
     }
 }
 
-/* Celular: al pie del menú lateral */
-.cuenta-movil {
-    margin-top: auto;
-    padding-top: var(--espaciado-medio);
-    border-top: 1px solid var(--color-terciario);
-}
-
-.cuenta-movil .btn-entrar {
-    width: 100%;
-}
-
-.cuenta-movil .cuenta-datos {
-    display: flex;
-    align-items: center;
-    gap: var(--espaciado-chico);
-}
-
-.cuenta-movil .cuenta-opcion {
-    padding: 0 var(--espaciado-chico);
-}
-
-@media (min-width: 768px) {
-    /* Los tabs quedan contra la derecha, al lado de la cuenta */
-    #header-principal.con-cuenta {
-        gap: var(--espaciado-medio);
-    }
-
-    #header-principal.con-cuenta #nav-principal {
-        margin-left: auto;
-    }
-}
-
 /* En tablet, los cinco tabs y la cuenta no entran con el tamaño de escritorio */
 @media (min-width: 768px) and (max-width: 1023px) {
-    #header-principal.con-cuenta {
-        gap: var(--espaciado-chico);
+    #nav-principal {
+        gap: 0;
     }
 
-    #header-principal.con-cuenta .tab {
-        padding: var(--espaciado-chico) 4px;
-        font-size: 0.95rem;
+    .tab {
+        padding: 0 7px;
+        font-size: 0.9rem;
     }
 }
 
@@ -3325,7 +3601,7 @@ form + .ingreso-ayuda {
 }
 
 .privacidad-marca img {
-    width: 32px;
+    width: 36px;
 }
 
 .privacidad {
@@ -3392,7 +3668,6 @@ form + .ingreso-ayuda {
 .btn-principal,
 .btn-secundario,
 .btn-ver-receta,
-#btnConfirmarAsignar,
 .btn-agregar-plan,
 .btn-filtro,
 .btn-favorito-detalle,
@@ -3406,7 +3681,6 @@ form + .ingreso-ayuda {
 .btn-principal:active,
 .btn-secundario:active,
 .btn-ver-receta:active,
-#btnConfirmarAsignar:active,
 .btn-agregar-plan:active,
 .btn-filtro:active,
 .btn-favorito-detalle:active,
