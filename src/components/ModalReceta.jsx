@@ -4,11 +4,13 @@ import Modal from "./Modal.jsx";
 import Estrella from "./Estrella.jsx";
 import ImagenReceta from "./ImagenReceta.jsx";
 import BarrasMacros, { NumeroAnimado } from "./BarrasMacros.jsx";
+import { avisoPorciones } from "../lib/porciones.js";
 import { filasMacros } from "../lib/macros.js";
 import { traducirCategorias } from "../lib/traducciones.js";
 import { textoDesdeHtml } from "../lib/textoHtml.js";
 
-export default function ModalReceta({ abierto, receta, esFavorito, onToggleFavorito, onAgregarPlan, onCerrar }) {
+// `personas` es para cuántas se compra esta receta, o null si no está en el plan
+export default function ModalReceta({ abierto, receta, personas, esFavorito, onToggleFavorito, onAgregarPlan, onCerrar }) {
     const esMovil = useEsMovil();
     const titulo = receta?.title;
     // Celular: fijas al pie de la hoja, con la ★ sola. Escritorio: junto a los datos
@@ -41,6 +43,7 @@ export default function ModalReceta({ abierto, receta, esFavorito, onToggleFavor
                     </span>
                     {!esMovil && acciones}
                 </div>
+                <AvisoPorciones porciones={receta?.servings} personas={personas} />
                 <h3 className="modal-subtitulo">Ingredientes</h3>
                 <ul>
                     {receta?.extendedIngredients?.map((ingrediente, i) => (
@@ -91,6 +94,17 @@ function DatosReceta({ receta }) {
     return (
         <p className="receta-detallada-datos">
             <i className="fa-regular fa-clock" aria-hidden="true"></i> {datos.join(" · ")}
+        </p>
+    );
+}
+
+function AvisoPorciones({ porciones, personas }) {
+    const aviso = avisoPorciones(porciones, personas);
+    if (aviso == null) return null;
+    return (
+        <p className="aviso-porciones">
+            <i className="fa-solid fa-user-group" aria-hidden="true"></i>
+            <span><strong>{aviso.rinde}</strong> {aviso.lista}</span>
         </p>
     );
 }

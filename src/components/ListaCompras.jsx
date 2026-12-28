@@ -6,8 +6,8 @@ import AvisoFaltantes from "./AvisoFaltantes.jsx";
 // `fallidas` son las recetas del plan que no se pudieron traer y `noDisponibles` las que ya no existen:
 // sus ingredientes faltan en la lista, y hay que decirlo.
 // `ingredientes` son todos los del plan. Los limpiados (`ocultas`) no se listan, pero cuentan como
-// comprados: así el avance no se pierde
-export default function ListaCompras({ oculto, planVacio, ingredientes: todos, cargando, fallidas, noDisponibles, reintentando, onReintentar, marcadas, ocultas, personas, onCambiarPersonas, onToggleCompra, onLimpiar, onRestaurar, onIrAlPlan }) {
+// comprados: así el avance no se pierde. `faltaMas` son los que se habían comprado y ya no alcanzan
+export default function ListaCompras({ oculto, planVacio, ingredientes: todos, cargando, fallidas, noDisponibles, reintentando, onReintentar, marcadas, ocultas, faltaMas, personas, onCambiarPersonas, onToggleCompra, onLimpiar, onRestaurar, onIrAlPlan }) {
     const titulo = useRef(null);
     const ingredientes = todos.filter(ingrediente => !ocultas.includes(ingrediente.clave));
     const hayMarcados = ingredientes.some(ingrediente => marcadas.includes(ingrediente.clave));
@@ -54,7 +54,7 @@ export default function ListaCompras({ oculto, planVacio, ingredientes: todos, c
             <AvisoFaltantes texto={textoFaltantes(noDisponibles, noDisponibles === 1 ? "que ya no está disponible" : "que ya no están disponibles")} />
             {!cargando && ingredientes.length > 0 && <CocinoPara personas={personas} onCambiar={onCambiarPersonas} />}
             <div id="listaCompras">
-                <ContenidoLista planVacio={planVacio} hayFaltantes={fallidas + noDisponibles > 0 || reintentando} ingredientes={ingredientes} cargando={cargando} marcadas={marcadas} onToggleCompra={onToggleCompra} onIrAlPlan={onIrAlPlan} />
+                <ContenidoLista planVacio={planVacio} hayFaltantes={fallidas + noDisponibles > 0 || reintentando} ingredientes={ingredientes} cargando={cargando} marcadas={marcadas} faltaMas={faltaMas} onToggleCompra={onToggleCompra} onIrAlPlan={onIrAlPlan} />
             </div>
         </section>
     );
@@ -94,7 +94,7 @@ function CocinoPara({ personas, onCambiar }) {
     );
 }
 
-function ContenidoLista({ planVacio, hayFaltantes, ingredientes, cargando, marcadas, onToggleCompra, onIrAlPlan }) {
+function ContenidoLista({ planVacio, hayFaltantes, ingredientes, cargando, marcadas, faltaMas, onToggleCompra, onIrAlPlan }) {
     if (cargando) {
         return <div className="estado-vacio"><p>Cargando ingredientes...</p></div>;
     }
@@ -125,7 +125,7 @@ function ContenidoLista({ planVacio, hayFaltantes, ingredientes, cargando, marca
 
     const estaMarcado = ingrediente => marcadas.includes(ingrediente.clave);
     const lista = (items) => items.map(ingrediente => (
-        <ItemCompra key={ingrediente.clave} ingrediente={ingrediente} marcado={estaMarcado(ingrediente)} onAlternar={alternar} />
+        <ItemCompra key={ingrediente.clave} ingrediente={ingrediente} marcado={estaMarcado(ingrediente)} faltaMas={faltaMas.includes(ingrediente.clave)} onAlternar={alternar} />
     ));
     const comprados = ingredientes.filter(estaMarcado);
 
@@ -162,7 +162,7 @@ function GrupoCompras({ titulo, contador, clase = "", children }) {
     );
 }
 
-function ItemCompra({ ingrediente, marcado, onAlternar }) {
+function ItemCompra({ ingrediente, marcado, faltaMas, onAlternar }) {
     const detalle = [
         ingrediente.necesitas && `Necesitás ${ingrediente.necesitas}`,
         ...ingrediente.recetas,
@@ -178,6 +178,7 @@ function ItemCompra({ ingrediente, marcado, onAlternar }) {
             />
             <span className="item-compra-texto">
                 <span className="item-compra-nombre">{ingrediente.nombre}</span>
+                {faltaMas && <span className="item-compra-falta">Ahora hace falta más</span>}
                 {detalle && <small>{detalle}</small>}
             </span>
             {ingrediente.comprar && <strong>{ingrediente.comprar}</strong>}

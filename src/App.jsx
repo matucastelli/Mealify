@@ -30,6 +30,7 @@ import ModalAsignar from "./components/ModalAsignar.jsx";
 import ModalElegirReceta from "./components/ModalElegirReceta.jsx";
 import ModalIngreso from "./components/ModalIngreso.jsx";
 import ModalContrasena from "./components/ModalContrasena.jsx";
+import ModalVaciarPlan from "./components/ModalVaciarPlan.jsx";
 import ModalBorrarCuenta from "./components/ModalBorrarCuenta.jsx";
 import ModalMigracion from "./components/ModalMigracion.jsx";
 import InvitacionCuenta from "./components/InvitacionCuenta.jsx";
@@ -99,6 +100,8 @@ export default function App() {
     const [movimiento, setMovimiento] = useState(null);
     // { dia, franja } mientras está abierto "+ Agregar" de una franja
     const [franjaParaAgregar, setFranjaParaAgregar] = useState(null);
+    // { alVaciar, alDeshacer } mientras está abierta la pregunta de "Vaciar el plan"
+    const [vaciado, setVaciado] = useState(null);
     // Error del modal de día y comida (solo hay uno abierto a la vez)
     const [errorAsignar, setErrorAsignar] = useState("");
     const [idCargandoDetalle, setIdCargandoDetalle] = useState(null);
@@ -122,7 +125,7 @@ export default function App() {
 
     const { favoritos, alternarFavorito, restaurarFavorito } = useFavoritos();
     const { plan, asignar, eliminar, restaurar: restaurarEnPlan, mover, reemplazar: reemplazarPlan } = usePlanSemanal();
-    const { marcadas, ocultas, personas, alternarCompra, limpiarMarcadas, mostrar, restaurar, reponer, cambiarPersonas } = useCompras();
+    const { marcadas, ocultas, personas, alternarCompra, limpiarMarcadas, mostrar, restaurar, reponer, cambiarPersonas, faltaMas, volverATildar } = useCompras(usuario?.id);
     const { perfil, objetivo, pesos, omitido, guardar: guardarPerfil, cargarPeso, borrarPeso, omitir: omitirPerfil } = usePerfil();
 
     const veces = vecesEnElPlan(plan);
@@ -174,7 +177,7 @@ export default function App() {
     // pudo guardar el "Ahora no", no insiste
     const bienvenidaOfrecidaA = useRef(null);
     const hayVentana = ventanaCuenta != null || migracion != null || modalRecetaAbierto
-        || recetaParaAsignar != null || movimiento != null || franjaParaAgregar != null;
+        || recetaParaAsignar != null || movimiento != null || franjaParaAgregar != null || vaciado != null;
     const puedeSeguir = cargada && mostrarApp && faseCortina == null && !hayVentana && !bienvenidaAbierta;
     const faltaPerfil = perfil == null && !omitido;
     useEffect(() => {
@@ -214,6 +217,7 @@ export default function App() {
         setRecetaParaAsignar(null);
         setMovimiento(null);
         setFranjaParaAgregar(null);
+        setVaciado(null);
         setDestinoBusqueda(null);
         // Un "Deshacer" de antes escribiría en el dispositivo datos de la cuenta que se cerró
         setAviso(actual => actual?.accion ? null : actual);
@@ -407,14 +411,36 @@ export default function App() {
     }
 
     // Vacía el plan y lo tildado en la lista de compras, que era de esas recetas
-    function empezarSemanaNueva(alDeshacer) {
+    function vaciarPlan() {
+        const { alVaciar, alDeshacer } = vaciado;
         const anterior = { plan, marcadas, ocultas };
+        setVaciado(null);
         reemplazarPlan(crearPlanVacio());
         restaurar();
         setAviso({
             texto: "Vaciamos tu plan y tu lista de compras",
             accion: { texto: "Deshacer", onClick: () => { reemplazarPlan(anterior.plan); reponer(anterior); alDeshacer(); } },
         });
+        alVaciar();
+    }
+
+    // Si algo ya tildado no alcanza para más personas, vuelve a pendientes y se avisa
+    function cambiarPersonasLista(cantidad) {
+        const comprarPara = n => new Map(
+            armarListaCompras(idsPlan.map(id => recetasPlan.get(id)), [], { veces, personas: n }).map(({ clave, comprar }) => [clave, comprar]),
+        );
+        const { cambio, total } = cambiarPersonas(cantidad, comprarPara);
+        if (!cambio) return;
+        if (total > 0) {
+            setAviso({
+                esDePersonas: true,
+                texto: `${total === 1 ? "1 ingrediente volvió" : `${total} ingredientes volvieron`} a pendientes: ahora hace falta más`,
+                accion: { texto: "Deshacer", onClick: volverATildar },
+            });
+        } else {
+            // Volvió a alcanzar: ya no hay nada para deshacer
+            setAviso(actual => actual?.esDePersonas ? null : actual);
+        }
     }
 
     function quitarDeFavoritos(receta, alDeshacer) {
@@ -592,6 +618,8 @@ export default function App() {
                         <Favoritos
                             oculto={seccionActiva !== "favoritos"}
                             favoritos={favoritos}
+                            destino={destinoBusqueda}
+                            onCancelarDestino={() => setDestinoBusqueda(null)}
                             idCargandoDetalle={idCargandoDetalle}
                             accionesReceta={accionesReceta}
                             onQuitar={quitarDeFavoritos}
@@ -614,7 +642,7 @@ export default function App() {
                             onAbrirRepetir={abrirRepetir}
                             diaVisible={diaPlan}
                             onCambiarDia={setDiaPlan}
-                            onSemanaNueva={empezarSemanaNueva}
+                            onVaciar={setVaciado}
                             onAbrirAgregar={(dia, franja) => setFranjaParaAgregar({ dia, franja })}
                         />
                         <ListaCompras
@@ -629,7 +657,8 @@ export default function App() {
                             marcadas={marcadas}
                             ocultas={ocultas}
                             personas={personas}
-                            onCambiarPersonas={cambiarPersonas}
+                            faltaMas={faltaMas}
+                            onCambiarPersonas={cambiarPersonasLista}
                             onToggleCompra={alternarCompra}
                             onLimpiar={limpiarMarcadas}
                             onRestaurar={restaurar}
@@ -652,6 +681,7 @@ export default function App() {
             <ModalReceta
                 abierto={modalRecetaAbierto}
                 receta={recetaDetalle}
+                personas={!sinCuenta && veces.has(String(recetaDetalle?.id)) ? personas : null}
                 esFavorito={favoritos.some(fav => fav.id === recetaDetalle?.id)}
                 onToggleFavorito={sinCuenta ? () => pedirIngresoPara("favorito")(recetaDetalle) : alternarFavoritoDetalle}
                 onAgregarPlan={sinCuenta ? () => pedirIngresoPara("plan")(recetaDetalle) : agregarAlPlanDesdeDetalle}
@@ -693,6 +723,14 @@ export default function App() {
                 onBuscar={buscarParaFranja}
                 onCerrar={() => setFranjaParaAgregar(null)}
             />
+            {vaciado && (
+                <ModalVaciarPlan
+                    recetas={[...veces.values()].reduce((suma, cantidad) => suma + cantidad, 0)}
+                    hayComprados={marcadas.length + ocultas.length > 0}
+                    onVaciar={vaciarPlan}
+                    onCerrar={() => setVaciado(null)}
+                />
+            )}
             <Bienvenida
                 // Con otra cuenta arranca de cero, sin lo que cargó la anterior
                 key={usuario?.id}

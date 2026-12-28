@@ -9,9 +9,9 @@ export const DIAS = [
 ];
 
 export const FRANJAS = [
-    { valor: "desayuno", nombre: "Desayuno", icono: "fa-mug-hot" },
-    { valor: "almuerzo", nombre: "Almuerzo", icono: "fa-utensils" },
-    { valor: "cena", nombre: "Cena", icono: "fa-moon" },
+    { valor: "desayuno", nombre: "Desayuno", conArticulo: "el desayuno", icono: "fa-mug-hot" },
+    { valor: "almuerzo", nombre: "Almuerzo", conArticulo: "el almuerzo", icono: "fa-utensils" },
+    { valor: "cena", nombre: "Cena", conArticulo: "la cena", icono: "fa-moon" },
 ];
 
 // "Lunes · Almuerzo", para títulos y avisos

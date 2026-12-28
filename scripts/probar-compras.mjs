@@ -3,7 +3,8 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { actualizarClaves, claveIngrediente, nombreIngrediente, seCompra } from "../src/lib/ingredientes.js";
-import { armarListaCompras, vecesEnElPlan } from "../src/lib/listaCompras.js";
+import { avisoPorciones } from "../src/lib/porciones.js";
+import { armarListaCompras, revisarComprados, vecesEnElPlan } from "../src/lib/listaCompras.js";
 
 let fallas = 0;
 function caso(nombre, prueba) {
@@ -128,6 +129,46 @@ caso("todos los ingredientes de mocks/ tienen nombre propio y una clave estable"
         assert.equal(claveIngrediente(clave), clave);
         if (!SIN_NOMBRE.includes(clave)) assert.notEqual(nombreIngrediente(clave, "SIN NOMBRE"), "SIN NOMBRE", name);
     }
+});
+
+caso("al cocinar para más, lo comprado que no alcanza vuelve a pendientes", () => {
+    // Por persona: 200 g de pollo (250 g, 500 g, 1 kg...) y 1 huevo (de a 6)
+    const comprarPara = n => new Map(armarListaCompras([guiso], [], { personas: n }).map(({ clave, comprar }) => [clave, comprar]));
+    const pollo = "chicken";
+    const huevo = [...comprarPara(1).keys()].find(clave => clave !== pollo);
+    const revisar = (estados, compradoPara, personas, nuevas) => revisarComprados({ estados: new Map(estados), compradoPara, personas, nuevas, comprarPara });
+
+    // De 1 a 2: hace falta más pollo y la media docena alcanza
+    const primera = revisar([[pollo, "marcada"], [huevo, "oculta"]], new Map(), 1, 2);
+    assert.deepEqual([primera.faltan, primera.alcanzan], [[pollo], []]);
+    // De 2 a 7: ahora también huevos. El pollo ya estaba pendiente
+    const segunda = revisar([[huevo, "oculta"]], primera.compradoPara, 2, 7);
+    assert.deepEqual([segunda.faltan, segunda.alcanzan], [[huevo], []]);
+    // De vuelta a 1: alcanza todo, y cada cosa recuerda si estaba tildada o limpiada
+    const tercera = revisar([], segunda.compradoPara, 7, 1);
+    assert.deepEqual([tercera.faltan, tercera.alcanzan], [[], [pollo, huevo]]);
+    assert.deepEqual([...tercera.compradoPara.values()].map(({ estado }) => estado), ["marcada", "oculta"]);
+    // Comprado para 7: bajar y volver a subir no lo saca
+    const baja = revisar([[pollo, "marcada"]], new Map(), 7, 2);
+    assert.deepEqual([baja.faltan, revisar([[pollo, "marcada"]], baja.compradoPara, 2, 7).faltan], [[], []]);
+    // Lo tildado de una receta que ya no está en el plan no cuenta
+    assert.deepEqual(revisar([["leche", "marcada"]], new Map(), 1, 5).faltan, []);
+});
+
+caso("aviso de porciones en la receta", () => {
+    assert.equal(avisoPorciones(4, 4), null);
+    assert.equal(avisoPorciones(4, null), null);
+    assert.equal(avisoPorciones(undefined, 2), null);
+    assert.deepEqual(avisoPorciones(4, 2), {
+        rinde: "Estas cantidades son para 4 porciones.",
+        lista: "Tu lista de compras está calculada para 2: usá la mitad.",
+    });
+    assert.equal(avisoPorciones(1, 1), null);
+    assert.equal(avisoPorciones(1, 2).rinde, "Estas cantidades son para 1 porción.");
+    assert.equal(avisoPorciones(1, 2).lista, "Tu lista de compras está calculada para 2: usá el doble.");
+    assert.equal(avisoPorciones(24, 2).lista, "Tu lista de compras está calculada para 2: dividilas por 12.");
+    // 4 a 3 no da una cuenta redonda
+    assert.equal(avisoPorciones(4, 3).lista, "Tu lista de compras está calculada para 3.");
 });
 
 console.log(fallas === 0 ? "\nTodo bien" : `\n${fallas} caso(s) con fallas`);

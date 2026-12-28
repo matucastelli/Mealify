@@ -1,8 +1,10 @@
 import { useRef } from "react";
+import DestinoElegido from "./DestinoElegido.jsx";
 import RecetaCard from "./RecetaCard.jsx";
 
-export default function Favoritos({ oculto, favoritos, idCargandoDetalle, accionesReceta, onQuitar, onIrABuscar }) {
+export default function Favoritos({ oculto, favoritos, destino, onCancelarDestino, idCargandoDetalle, accionesReceta, onQuitar, onIrABuscar }) {
     const lista = useRef(null);
+    const titulo = useRef(null);
 
     // Espera a que se dibuje el cambio. Va a "Ver receta" y no a la ★: con Enter otra vez se
     // sacaría también la siguiente
@@ -25,10 +27,12 @@ export default function Favoritos({ oculto, favoritos, idCargandoDetalle, accion
         <section id="favoritos" className={`seccion ${oculto ? "oculto" : ""}`}>
             <div className="seccion-cabecera">
                 <div>
-                    <h2>Mis favoritos</h2>
+                    <h2 ref={titulo} tabIndex={-1}>Mis favoritos</h2>
                     <p>Tus recetas guardadas, listas para planificar.</p>
                 </div>
             </div>
+            {/* El botón desaparece: el foco pasa al título */}
+            <DestinoElegido destino={destino} onCancelar={() => { onCancelarDestino(); titulo.current.focus(); }} />
             <div id="listaFavoritos" ref={lista}>
                 {favoritos.length === 0 ? (
                     <div className="estado-vacio">
