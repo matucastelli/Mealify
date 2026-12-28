@@ -96,7 +96,8 @@ Al terminar las etapas A y B, prender las cuentas para todos siguiendo "Lanzamie
 - En LAPTOP-2UJ4PI2A, agregar al `.env` las tres claves de Supabase: `VITE_SUPABASE_URL`, `VITE_SUPABASE_CLAVE_PUBLICABLE` y `SUPABASE_CLAVE_SECRETA` (están en el panel de Supabase). En DESKTOP-PA57B7I y en Vercel ya están.
 - `supabase/migraciones/001_cuentas.sql` ya se corrió en Supabase: no hay que volver a correrlo.
 - El panel de Supabase se configura una sola vez (`supabase/README.md`): no depende de la compu. En el `.env` de cada compu va `VITE_CUENTAS=si` para ver las cuentas en local.
-- **Cambiar la clave de Spoonacular** después de publicar el arreglo de los registros: la actual quedó escrita en los registros de Vercel (privados). Va en Vercel (Production y Preview) y en el `.env` de las dos compus.
+- **Cambiar la clave de Spoonacular** (sin urgencia, antes del lanzamiento): quedó escrita en registros viejos de Vercel, que son privados; nunca estuvo en GitHub. El 2026-12-27 el usuario no pudo: en la consola de Spoonacular no le aparecía "Profile" ni andaban los links. Pasos: generar una nueva en https://spoonacular.com/food-api/console (Profile; no está confirmado que se pueda), cambiar `SPOONACULAR_KEY` en Vercel (Production y Preview), hacer Redeploy de producción y cambiarla en el `.env` de las dos compus.
+- **Cuota de Spoonacular** (antes del lanzamiento): son 50 puntos por día para todos. Ver con el usuario cómo gastar menos.
 - Aparte de la etapa 3: `npm audit` marca 4 vulnerabilidades en `axios`, `vite` y dos paquetes que usan. Va en un PR propio, con `npm audit fix`.
 - Para retomar en cualquiera de las dos compus: `git fetch`, `git switch mejoras-critica` y `git pull --ff-only`. Con el 3.1 se sumó `@supabase/supabase-js`: hace falta `npm install`. Si `npm run dev` estaba corriendo, reiniciarlo.
 - En el navegador integrado de LAPTOP-2UJ4PI2A (local, puerto 5174) quedaron datos de prueba: perfil de hombre de 78,5 kg y un plan de lunes a jueves.
@@ -109,6 +110,7 @@ Al terminar las etapas A y B, prender las cuentas para todos siguiendo "Lanzamie
 
 ## Bitácora
 ### 2026-12-27
+- PR #28 mergeado: comprobado en producción que un error ya no deja la clave en el registro.
 - Los errores de Spoonacular se registran sin la clave (`api/_lib/registrarError.js`): antes quedaba en los registros de Vercel. Nunca estuvo en GitHub. Prueba nueva: `scripts/probar-registro.mjs`.
 - PR #27 (A3) mergeado y publicado. Al revisarlo, `/api` daba 500 en producción: se había agotado la cuota gratis de Spoonacular (50 puntos por día; se renueva a las 00:00 UTC, 21:00 de Argentina). Es la misma clave para local, previews y producción, y cada despliegue empieza con el caché vacío.
 - A3: quitar una receta del plan o una ★ en Favoritos avisa "Quitamos X" con "Deshacer"; en el plan vuelve a su lugar y en favoritos, al final. El foco pasa a la receta siguiente. El aviso dura 8 s si tiene botón y se pausa con el mouse o el foco encima. Si se cierra la sesión, un "Deshacer" pendiente se va. Prueba nueva: `scripts/probar-plan.mjs`. Para medir el foco en el navegador integrado, la página necesita antes un clic de verdad: si no, `document.hasFocus()` da `false` y los eventos no llegan.
