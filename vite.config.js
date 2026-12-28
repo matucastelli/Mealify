@@ -57,7 +57,7 @@ export default defineConfig(({ mode }) => {
 
     return {
         plugins: [react(), apiLocal()],
-        // La página de privacidad es aparte de la app: Google pide una dirección propia
-        build: { rollupOptions: { input: ["index.html", "privacidad.html"] } },
+        // Privacidad y términos son páginas aparte de la app: Google pide direcciones propias
+        build: { rollupOptions: { input: ["index.html", "privacidad.html", "terminos.html"] } },
     };
 });

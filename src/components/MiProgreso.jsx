@@ -103,7 +103,7 @@ function TarjetaDatos({ perfil, onGuardar, onAviso }) {
     return (
         <form id="form-datos" ref={formulario} className="tarjeta-progreso" onSubmit={guardar} noValidate>
             <h3>Tus datos</h3>
-            <p className="datos-intro">Con ellos estimamos cuántas calorías necesitás por día y cómo repartirlas en macros: proteínas, grasas y carbohidratos.</p>
+            <p className="datos-intro">Con ellos estimamos cuántas calorías necesitás por día y cómo repartirlas en macros: proteínas, grasas y carbohidratos. Son opcionales: al guardarlos aceptás que los usemos para esto.</p>
             <div className="campos-perfil">
                 {CAMPOS.map(campo => (
                     <CampoPerfil key={campo} campo={campo} idFormulario="datos" valores={valores} errores={errores} onCambiar={cambiar} />

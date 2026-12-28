@@ -3622,6 +3622,7 @@ form + .ingreso-ayuda {
 }
 
 .privacidad p + p,
+.privacidad ul + p,
 .privacidad li + li {
     margin-top: var(--espaciado-chico);
 }

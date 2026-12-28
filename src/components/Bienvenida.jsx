@@ -92,7 +92,7 @@ export default function Bienvenida({ abierta, objetivo, cuentaCreada, previo, on
         <Modal id="modal-bienvenida" abierto={abierta} onCerrar={onOmitir} idTitulo="titulo-bienvenida" idBotonCerrar="btnCerrarBienvenida">
             <form onSubmit={avanzar} noValidate>
                 <h3 id="titulo-bienvenida">{cuentaCreada && "Tu cuenta está creada. "}Calculemos tu objetivo</h3>
-                <p className="bienvenida-intro">{previo && `${previo.replace(/\.$/, "")}. `}Con tus datos estimamos cuántas calorías necesitás por día y cómo repartirlas en macros: proteínas, grasas y carbohidratos. Los podés cambiar cuando quieras en Mi progreso.</p>
+                <p className="bienvenida-intro">{previo && `${previo.replace(/\.$/, "")}. `}Con tus datos estimamos cuántas calorías necesitás por día y cómo repartirlas en macros: proteínas, grasas y carbohidratos. Son opcionales: al guardarlos aceptás que los usemos para esto, y los podés cambiar cuando quieras en Mi progreso.</p>
                 <p className="bienvenida-paso">Paso {paso + 1} de {PASOS.length}</p>
                 <div className="bienvenida-avance" aria-hidden="true">
                     {PASOS.map((_, i) => <div key={i} className={i <= paso ? "hecho" : ""}><span></span></div>)}

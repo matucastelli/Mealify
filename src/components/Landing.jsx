@@ -148,6 +148,13 @@ export default function Landing({ oculto, onEmpezar, onYaTengoCuenta }) {
                             <i className="fa-solid fa-shield-halved" aria-hidden="true"></i> Privacidad
                         </a>
                     )}
+                    <a href="/terminos.html">
+                        <i className="fa-solid fa-file-lines" aria-hidden="true"></i> Términos
+                    </a>
+                    {/* El plan gratis de Spoonacular exige este link: no sacarlo */}
+                    <a href="https://spoonacular.com/food-api" target="_blank" rel="noopener noreferrer">
+                        <i className="fa-solid fa-utensils" aria-hidden="true"></i> Recetas de spoonacular
+                    </a>
                 </div>
             </footer>
         </div>

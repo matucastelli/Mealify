@@ -233,12 +233,12 @@ export default function ModalIngreso({ pendiente, onCerrar, onListo }) {
                 <>
                     <button type="button" className="btn-link ingreso-link" onClick={() => irA("recuperar")}>¿Olvidaste tu contraseña?</button>
                     <p className="ingreso-cambio">¿No tenés cuenta? <button type="button" className="btn-link" onClick={() => irA("crear")}>Creá una</button></p>
+                    <p className="ingreso-ayuda">Si entrás con Google por primera vez, creamos tu cuenta y aceptás los <LinkTerminos />. <LinkPrivacidad /></p>
                 </>
             )}
             {paso === "crear" && (
                 <p className="ingreso-ayuda">
-                    Guardamos tu mail y lo que cargues en la app, y podés borrarlo todo cuando quieras.{" "}
-                    <a href="/privacidad.html" target="_blank" rel="noopener noreferrer">Privacidad</a>
+                    Al crear tu cuenta aceptás los <LinkTerminos />. Guardamos tu mail y lo que cargues en la app, y podés borrarlo todo cuando quieras. <LinkPrivacidad />
                 </p>
             )}
             {paso === "recuperar" && (
@@ -257,4 +257,13 @@ export default function ModalIngreso({ pendiente, onCerrar, onListo }) {
             )}
         </Modal>
     );
+}
+
+// En otra pestaña, para no perder lo que se estaba escribiendo
+function LinkTerminos() {
+    return <a href="/terminos.html" target="_blank" rel="noopener noreferrer">Términos de uso</a>;
+}
+
+function LinkPrivacidad() {
+    return <a href="/privacidad.html" target="_blank" rel="noopener noreferrer">Privacidad</a>;
 }

@@ -39,6 +39,7 @@ Aplicación web para buscar recetas, guardar tus favoritas y planificar tus comi
 Mealify/
 ├── index.html           # Shell de Vite (monta React en #root)
 ├── privacidad.html      # Página de privacidad
+├── terminos.html        # Términos de uso
 ├── style.css
 ├── vite.config.js       # Incluye el plugin que sirve /api en desarrollo
 ├── public/              # Logo, íconos e imagen para compartir
