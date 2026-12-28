@@ -1,4 +1,5 @@
 // Validaciones y mensajes del ingreso (funciones puras, sin React ni Supabase).
+import { enumerar } from "./textos.js";
 
 export const AVISO_CUENTA_CREADA = "Listo: tu cuenta está creada";
 
@@ -8,25 +9,28 @@ export const LARGO_CONTRASENA = 8;
 
 // Lo que tiene que tener una contraseña nueva. Solo cuentan las letras sin tilde y los símbolos
 // que acepta Supabase: con otros, la app diría que está bien y Supabase la rechazaría.
-// El largo va último porque al sumar lo que falta también crece
+// Cada regla devuelve lo que le falta, o una lista vacía
 const REGLAS_CONTRASENA = [
-    {
-        cumple: contrasena => /[a-z]/.test(contrasena) && /[A-Z]/.test(contrasena),
-        falta: contrasena => /[a-z]/.test(contrasena) ? "una mayúscula" : "una minúscula",
+    contrasena => [...(/[a-z]/.test(contrasena) ? [] : ["minúscula"]), ...(/[A-Z]/.test(contrasena) ? [] : ["mayúscula"])],
+    contrasena => /[0-9]/.test(contrasena) ? [] : ["número"],
+    contrasena => /[!@#$%^&*()_+\-=[\]{};'\\:"|<>?,./`~]/.test(contrasena) ? [] : ["símbolo"],
+    contrasena => {
+        const faltan = LARGO_CONTRASENA - contrasena.length;
+        return faltan > 0 ? [`${faltan} ${faltan === 1 ? "carácter" : "caracteres"}`] : [];
     },
-    { cumple: contrasena => /[0-9]/.test(contrasena), falta: () => "un número" },
-    { cumple: contrasena => /[!@#$%^&*()_+\-=[\]{};'\\:"|<>?,./`~]/.test(contrasena), falta: () => "un símbolo, como ! o #" },
-    { cumple: contrasena => contrasena.length >= LARGO_CONTRASENA, falta: () => `llegar a ${LARGO_CONTRASENA} caracteres` },
 ];
 
 export const CANTIDAD_REGLAS = REGLAS_CONTRASENA.length;
 
-// Cuántas reglas cumple y qué le falta (lo primero de la lista, o null si no falta nada)
+// Cuántas reglas cumple y todo lo que le falta: "número, símbolo y 2 caracteres", o null si nada
 export function revisarContrasena(contrasena) {
-    const pendientes = REGLAS_CONTRASENA.filter(regla => !regla.cumple(contrasena));
+    const pendientes = REGLAS_CONTRASENA.map(regla => regla(contrasena)).filter(faltas => faltas.length > 0);
+    const faltas = pendientes.flat();
+    // Quien ya puso uno que no se acepta (como ¿) necesita un ejemplo
+    const soloSimbolo = faltas.length === 1 && faltas[0] === "símbolo";
     return {
         cumplidas: CANTIDAD_REGLAS - pendientes.length,
-        falta: pendientes[0]?.falta(contrasena) ?? null,
+        falta: faltas.length === 0 ? null : soloSimbolo ? "símbolo, como ! o #" : enumerar(faltas),
     };
 }
 
@@ -64,7 +68,7 @@ export function validarContrasena(contrasena) {
 export function validarContrasenaNueva(contrasena) {
     if (contrasena === "") return "Elegí una contraseña.";
     const { falta } = revisarContrasena(contrasena);
-    if (falta) return `Falta ${falta}.`;
+    if (falta) return `Falta: ${falta}.`;
 }
 
 export function validarRepetida(contrasena, repetida) {

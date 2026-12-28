@@ -2,6 +2,7 @@ import { useState } from "react";
 import CampoPerfil, { CampoNumero, valoresIniciales } from "./CamposPerfil.jsx";
 import BarrasMacros, { NumeroAnimado } from "./BarrasMacros.jsx";
 import TarjetaPeso from "./TarjetaPeso.jsx";
+import { enfocarError, mostrarErrores } from "../lib/errores.js";
 import { calcularObjetivo, filasMacros, formatearNumero, validarPerfil, REPARTO_RECOMENDADO, RANGOS } from "../lib/macros.js";
 
 const CAMPOS = ["sexo", "edad", "altura", "peso", "actividad", "meta"];
@@ -39,7 +40,7 @@ function TarjetaDatos({ perfil, onGuardar, onAviso }) {
         e.preventDefault();
         const resultado = validarPerfil(valores);
         if (Object.keys(resultado.errores).length > 0) {
-            setErrores(resultado.errores);
+            mostrarErrores(e.currentTarget, () => setErrores(resultado.errores));
             return;
         }
         onGuardar(resultado.valores);
@@ -132,8 +133,11 @@ function EditorReparto({ perfil, onGuardar, onCancelar }) {
         if (Object.keys(resultado.errores).length === 0) setUltimoValido(resultado.valores);
     }
 
-    function guardar() {
-        if (hayErrores) return;
+    function guardar(e) {
+        if (hayErrores) {
+            enfocarError(e.currentTarget.closest(".editor-reparto"));
+            return;
+        }
         const esRecomendado = validos.proteinaPorKg === REPARTO_RECOMENDADO.proteinaPorKg && validos.grasasPct === REPARTO_RECOMENDADO.grasasPct;
         onGuardar(esRecomendado ? null : validos);
     }

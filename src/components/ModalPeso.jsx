@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Modal from "./Modal.jsx";
+import { mostrarErrores } from "../lib/errores.js";
 import { formatearNumero, validarPerfil } from "../lib/macros.js";
 import { fechaDeHoy, formatearFecha } from "../lib/pesos.js";
 
@@ -26,7 +27,7 @@ function FormularioPeso({ pesoInicial, onGuardar }) {
         if (!fecha) nuevosErrores.fecha = "Elegí una fecha.";
         else if (fecha > hoy) nuevosErrores.fecha = "La fecha no puede ser después de hoy.";
         if (Object.keys(nuevosErrores).length > 0) {
-            setErrores(nuevosErrores);
+            mostrarErrores(e.currentTarget, () => setErrores(nuevosErrores));
             return;
         }
         onGuardar(fecha, valores.peso);

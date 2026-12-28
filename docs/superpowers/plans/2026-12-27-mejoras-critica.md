@@ -158,6 +158,8 @@ assert.equal(seCompra("water chestnuts"), true);
 # Etapa B: antes de abrir las cuentas
 
 ## B1. Ventanas de la cuenta (F22, F26, F27, F32, F38, F39, F41, F44)
+**Hecho el 2026-12-28.**
+
 - **F22:** los favoritos del dispositivo y de la cuenta se **suman** en lugar de borrarse. Cambia lo decidido el 2026-12-26 ("gana la cuenta"); el plan sigue eligiéndose. Si solo difieren los favoritos, no se pregunta nada. El botón dice la consecuencia: "Usar el plan de mi cuenta" o "Usar el de este dispositivo". Pruebas en `probar-cuenta.mjs`.
 - **F26:** al enviar con errores, el foco va al primer campo con error, en ingreso, contraseña, perfil y peso.
 - **F27:** cambiar la contraseña pide la actual y la comprueba antes de guardar. En recuperar no se pide.

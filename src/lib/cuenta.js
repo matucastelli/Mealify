@@ -46,6 +46,17 @@ export function confirmarCodigoContrasena(email, codigo) {
     return pedir(supabase.auth.verifyOtp({ type: "recovery", email, token: codigo }));
 }
 
+// Supabase no comprueba la contraseña actual al cambiarla: se comprueba volviendo a entrar
+export async function comprobarContrasena(email, contrasena) {
+    try {
+        await entrar(email, contrasena);
+        return true;
+    } catch (error) {
+        if (error.codigo === "invalid_credentials") return false;
+        throw error;
+    }
+}
+
 export function cambiarContrasena(contrasena) {
     return pedir(supabase.auth.updateUser({ password: contrasena }));
 }

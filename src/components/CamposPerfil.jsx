@@ -63,7 +63,7 @@ function OpcionesBotones({ id, etiqueta, opciones, valor, error, onCambiar }) {
     const [recienElegida, setRecienElegida] = useState(null);
     const elegida = opciones.find(opcion => opcion.valor === valor);
     return (
-        <fieldset className="campo-perfil" aria-describedby={error ? `${id}-error` : undefined}>
+        <fieldset className="campo-perfil" data-con-error={error ? "" : undefined} aria-describedby={error ? `${id}-error` : undefined}>
             <legend>{etiqueta}</legend>
             <div className={`opciones-botones ${opciones.length > 3 ? "opciones-muchas" : ""}`}>
                 {opciones.map(opcion => (
