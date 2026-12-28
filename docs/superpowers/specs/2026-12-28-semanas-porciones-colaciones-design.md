@@ -1,6 +1,6 @@
 # Segunda tanda: semanas, porciones y colaciones
 
-> Diseño armado con el usuario el 2026-12-28. Estado: **falta que lo apruebe**.
+> Diseño armado con el usuario el 2026-12-28. Estado: **aprobado**.
 
 ## Objetivo
 Que Mealify sirva para usarla todas las semanas, antes de prender las cuentas en producción:
