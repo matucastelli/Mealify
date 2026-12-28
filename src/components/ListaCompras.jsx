@@ -86,7 +86,7 @@ function CocinoPara({ personas, onCambiar }) {
                 <p className="cocino-para-titulo" aria-live="polite">
                     <i className="fa-solid fa-user-group" aria-hidden="true"></i> Cocino para {personas} {personas === 1 ? "persona" : "personas"}
                 </p>
-                <p className="cocino-para-ayuda">Una porción de cada receta por persona</p>
+                <p className="cocino-para-ayuda">Con las porciones de tu plan</p>
             </div>
             <div className="cocino-para-pasos">
                 {botonPaso(-1, "−", "Una persona menos")}

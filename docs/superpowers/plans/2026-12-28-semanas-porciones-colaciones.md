@@ -191,17 +191,17 @@ assert.deepEqual(diferencias(filas, filasDesdeLocal(localDesdeFilas(filas), fila
 - `macrosDelDia` multiplica por las porciones y redondea al final, no en cada comida.
 - `porcionesEnElPlan(plan)` → `Map` de id → `{ veces, porciones }`; `armarListaCompras` usa las porciones para las cantidades y las veces para el "×2" del texto.
 
-- [ ] Pruebas: 6 porciones de 135 kcal dan 810; `6 × 2 personas ÷ rinde 4` = 3 veces los ingredientes; la misma receta con ½ el lunes y 2 el jueves suma 2,5; mover y repetir conservan las porciones; `siguientePorcion(12, 1)` y `siguientePorcion(0.5, -1)` dan `null`.
-- [ ] Verlas fallar, programar, verlas pasar.
+- [x] Pruebas: 6 porciones de 135 kcal dan 810; `6 × 2 personas ÷ rinde 4` = 3 veces los ingredientes; la misma receta con ½ el lunes y 2 el jueves suma 2,5; mover y repetir conservan las porciones; `siguientePorcion(12, 1)` y `siguientePorcion(0.5, -1)` dan `null`.
+- [x] Verlas fallar, programar, verlas pasar.
 
 ## 3.2. En pantalla
 **Archivos:** nuevo `src/components/PorcionesPlan.jsx`; `Planificador.jsx`, `ListaCompras.jsx`, `App.jsx`, `style.css`.
 
-- [ ] `PorcionesPlan({ porciones, nombre, abierto, onAbrir, onCerrar, onCambiar })`: la etiqueta y, abierta, "Porciones por persona" con − y +. Una sola abierta a la vez. Se cierra al tocar afuera o con Escape, y el foco vuelve a la etiqueta. El número se anuncia a los lectores de pantalla. En los límites, el botón queda `aria-disabled`.
-- [ ] Tocar la etiqueta o los botones no empieza un arrastre.
-- [ ] Hasta la parte 4, el aviso provisorio de la receta (`avisoPorciones`) recibe `porciones × personas`, para no contradecir a la lista.
-- [ ] "Una porción de cada receta por persona" en la lista pasa a "Con las porciones de tu plan".
-- [ ] Recorrido: subir de 1 a 6 con los ingredientes tildados muestra un solo aviso; "Deshacer" vuelve a tildarlos; bajar a 1 los tilda solo.
+- [x] `PorcionesPlan({ porciones, nombre, abierto, onAbrir, onCerrar, onCambiar })`: la etiqueta y, abierta, "Porciones por persona" con − y +. Una sola abierta a la vez. Se cierra al tocar afuera o con Escape, y el foco vuelve a la etiqueta. El número se anuncia a los lectores de pantalla. En los límites, el botón queda `aria-disabled`.
+- [x] Tocar la etiqueta o los botones no empieza un arrastre.
+- [x] Hasta la parte 4, el aviso provisorio de la receta (`avisoPorciones`) recibe `porciones × personas`, para no contradecir a la lista.
+- [x] "Una porción de cada receta por persona" en la lista pasa a "Con las porciones de tu plan".
+- [x] Recorrido: subir de 1 a 6 con los ingredientes tildados muestra un solo aviso; "Deshacer" vuelve a tildarlos; bajar a 1 los tilda solo.
 - [ ] Cierre como en 1.6. Commit `feat: elegir las porciones de cada comida`.
 
 ---

@@ -126,6 +126,17 @@ caso("macros de un día", () => {
     assert.deepEqual(macrosDelDia(comidas({ desayuno: [], almuerzo: [], cena: [] }), recetas), { calorias: 0, proteinas: 0, grasas: 0, carbohidratos: 0, conDatos: 0, sinDatos: 0, simplesSinDatos: 0, sinMacros: [], vacias: ["desayuno", "almuerzo", "merienda", "cena"], completo: false });
 });
 
+caso("las porciones multiplican, y se redondea al final", () => {
+    const empanadillas = new Map([["6", { macros: { calorias: 135, proteinas: 5, grasas: 4, carbohidratos: 19 } }], ...recetas]);
+    const dia = (items) => ({ desayuno: [], almuerzo: items, merienda: [], cena: [], colaciones: [] });
+    const total = macrosDelDia(dia([{ id: "6", porciones: 6 }]), empanadillas);
+    assert.deepEqual([total.calorias, total.proteinas, total.conDatos], [810, 30, 1]);
+    // 543 ÷ 2 = 271,5 y 135 ÷ 2 = 67,5: son 339, no 272 + 68 = 340
+    assert.equal(macrosDelDia(dia([{ id: "2", porciones: 0.5 }, { id: "6", porciones: 0.5 }]), empanadillas).calorias, 339);
+    // Una sola media porción también da un número entero de calorías
+    assert.equal(macrosDelDia(dia([{ id: "2", porciones: 0.5 }]), empanadillas).calorias, 272);
+});
+
 caso("un día está completo con recetas con datos en todas las comidas", () => {
     assert.equal(macrosDelDia(comidas({ desayuno: ["1"], almuerzo: ["2"], merienda: ["1"], cena: ["1", "2"] }), recetas).completo, true);
     assert.deepEqual(macrosDelDia(comidas({ desayuno: [], almuerzo: ["2"], merienda: ["1"], cena: ["1"] }), recetas).vacias, ["desayuno"]);

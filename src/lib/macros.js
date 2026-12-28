@@ -114,7 +114,7 @@ export function estadoDelDia(consumidas, objetivo, cantidadRecetas, completo = t
 
 const MACROS = ["calorias", "proteinas", "grasas", "carbohidratos"];
 
-// Suma los macros de un día (todas las franjas). `recetas` es el Map de useRecetasDetalle:
+// Suma los macros de un día (todas las franjas), con las porciones de cada comida. `recetas` es el Map de useRecetasDetalle:
 // las que todavía cargan no cuentan, y las que no tienen macros (o fallaron) van a `sinDatos`.
 // Lo simple trae sus valores: sin calorías va a `sinDatos` (y a `simplesSinDatos`), y con calorías pero
 // sin macros, su nombre va a `sinMacros`. `vacias` son las comidas sin nada, menos las opcionales; está
@@ -132,11 +132,12 @@ export function macrosDelDia(dia, recetas) {
             return;
         }
         total.conDatos++;
-        MACROS.forEach(macro => total[macro] += macros[macro] ?? 0);
+        MACROS.forEach(macro => total[macro] += (macros[macro] ?? 0) * item.porciones);
         if (macros.proteinas == null) total.sinMacros.push(nombreSimple(item));
     });
-    // Los decimales de lo simple dejan restos como 31,299999999999997
+    // Recién al final, para no juntar redondeos. Los decimales de lo simple dejan restos como 31,299999999999997
     MACROS.forEach(macro => total[macro] = Math.round(total[macro] * 10) / 10);
+    total.calorias = Math.round(total.calorias);
     total.vacias = FRANJAS.filter(franja => !franja.opcional && dia[franja.valor].length === 0).map(franja => franja.valor);
     total.completo = total.vacias.length === 0 && total.conDatos === items.length;
     return total;

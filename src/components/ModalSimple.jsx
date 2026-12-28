@@ -20,7 +20,7 @@ export default function ModalSimple({ destino, onElegir, onElegirReceta, onCerra
     const comida = describirComida(destino, claveDeSemana());
 
     function elegir({ clave, nombre }) {
-        if (!onElegir(crearSimple(clave))) setRepetida(`${nombre} ya está en ${comida}.`);
+        if (!onElegir(crearSimple(clave))) setRepetida(`${nombre} ya está en ${comida}. Podés cambiar sus porciones en el plan.`);
     }
 
     // Al volver, el foco queda en el buscador: el botón que se tocó ya no está

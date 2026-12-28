@@ -1412,6 +1412,57 @@ button.receta-plan-ver {
     margin-left: auto;
 }
 
+/* Porciones por persona de cada comida: la etiqueta se cambia por − y + ahí mismo. Si no entra todo en
+   un renglón (las columnas de escritorio), el texto va arriba de los botones */
+.porciones-plan {
+    flex-basis: 100%;
+    padding: 0 4px 4px;
+}
+
+.porciones-plan-etiqueta {
+    min-height: 44px;
+    padding: 0 16px;
+    background-color: var(--color-suave);
+    border: none;
+    border-radius: 999px;
+    color: var(--color-primario);
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.porciones-plan-etiqueta i {
+    margin-left: 4px;
+    font-size: 0.75rem;
+}
+
+.porciones-plan-abierta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 var(--espaciado-chico);
+    font-size: 0.875rem;
+}
+
+.porciones-plan-pasos {
+    display: flex;
+    align-items: center;
+}
+
+.porciones-plan-pasos > span {
+    min-width: 2.5rem;
+    font-size: 1.1rem;
+    font-weight: 600;
+    text-align: center;
+}
+
+@media (hover: hover) {
+    .porciones-plan-etiqueta:hover {
+        background-color: #FBEBE1;
+    }
+}
+
 /* Recetas del plan sin cargar: mismo aviso en el Planificador y en la lista de compras */
 .aviso-faltantes {
     display: flex;

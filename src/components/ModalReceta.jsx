@@ -4,13 +4,13 @@ import Modal from "./Modal.jsx";
 import Estrella from "./Estrella.jsx";
 import ImagenReceta from "./ImagenReceta.jsx";
 import BarrasMacros, { NumeroAnimado } from "./BarrasMacros.jsx";
-import { avisoPorciones } from "../lib/porciones.js";
+import { avisoPorciones, textoPorciones } from "../lib/porciones.js";
 import { filasMacros } from "../lib/macros.js";
 import { traducirCategorias } from "../lib/traducciones.js";
 import { textoDesdeHtml } from "../lib/textoHtml.js";
 
-// `personas` es para cuántas se compra esta receta, o null si no está en el plan
-export default function ModalReceta({ abierto, receta, personas, esFavorito, onToggleFavorito, onAgregarPlan, onCerrar }) {
+// `porcionesPlan` son las de esa comida para todas las personas, o null si no se abrió desde el plan
+export default function ModalReceta({ abierto, receta, porcionesPlan, esFavorito, onToggleFavorito, onAgregarPlan, onCerrar }) {
     const esMovil = useEsMovil();
     const titulo = receta?.title;
     // Celular: fijas al pie de la hoja, con la ★ sola. Escritorio: junto a los datos
@@ -43,7 +43,7 @@ export default function ModalReceta({ abierto, receta, personas, esFavorito, onT
                     </span>
                     {!esMovil && acciones}
                 </div>
-                <AvisoPorciones porciones={receta?.servings} personas={personas} />
+                <AvisoPorciones rinde={receta?.servings} necesarias={porcionesPlan} />
                 <h3 className="modal-subtitulo">Ingredientes</h3>
                 <ul>
                     {receta?.extendedIngredients?.map((ingrediente, i) => (
@@ -87,7 +87,7 @@ function BarraTitulo({ titulo }) {
 function DatosReceta({ receta }) {
     const datos = [
         receta?.readyInMinutes > 0 && `${receta.readyInMinutes} min`,
-        receta?.servings > 0 && `${receta.servings} ${receta.servings === 1 ? "porción" : "porciones"}`,
+        receta?.servings > 0 && textoPorciones(receta.servings),
     ].filter(Boolean);
     if (datos.length === 0) return null;
 
@@ -98,8 +98,8 @@ function DatosReceta({ receta }) {
     );
 }
 
-function AvisoPorciones({ porciones, personas }) {
-    const aviso = avisoPorciones(porciones, personas);
+function AvisoPorciones({ rinde, necesarias }) {
+    const aviso = avisoPorciones(rinde, necesarias);
     if (aviso == null) return null;
     return (
         <p className="aviso-porciones">

@@ -1,5 +1,6 @@
 import { DIAS, FRANJAS, MAX_PERSONAS } from "./constantes.js";
 import { actualizarClaves } from "./ingredientes.js";
+import { PASOS_PORCIONES } from "./porciones.js";
 import { claveDeSemana } from "./semana.js";
 
 export function getFavoritos() {
@@ -41,7 +42,7 @@ export function crearPlanVacio() {
     return Object.fromEntries(DIAS.map(dia => [dia.valor, Object.fromEntries(FRANJAS.map(franja => [franja.valor, []]))]));
 }
 
-const esPorcionValida = (porciones) => porciones === 0.5 || (Number.isInteger(porciones) && porciones >= 1 && porciones <= 12);
+const esPorcionValida = (porciones) => PASOS_PORCIONES.includes(porciones);
 
 // Completa lo que falte y descarta lo que esta versión no entiende. Los planes de antes tenían solo ids
 function leerPlan(guardado) {
@@ -120,6 +121,13 @@ export function insertarReceta(item, semana, dia, franja, indice) {
     plan[dia][franja].splice(indice, 0, item);
     guardarPlan(semana, plan);
     return true;
+}
+
+export function cambiarPorciones(id, semana, dia, franja, porciones) {
+    const plan = getPlan(semana);
+    if (!tiene(plan[dia][franja], id) || !esPorcionValida(porciones)) return;
+    plan[dia][franja] = plan[dia][franja].map(item => item.id === id ? { ...item, porciones } : item);
+    guardarPlan(semana, plan);
 }
 
 // Dentro de la misma semana. Sin índice de destino, la receta va al final de la franja

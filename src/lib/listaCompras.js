@@ -7,14 +7,14 @@ const SIN_PASILLO = "Otros";
 
 // Junta los ingredientes de todas las recetas del plan: una fila por ingrediente,
 // con el total sumado en g, ml o unidades y el paquete a comprar.
-// De cada receta se cuenta una porción por persona, por cada vez que aparece en el plan.
-export function armarListaCompras(recetas, ocultas, { veces = new Map(), personas = 1 } = {}) {
+// De cada receta se cuentan sus porciones en el plan (ver porcionesEnElPlan) por persona.
+export function armarListaCompras(recetas, ocultas, { enElPlan = new Map(), personas = 1 } = {}) {
     const ingredientes = new Map();
 
     recetas.filter(Boolean).forEach(receta => {
-        const vecesReceta = veces.get(String(receta.id)) ?? 1;
-        const porciones = vecesReceta * personas / (receta.servings || 1);
-        const titulo = vecesReceta > 1 ? `${receta.title} ×${vecesReceta}` : receta.title;
+        const { veces, porciones } = enElPlan.get(String(receta.id)) ?? { veces: 1, porciones: 1 };
+        const recetasEnteras = porciones * personas / (receta.servings || 1);
+        const titulo = veces > 1 ? `${receta.title} ×${veces}` : receta.title;
 
         receta.extendedIngredients?.forEach(ingrediente => {
             // La clave sale del nombre en inglés (así se guardan marcados y ocultos); se muestra en español
@@ -37,7 +37,7 @@ export function armarListaCompras(recetas, ocultas, { veces = new Map(), persona
 
             const actual = ingredientes.get(clave);
             const cantidad = aBase(ingrediente);
-            if (cantidad) actual.totales[cantidad.tipo] += cantidad.valor * porciones;
+            if (cantidad) actual.totales[cantidad.tipo] += cantidad.valor * recetasEnteras;
             if (receta.title) actual.recetas.add(titulo);
         });
     });
@@ -55,7 +55,7 @@ function redondearTotales(totales) {
     return Object.fromEntries(Object.entries(totales).map(([tipo, valor]) => [tipo, Math.round(valor * 1e6) / 1e6]));
 }
 
-// Al cambiar las personas o las recetas, lo ya comprado puede no alcanzar. `ingredientes` es la lista
+// Al cambiar las personas, las porciones o las recetas, lo ya comprado puede no alcanzar. `ingredientes` es la lista
 // completa de la semana y `comprado`, un Map de clave → { totales, comprar, estado } con cuánto se
 // compró de cada cosa. Lo tildado que no está ahí se anota con lo que hace falta ahora.
 // Devuelve el `comprado` nuevo (el mismo si no cambió), las claves que `faltan` y las que `alcanzan` otra vez
@@ -102,11 +102,12 @@ export function agruparPorPasillo(ingredientes) {
     return grupos;
 }
 
-// Cuántas veces aparece cada receta en la semana: Map de id → veces
-export function vecesEnElPlan(plan) {
-    const veces = new Map();
-    Object.values(plan).forEach(dia => {
-        Object.values(dia).flat().filter(({ id }) => !esSimple(id)).forEach(({ id }) => veces.set(id, (veces.get(id) ?? 0) + 1));
+// Cuántas veces aparece cada receta en la semana y sus porciones sumadas: Map de id → { veces, porciones }
+export function porcionesEnElPlan(plan) {
+    const enElPlan = new Map();
+    Object.values(plan).flatMap(dia => Object.values(dia).flat()).filter(({ id }) => !esSimple(id)).forEach(({ id, porciones }) => {
+        const anterior = enElPlan.get(id) ?? { veces: 0, porciones: 0 };
+        enElPlan.set(id, { veces: anterior.veces + 1, porciones: anterior.porciones + porciones });
     });
-    return veces;
+    return enElPlan;
 }
