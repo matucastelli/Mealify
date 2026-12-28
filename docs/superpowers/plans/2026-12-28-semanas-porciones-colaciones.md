@@ -176,7 +176,7 @@ assert.deepEqual(diferencias(filas, filasDesdeLocal(localDesdeFilas(filas), fila
 - [x] Si ya está en esa comida: "Banana ya está en Lunes · Merienda." (desde la parte 3 suma "Podés cambiar las porciones.").
 - [x] Textos: "1 comida sin datos" en lugar de "1 receta sin datos" si es algo simple; "Sin contar proteínas, grasas ni carbohidratos de Medialuna".
 - [x] Computadora: fila de merienda y fila de colaciones en la grilla, y arrastrar entre todas.
-- [ ] Cierre como en 1.6. Commit `feat: sumar merienda y colaciones al plan`.
+- [x] Cierre como en 1.6. Commit `feat: sumar merienda y colaciones al plan`.
 
 ---
 
