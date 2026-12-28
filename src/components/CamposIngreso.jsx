@@ -51,18 +51,18 @@ export function CampoContrasena({
 }
 
 // Barra que se llena con cada regla cumplida, y al lado qué falta. Con un error a la vista el texto
-// se oculta, porque dirían lo mismo
+// se oculta, porque dirían lo mismo (salvo con el campo vacío: el error no dice las reglas)
 function SeguridadContrasena({ contrasena, conError }) {
     const { cumplidas, falta } = revisarContrasena(contrasena);
     const texto = contrasena === "" ? `${LARGO_CONTRASENA} caracteres o más, con mayúscula, minúscula, número y símbolo`
         : falta === null ? "Listo: tiene todo lo necesario"
-        : `${cumplidas === CANTIDAD_REGLAS - 1 ? "Casi: falta" : "Falta"} ${falta}`;
+        : `Falta: ${falta}`;
     return (
         <>
             <div className={`barra-seguridad ${falta === null ? "completa" : ""}`} aria-hidden="true">
                 {Array.from({ length: CANTIDAD_REGLAS }, (_, i) => <span key={i} className={i < cumplidas ? "cumplida" : ""}></span>)}
             </div>
-            <p role="status" className="campo-ayuda">{!conError && texto}</p>
+            <p role="status" className="campo-ayuda">{(!conError || contrasena === "") && texto}</p>
         </>
     );
 }
@@ -129,7 +129,8 @@ export function CampoCodigo({ valor, error, idDescripcion, onCambiar }) {
                     <span key={i} className={`casillero ${enfocado && i === activo ? "activo" : ""}`} aria-hidden="true">{valor[i]}</span>
                 ))}
             </div>
-            {error && <p id="ingreso-codigo-error" className="mensaje-error">{error}</p>}
+            {/* Llega después de enviarlo, con el foco quizás ya en el campo: tiene que leerse solo */}
+            {error && <p id="ingreso-codigo-error" className="mensaje-error" role="alert">{error}</p>}
         </div>
     );
 }

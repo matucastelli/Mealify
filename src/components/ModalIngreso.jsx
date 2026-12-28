@@ -5,6 +5,7 @@ import {
     cambiarContrasena, confirmarCodigoContrasena, confirmarCuenta, crearCuenta, entrar,
     entrarConGoogle, pedirCodigoContrasena, reenviarCodigoCuenta,
 } from "../lib/cuenta.js";
+import { mostrarErrores } from "../lib/errores.js";
 import { AVISO_CUENTA_CREADA, LARGO_CODIGO, validarCodigo, validarContrasena, validarEmail, validarNuevaYRepetida } from "../lib/ingreso.js";
 
 const TITULOS = {
@@ -36,6 +37,8 @@ export default function ModalIngreso({ pendiente, onCerrar, onListo }) {
     const [paso, setPaso] = useState(pendiente ? "crear" : "entrar");
     // Para qué es el código: "crear" o "recuperar"
     const [motivo, setMotivo] = useState(null);
+    // Desde dónde se pidió el código: ahí lleva "Volver", con el mail cargado para corregirlo
+    const [pasoPrevio, setPasoPrevio] = useState(null);
     const [email, setEmail] = useState("");
     const [contrasena, setContrasena] = useState("");
     const [repetida, setRepetida] = useState("");
@@ -65,6 +68,7 @@ export default function ModalIngreso({ pendiente, onCerrar, onListo }) {
 
     function irAlCodigo(nuevoMotivo) {
         setMotivo(nuevoMotivo);
+        setPasoPrevio(paso);
         irA("codigo");
     }
 
@@ -72,8 +76,9 @@ export default function ModalIngreso({ pendiente, onCerrar, onListo }) {
         if (montada.current) onListo(texto, esNueva);
     }
 
-    // Un pedido a la vez; si falla, el mensaje queda en la ventana
-    async function ejecutar(accion) {
+    // Un pedido a la vez; si falla, el mensaje queda en la ventana. Con `formulario`, un código
+    // equivocado se marca en su campo
+    async function ejecutar(accion, formulario) {
         if (enviando) return;
         setEnviando(true);
         setErrores({});
@@ -81,7 +86,8 @@ export default function ModalIngreso({ pendiente, onCerrar, onListo }) {
         try {
             await accion();
         } catch (error) {
-            setErrores({ general: error.message });
+            if (formulario && error.codigo === "otp_expired") mostrarErrores(formulario, () => setErrores({ codigo: error.message }));
+            else setErrores({ general: error.message });
         } finally {
             setEnviando(false);
         }
@@ -135,13 +141,16 @@ export default function ModalIngreso({ pendiente, onCerrar, onListo }) {
 
     function enviar(e) {
         e.preventDefault();
+        const formulario = e.currentTarget;
         const encontrados = validar();
         if (encontrados) {
-            setErrores(encontrados);
-            setMensaje("");
+            mostrarErrores(formulario, () => {
+                setErrores(encontrados);
+                setMensaje("");
+            });
             return;
         }
-        ejecutar(ACCIONES[paso]);
+        ejecutar(ACCIONES[paso], formulario);
     }
 
     function reenviar() {
@@ -243,7 +252,7 @@ export default function ModalIngreso({ pendiente, onCerrar, onListo }) {
                             ? "¿No te llegó? Mirá en el correo no deseado. Si ya tenías cuenta, probá con Google o recuperá tu contraseña."
                             : "¿No te llegó? Mirá en el correo no deseado y fijate que el mail esté bien escrito."}
                     </p>
-                    <button type="button" className="btn-link ingreso-link" onClick={() => irA(motivo === "crear" ? "entrar" : "recuperar")}>Volver</button>
+                    <button type="button" className="btn-link ingreso-link" onClick={() => irA(pasoPrevio)}>Volver</button>
                 </>
             )}
         </Modal>

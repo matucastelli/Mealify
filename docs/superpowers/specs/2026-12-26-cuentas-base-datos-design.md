@@ -136,9 +136,10 @@ Los componentes no cambian: siguen usando los hooks, que por dentro pasan a habl
 | Es otra cuenta | — | — | Se borra la copia y se cargan los datos de esta |
 | No está | Vacío | — | Se cargan los datos de la cuenta |
 | No está | Con datos | Vacía | Se sube todo y se avisa: "Pasamos tus datos a tu cuenta" |
-| No está | Con datos | Con datos | Ventana "¿Con qué plan seguimos?" |
+| No está | Con datos | Con datos | Ventana "¿Con qué plan seguimos?". Si solo difieren los favoritos, se suman sin preguntar |
 
 **La ventana** muestra los dos planes con su cantidad de recetas y sus días; viene marcado el de la cuenta. Abajo dice qué queda como en la cuenta y qué se borra del dispositivo.
+- Los favoritos del dispositivo se suman a los de la cuenta (decidido el 2026-12-28; antes ganaba la cuenta).
 - Si se elige el del dispositivo, reemplaza al de la cuenta y viaja con sus compras marcadas y ocultas.
 - Si los planes son iguales o el del dispositivo está vacío, no hay nada que elegir: solo informa qué se borra. Si el de la cuenta está vacío, viene marcado el del dispositivo.
 - Cerrarla con × o Escape cancela el ingreso y no borra nada.

@@ -369,6 +369,9 @@ function deLaCuenta() {
     return datos;
 }
 
+// Los de la cuenta primero y después los que solo estaban en el dispositivo
+const sumados = () => [receta(30), receta(70), receta(10), receta(20)];
+
 const decidir = (dispositivo, cuenta) => decidirMigracion(filasDesdeLocal(dispositivo), filasDesdeLocal(cuenta));
 
 await caso("qué hacer según lo que hay de cada lado", () => {
@@ -380,9 +383,11 @@ await caso("qué hacer según lo que hay de cada lado", () => {
         accion: "preguntar",
         planes: { cuenta: { recetas: 1, dias: "martes" }, dispositivo: { recetas: 4, dias: "lunes y domingo" } },
         marcado: "cuenta",
-        // El favorito 30 está en los dos lados: ese no se pierde
-        perdidas: { favoritos: 2, pesos: 2, perfil: true, compras: 3 },
+        // Los favoritos se suman: no se pierde ninguno
+        perdidas: { pesos: 2, perfil: true, compras: 3 },
     });
+    const conOtrosFavoritos = { ...completos(), favoritos: [receta(30), receta(70)] };
+    assert.equal(decidir(conOtrosFavoritos, completos()).accion, "cargar");
 });
 
 await caso("sin planes para elegir solo informa; con el de la cuenta vacío, viene marcado el del dispositivo", () => {
@@ -404,16 +409,18 @@ await caso("días y pérdidas en palabras", () => {
     assert.equal(dias("lunes", "martes"), "lunes y martes");
     assert.equal(dias("lunes", "miercoles", "viernes"), "lunes, miércoles y viernes");
     assert.equal(dias("sabado"), "sábado");
-    const perdidas = { favoritos: 5, pesos: 1, perfil: true, compras: 2 };
-    assert.equal(describirPerdidas(perdidas, "cuenta"), "5 favoritos, 1 peso, tu perfil y 2 compras tildadas u ocultas");
-    assert.equal(describirPerdidas(perdidas, "dispositivo"), "5 favoritos, 1 peso y tu perfil");
-    assert.equal(describirPerdidas({ favoritos: 0, pesos: 0, perfil: false, compras: 0 }, "cuenta"), "");
+    const perdidas = { pesos: 1, perfil: true, compras: 2 };
+    assert.equal(describirPerdidas(perdidas, "cuenta"), "1 registro de peso, tu perfil y 2 compras tildadas u ocultas");
+    assert.equal(describirPerdidas(perdidas, "dispositivo"), "1 registro de peso y tu perfil");
+    assert.equal(describirPerdidas({ pesos: 0, perfil: false, compras: 0 }, "cuenta"), "");
 });
 
 await caso("lo guardado en el dispositivo, en palabras", () => {
+    // Los favoritos solos siempre se suman: no hay nada que avisar
+    const siYaTiene = " Si ya tiene datos, te avisamos antes de borrar algo.";
     assert.equal(describirGuardado(vacios()), "");
-    assert.equal(describirGuardado(completos()), "Tenés 3 favoritos, un plan, 2 pesos y tu perfil guardados acá. Entrá y los pasamos a tu cuenta.");
-    assert.equal(describirGuardado({ ...vacios(), plan: completos().plan }), "Tenés un plan guardado acá. Entrá y lo pasamos a tu cuenta.");
+    assert.equal(describirGuardado(completos()), `Tenés 3 favoritos, un plan, 2 registros de peso y tu perfil guardados acá. Entrá y los pasamos a tu cuenta.${siYaTiene}`);
+    assert.equal(describirGuardado({ ...vacios(), plan: completos().plan }), `Tenés un plan guardado acá. Entrá y lo pasamos a tu cuenta.${siYaTiene}`);
     assert.equal(describirGuardado({ ...vacios(), favoritos: [receta(1)] }), "Tenés 1 favorito guardado acá. Entrá y lo pasamos a tu cuenta.");
     assert.equal(describirGuardado({ ...vacios(), favoritos: [receta(1), receta(2)] }), "Tenés 2 favoritos guardados acá. Entrá y los pasamos a tu cuenta.");
 });
@@ -494,8 +501,9 @@ await caso("seguir con el plan de la cuenta", async () => {
     assert.deepEqual([d.datos, d.dueno], [completos(), null]);
     await d.migrador.elegir("cuenta");
     await d.sinc.terminar();
-    assert.deepEqual([d.datos, cuenta.datos()], [deLaCuenta(), deLaCuenta()]);
-    assert.deepEqual([d.pregunta, d.dueno, cuenta.guardados], [null, "ana", []]);
+    const esperado = { ...deLaCuenta(), favoritos: sumados() };
+    assert.deepEqual([d.datos, cuenta.datos()], [esperado, esperado]);
+    assert.deepEqual([d.pregunta, d.dueno, cuenta.guardados], [null, "ana", ["poner favoritos"]]);
 });
 
 await caso("seguir con el plan del dispositivo: viaja con sus compras y el resto es de la cuenta", async () => {
@@ -505,9 +513,51 @@ await caso("seguir con el plan del dispositivo: viaja con sus compras y el resto
     await d.migrador.elegir("dispositivo");
     await d.sinc.terminar();
     const { plan, marcadas, ocultas } = completos();
-    const esperado = { ...deLaCuenta(), plan, marcadas, ocultas };
+    const esperado = { ...deLaCuenta(), favoritos: sumados(), plan, marcadas, ocultas };
     assert.deepEqual([d.datos, cuenta.datos()], [esperado, esperado]);
-    assert.deepEqual(cuenta.guardados, ["reemplazarPlan"]);
+    assert.deepEqual(cuenta.guardados, ["poner favoritos", "reemplazarPlan"]);
+});
+
+await caso("si solo difieren los favoritos se suman sin preguntar", async () => {
+    const cuenta = crearCuenta({ ...completos(), favoritos: [receta(30), receta(70)] });
+    const d = crearDispositivo(cuenta, completos());
+    await d.migrador.empezar("ana");
+    await d.sinc.terminar();
+    assert.deepEqual([d.pregunta, d.dueno, d.subidas], [null, "ana", 1]);
+    assert.deepEqual([d.datos.favoritos, cuenta.datos().favoritos], [sumados(), sumados()]);
+});
+
+await caso("corte de red al sumar los favoritos: siguen en el dispositivo y se puede reintentar", async () => {
+    const cuenta = crearCuenta({ ...completos(), favoritos: [receta(70)] });
+    cuenta.rechazar = "favoritos";
+    const d = crearDispositivo(cuenta, completos());
+    await d.migrador.empezar("ana");
+    assert.deepEqual([d.datos, d.dueno, d.fallasMigracion], [completos(), null, 1]);
+    cuenta.rechazar = null;
+    await d.migrador.reintentar();
+    await d.sinc.terminar();
+    assert.deepEqual(cuenta.datos().favoritos.map(f => f.id), [70, 30, 10, 20]);
+    assert.deepEqual(d.datos, cuenta.datos());
+});
+
+await caso("un favorito tocado mientras se suman los demás también llega", async () => {
+    const cuenta = crearCuenta({ ...completos(), favoritos: [receta(30), receta(70)] });
+    const d = crearDispositivo(cuenta, completos());
+    const guardar = cuenta.guardar;
+    let soltar;
+    cuenta.guardar = async (...datos) => {
+        await new Promise(resolver => { soltar = resolver; });
+        cuenta.guardar = guardar;
+        return guardar(...datos);
+    };
+    const tarea = d.migrador.empezar("ana");
+    await esperar();
+    d.cambiar(datos => datos.favoritos.push(receta(99)));
+    soltar();
+    await tarea;
+    await d.sinc.terminar();
+    assert.deepEqual(cuenta.datos().favoritos.map(f => f.id), [30, 70, 10, 20, 99]);
+    assert.deepEqual(d.datos, cuenta.datos());
 });
 
 await caso("corte de red al elegir: la ventana sigue abierta y nada se borra", async () => {

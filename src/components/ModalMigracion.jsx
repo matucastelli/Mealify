@@ -3,8 +3,8 @@ import Modal from "./Modal.jsx";
 import { describirPerdidas } from "../lib/migracion.js";
 
 const OPCIONES = [
-    { valor: "cuenta", nombre: "El de tu cuenta" },
-    { valor: "dispositivo", nombre: "El de este dispositivo" },
+    { valor: "cuenta", nombre: "El de tu cuenta", boton: "Usar el plan de mi cuenta" },
+    { valor: "dispositivo", nombre: "El de este dispositivo", boton: "Usar el de este dispositivo" },
 ];
 
 function describirPlan({ recetas, dias }) {
@@ -18,6 +18,7 @@ export default function ModalMigracion({ planes, marcado, perdidas, onElegir, on
     const [elegido, setElegido] = useState(marcado);
     const [error, setError] = useState();
     const [guardando, setGuardando] = useState(false);
+    const textoBoton = planes ? OPCIONES.find(opcion => opcion.valor === elegido).boton : "Usar los datos de mi cuenta";
     const textoPerdidas = describirPerdidas(perdidas, elegido);
 
     async function enviar(e) {
@@ -28,7 +29,7 @@ export default function ModalMigracion({ planes, marcado, perdidas, onElegir, on
         try {
             await onElegir(elegido);
         } catch {
-            setError("No pudimos guardar el plan en tu cuenta. Probá de nuevo: no se borró nada.");
+            setError("No pudimos guardar los datos en tu cuenta. Probá de nuevo: no se borró nada.");
             setGuardando(false);
         }
     }
@@ -54,11 +55,11 @@ export default function ModalMigracion({ planes, marcado, perdidas, onElegir, on
                     </fieldset>
                 )}
                 <p className="migracion-nota">
-                    {planes && "Favoritos, perfil y pesos quedan como en tu cuenta. "}
+                    Los favoritos se suman. {planes && "Tu perfil y tu peso quedan como en tu cuenta. "}
                     {textoPerdidas && <>Lo que está solo en este dispositivo se borra: <strong>{textoPerdidas}</strong>.</>}
                 </p>
                 {error && <p className="mensaje-error" role="alert">{error}</p>}
-                <button type="submit" className="btn-principal" aria-busy={guardando}>{guardando ? "Un momento…" : "Seguir"}</button>
+                <button type="submit" className="btn-principal" aria-busy={guardando}>{guardando ? "Un momento…" : textoBoton}</button>
             </form>
         </Modal>
     );

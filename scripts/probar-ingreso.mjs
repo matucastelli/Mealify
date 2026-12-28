@@ -29,18 +29,22 @@ caso("para entrar alcanza con escribir una contraseña, aunque no cumpla las reg
     assert.equal(validarContrasena("corta"), undefined);
 });
 
-caso("la contraseña nueva dice qué le falta, de a una cosa", () => {
+caso("la contraseña nueva dice todo lo que le falta", () => {
     const casos = [
-        ["", 0, /minúscula/], ["COCINA", 0, /minúscula/], ["cocina", 0, /mayúscula/], ["Cocina", 1, /número/],
-        ["Cocina26", 3, /símbolo/], ["Coci26!", 3, /8 caracteres/], ["Cocina26!", 4, null],
+        ["", 0, "minúscula, mayúscula, número, símbolo y 8 caracteres"],
+        ["COCINA", 0, "minúscula, número, símbolo y 2 caracteres"],
+        ["cocina", 0, "mayúscula, número, símbolo y 2 caracteres"],
+        ["Cocina", 1, "número, símbolo y 2 caracteres"],
+        ["Cocina2", 2, "símbolo y 1 carácter"],
+        ["Cocina26", 3, "símbolo, como ! o #"], ["Coci26!", 3, "1 carácter"], ["Cocina26!", 4, null],
     ];
     for (const [contrasena, cumplidas, falta] of casos) {
         const revision = revisarContrasena(contrasena);
         assert.equal(revision.cumplidas, cumplidas, contrasena);
-        if (falta) assert.match(revision.falta, falta, contrasena);
-        else assert.equal(revision.falta, null, contrasena);
+        assert.equal(revision.falta, falta, contrasena);
         assert.equal(validarContrasenaNueva(contrasena) === undefined, cumplidas === CANTIDAD_REGLAS, contrasena);
     }
+    assert.equal(validarContrasenaNueva("Cocina"), "Falta: número, símbolo y 2 caracteres.");
 });
 
 caso("solo cuentan los símbolos y las letras que acepta Supabase", () => {

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import Modal from "./Modal.jsx";
 import CampoPerfil, { valoresIniciales } from "./CamposPerfil.jsx";
 import BarrasMacros, { NumeroAnimado } from "./BarrasMacros.jsx";
+import { mostrarErrores } from "../lib/errores.js";
 import { filasMacros, validarPerfil } from "../lib/macros.js";
 
 const PASOS = [
@@ -54,7 +55,7 @@ export default function Bienvenida({ abierta, objetivo, cuentaCreada, previo, on
         const delPaso = Object.fromEntries(campos.map(campo => [campo, valores[campo]]));
         const resultado = validarPerfil(delPaso);
         if (Object.keys(resultado.errores).length > 0) {
-            setErrores(resultado.errores);
+            mostrarErrores(e.currentTarget, () => setErrores(resultado.errores));
             return;
         }
         if (!esUltimo) {
