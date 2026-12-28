@@ -31,7 +31,7 @@ export default function RecetaCard({ receta, esFavorito, cargandoDetalle, onTogg
                 >
                     {cargandoDetalle ? "Cargando…" : "Ver receta"}
                 </button>
-                <button className="btn-agregar-plan" aria-describedby={idTitulo} onClick={() => onAgregarPlan(receta.id)}>Agregar al plan</button>
+                <button className="btn-agregar-plan" aria-describedby={idTitulo} onClick={() => onAgregarPlan(receta)}>Agregar al plan</button>
             </div>
         </div>
     );

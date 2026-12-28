@@ -145,13 +145,13 @@ assert.equal(seCompra("water chestnuts"), true);
 - `onAgregarPlan` pasa a recibir la receta en lugar del id.
 
 **Pasos**
-- [ ] Prueba: tomarla dos veces da la receta y después `null`; un valor roto en `sessionStorage` da `null`.
-- [ ] La ventana dice para qué es: "Creá tu cuenta para agregar *Pollo Turbo* a tu plan" o "…para guardar *Pollo Turbo* en favoritos". Abre en "crear", con "¿Ya tenés cuenta? Entrá" a la vista. Desde el botón "Entrar" sigue como hoy.
-- [ ] Se retoma cuando los datos de la cuenta ya cargaron y no queda ninguna ventana de datos abierta: el favorito se guarda (si no estaba) y avisa; el plan abre "Agregar al plan" con esa receta.
-- [ ] La bienvenida aparece después, nunca antes. Cerrar el ingreso sin entrar descarta lo pendiente.
-- [ ] El aviso "tu cuenta está creada" no queda tapado: si sigue la bienvenida, lo dice su título.
-- [ ] "Empezar a planificar" lleva al Planificador.
-- [ ] En el navegador, con el servidor simulado: cuenta nueva, cuenta con datos, ingreso cancelado y vuelta de Google.
+- [x] Prueba: tomarla dos veces da la receta y después `null`; un valor roto en `sessionStorage` da `null`.
+- [x] La ventana dice para qué es: "Creá tu cuenta para agregar *Pollo Turbo* a tu plan" o "…para guardar *Pollo Turbo* en favoritos". Abre en "crear", con "¿Ya tenés cuenta? Entrá" a la vista. Desde el botón "Entrar" sigue como hoy.
+- [x] Se retoma cuando los datos de la cuenta ya cargaron y no queda ninguna ventana de datos abierta: el favorito se guarda (si no estaba) y avisa; el plan abre "Agregar al plan" con esa receta.
+- [x] La bienvenida aparece después, nunca antes. Cerrar el ingreso sin entrar descarta lo pendiente.
+- [x] El aviso "tu cuenta está creada" no queda tapado: si sigue la bienvenida, lo dice su título.
+- [x] "Empezar a planificar" lleva al Planificador.
+- [x] En el navegador, con el servidor simulado: cuenta nueva, cuenta con datos, ingreso cancelado y vuelta de Google.
 
 ---
 
