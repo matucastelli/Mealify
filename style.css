@@ -466,6 +466,8 @@ h1 {
     max-height: 80vh;
     overflow-y: auto;
     overflow-x: hidden;
+    /* Al llegar al final no sigue con la página de atrás */
+    overscroll-behavior: contain;
     position: relative;
 }
 
