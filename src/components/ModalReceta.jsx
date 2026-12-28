@@ -1,4 +1,7 @@
+import { useEffect, useRef, useState } from "react";
+import { useEsMovil } from "../hooks/useEsMovil.js";
 import Modal from "./Modal.jsx";
+import Estrella from "./Estrella.jsx";
 import ImagenReceta from "./ImagenReceta.jsx";
 import BarrasMacros, { NumeroAnimado } from "./BarrasMacros.jsx";
 import { filasMacros } from "../lib/macros.js";
@@ -6,27 +9,37 @@ import { traducirCategorias } from "../lib/traducciones.js";
 import { textoDesdeHtml } from "../lib/textoHtml.js";
 
 export default function ModalReceta({ abierto, receta, esFavorito, onToggleFavorito, onAgregarPlan, onCerrar }) {
+    const esMovil = useEsMovil();
+    const titulo = receta?.title;
+    // Celular: fijas al pie de la hoja, con la ★ sola. Escritorio: junto a los datos
+    const acciones = (
+        <div className="receta-detallada-acciones">
+            <button
+                className={`btn-favorito-detalle ${esFavorito ? "activo" : ""}`}
+                aria-label={`Guardar en favoritos: ${titulo}`}
+                aria-pressed={esFavorito}
+                onClick={onToggleFavorito}
+            >
+                <Estrella llena={esFavorito} />
+                {!esMovil && (esFavorito ? " En favoritos" : " Guardar en favoritos")}
+            </button>
+            <button className="btn-ver-receta" aria-describedby="titulo-modal-receta" onClick={onAgregarPlan}>Agregar al plan</button>
+        </div>
+    );
+
     return (
         <Modal id="modal-receta" abierto={abierto && receta != null} onCerrar={onCerrar} idTitulo="titulo-modal-receta" idBotonCerrar="btnCerrarModal">
             <div id="modal-detalle">
+                {esMovil && <BarraTitulo titulo={titulo} />}
                 <div className="receta-detallada-wrapper">
-                    <ImagenReceta src={receta?.image} alt={receta?.title} />
-                    <p id="titulo-modal-receta" className="receta-detallada-titulo">{receta?.title}</p>
+                    <ImagenReceta src={receta?.image} alt={titulo} />
+                    <h2 id="titulo-modal-receta" className="receta-detallada-titulo">{titulo}</h2>
                     <DatosReceta receta={receta} />
                     <MacrosReceta macros={receta?.macros} />
                     <span className="receta-detallada-categoria">
                         {traducirCategorias(receta?.dishTypes)}
                     </span>
-                    <div className="receta-detallada-acciones">
-                        <button
-                            className={`btn-favorito-detalle ${esFavorito ? "activo" : ""}`}
-                            aria-pressed={esFavorito}
-                            onClick={onToggleFavorito}
-                        >
-                            <span aria-hidden="true">★</span> {esFavorito ? "En favoritos" : "Guardar en favoritos"}
-                        </button>
-                        <button className="btn-ver-receta" onClick={onAgregarPlan}>Agregar al plan</button>
-                    </div>
+                    {!esMovil && acciones}
                 </div>
                 <h3 className="modal-subtitulo">Ingredientes</h3>
                 <ul>
@@ -41,9 +54,30 @@ export default function ModalReceta({ abierto, receta, esFavorito, onToggleFavor
                         Ver receta original <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
                     </a>
                 )}
+                {esMovil && acciones}
             </div>
         </Modal>
     );
+}
+
+// Celular: al bajar y perder de vista el título, el nombre queda arriba, al lado de la ×.
+// Es una copia: los lectores de pantalla ya tienen el título
+function BarraTitulo({ titulo }) {
+    const barra = useRef(null);
+    const [visible, setVisible] = useState(false);
+
+    useEffect(() => {
+        const ventana = barra.current.closest(".modal-contenido");
+        const observador = new IntersectionObserver(
+            ([entrada]) => setVisible(!entrada.isIntersecting && entrada.boundingClientRect.top < entrada.rootBounds.top),
+            // El título deja de verse cuando pasa por detrás de la barra
+            { root: ventana, rootMargin: `-${barra.current.offsetHeight}px 0px 0px 0px` },
+        );
+        observador.observe(ventana.querySelector("#titulo-modal-receta"));
+        return () => observador.disconnect();
+    }, []);
+
+    return <div ref={barra} className={`receta-barra ${visible ? "visible" : ""}`} aria-hidden="true">{titulo}</div>;
 }
 
 // "45 min · 2 porciones"

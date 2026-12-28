@@ -298,7 +298,8 @@ h1 {
     overflow-wrap: anywhere;
 }
 
-.receta-info p:first-child {
+.receta-info h3 {
+    font-size: 1rem;
     font-weight: 700;
 }
 
@@ -320,8 +321,8 @@ h1 {
     border: none;
     background: none;
     cursor: pointer;
-    font-size: 24px;
-    color: #8A8A8A;
+    font-size: 22px;
+    color: #6b6b6b;
 }
 
 .btn-favorito.activo {
@@ -458,8 +459,10 @@ h1 {
 }
 
 .modal-contenido {
+    --relleno: var(--espaciado-grande);
     background-color: var(--color-fondo);
-    padding: var(--espaciado-grande);
+    /* El espacio de arriba lo deja la × (.btn-cerrar-modal), así puede quedar fija en la esquina */
+    padding: 0 var(--relleno) var(--relleno);
     border-radius: var(--radio-borde);
     max-width: 500px;
     width: 90%;
@@ -492,6 +495,17 @@ h1 {
     height: 44px;
     top: 0;
     right: 0;
+}
+
+/* En las ventanas queda fija en la esquina al bajar. Los márgenes la llevan al borde y dejan el
+   contenido a la distancia del relleno; el círculo blanco evita que se mezcle con el texto que
+   pasa por debajo */
+.btn-cerrar-modal {
+    position: sticky;
+    right: auto;
+    z-index: 2;
+    margin: 0 calc(-1 * var(--relleno)) calc(var(--relleno) - 44px) auto;
+    background: radial-gradient(circle, var(--color-fondo) 14px, transparent 14.5px);
 }
 
 /* En escritorio el nav no es un menú lateral: no hace falta cerrarlo */
@@ -534,6 +548,7 @@ h1 {
 .receta-detallada-wrapper .receta-detallada-titulo {
     font-size: 1.5rem;
     font-weight: bold;
+    line-height: 1.6;
     margin-top: var(--espaciado-chico);
 }
 
@@ -653,8 +668,8 @@ h1 {
     cursor: pointer;
 }
 
-.btn-favorito-detalle span {
-    color: #8A8A8A;
+.btn-favorito-detalle i {
+    color: #6b6b6b;
 }
 
 .btn-favorito-detalle.activo {
@@ -662,8 +677,94 @@ h1 {
     color: var(--color-primario);
 }
 
-.btn-favorito-detalle.activo span {
+.btn-favorito-detalle.activo i {
     color: var(--color-primario);
+}
+
+/* Celular: la receta es una hoja que sube desde abajo, con la foto de borde a borde, el nombre
+   y la × fijos arriba y las acciones fijas abajo */
+@media (max-width: 767px) {
+    #modal-receta {
+        align-items: flex-end;
+    }
+
+    #modal-receta .modal-contenido {
+        --relleno: var(--espaciado-medio);
+        width: 100%;
+        max-width: none;
+        max-height: calc(100% - 44px);
+        padding-bottom: 0;
+        border-radius: 18px 18px 0 0;
+        /* Lo que recibe el foco con el teclado no queda detrás de la barra ni de las acciones */
+        scroll-padding: 60px 0 90px;
+    }
+
+    #modal-receta .btn-cerrar-modal {
+        top: 3px;
+        margin: 10px -6px -54px auto;
+        border-radius: 50%;
+        background: var(--color-fondo);
+        box-shadow: 0 1px 5px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Sobre la barra blanca no hace falta la sombra */
+    #modal-receta .modal-contenido:has(.receta-barra.visible) .btn-cerrar-modal {
+        box-shadow: none;
+    }
+
+    .receta-barra {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        height: 50px;
+        margin: 0 calc(-1 * var(--relleno)) -50px;
+        padding: 0 60px 0 var(--relleno);
+        background-color: var(--color-fondo);
+        border-bottom: 1px solid var(--color-terciario);
+        font-weight: 600;
+        line-height: 50px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        opacity: 0;
+        transition: opacity 0.15s ease;
+    }
+
+    .receta-barra.visible {
+        opacity: 1;
+    }
+
+    #modal-receta .receta-detallada-wrapper img,
+    #modal-receta .receta-detallada-wrapper .imagen-reemplazo {
+        width: calc(100% + 2 * var(--relleno));
+        margin: 0 calc(-1 * var(--relleno));
+        border-radius: 0;
+    }
+
+    #modal-receta .receta-detallada-acciones {
+        position: sticky;
+        bottom: 0;
+        z-index: 1;
+        margin: var(--espaciado-medio) calc(-1 * var(--relleno)) 0;
+        padding: 10px var(--relleno) var(--espaciado-medio);
+        background-color: var(--color-fondo);
+        border-top: 1px solid var(--color-terciario);
+    }
+
+    #modal-receta .btn-favorito-detalle {
+        flex: 0 0 50px;
+        font-size: 20px;
+    }
+}
+
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+    #modal-receta .modal-contenido {
+        animation: hoja-subir 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+}
+
+@keyframes hoja-subir {
+    from { transform: translateY(100%); }
 }
 
 /* Pasos numerados con el número en un círculo */
