@@ -8,7 +8,7 @@ El 2026-10-21 se armó el plan **Mealify fitness**, que suma recetas propias y m
 ## Próximo paso
 Revisión de detalles con el usuario, que quiere revisar **toda** la app:
 1. Contraseñas: listo y mergeado (PR #24). Falta que el usuario ponga la misma regla en el panel de Supabase (Sign In / Providers > Email > Password requirements, la opción con minúsculas, mayúsculas, números y símbolos).
-2. El resto de las pantallas: la crítica de Impeccable dio 22/40 con 50 hallazgos (`.impeccable/critique/2026-12-27T17-41-48Z__index-html.md`). El plan para los 50 está en `docs/superpowers/plans/2026-12-27-mejoras-critica.md`: 18 PRs en tres etapas. El **A1** (las recetas del plan no desaparecen) está mergeado (PR #25). El **A2** (ingredientes con nombres de verdad) está mergeado (PR #26) y publicado. El **A3** (deshacer en el plan y en favoritos) está mergeado (PR #27) y publicado. El **A4** (Atrás, recargar y enlaces) está mergeado (PR #29) y en producción. El **A5** (ventana de receta y ★) está hecho y probado (también en el iPhone 13): PR creado, falta mergearlo. Después sigue el **A6**.
+2. El resto de las pantallas: la crítica de Impeccable dio 22/40 con 50 hallazgos (`.impeccable/critique/2026-12-27T17-41-48Z__index-html.md`). El plan para los 50 está en `docs/superpowers/plans/2026-12-27-mejoras-critica.md`: 18 PRs en tres etapas. El **A1** (las recetas del plan no desaparecen) está mergeado (PR #25). El **A2** (ingredientes con nombres de verdad) está mergeado (PR #26) y publicado. El **A3** (deshacer en el plan y en favoritos) está mergeado (PR #27) y publicado. El **A4** (Atrás, recargar y enlaces) está mergeado (PR #29) y en producción. El **A5** (ventana de receta y ★) está mergeado (PR #30) y en producción. Después sigue el **A6**.
 
 Al terminar las etapas A y B, prender las cuentas para todos siguiendo "Lanzamiento" en `supabase/README.md`.
 
@@ -110,6 +110,7 @@ Al terminar las etapas A y B, prender las cuentas para todos siguiendo "Lanzamie
 
 ## Bitácora
 ### 2026-12-28
+- PR #30 (A5) mergeado y revisado en producción.
 - A5: el usuario eligió los bocetos B y 1. En el celular la receta es una hoja que sube desde abajo, con el nombre y la × fijos arriba y ★ y "Agregar al plan" fijos al pie. En todas las ventanas la × queda a la vista al bajar y la rueda del mouse no mueve la página de atrás. ★ vacía sin guardar y llena guardada; los títulos de las recetas son encabezados y los botones dicen de qué receta son.
 - PR #29 (A4) mergeado y revisado en producción.
 - El usuario repasó el A4 en el iPhone 13, incluido el ingreso con Google: anduvo todo menos el pie del menú, que se movía al deslizar porque se desplazaba la página de atrás. Ahora queda quieta con el menú o cualquier ventana abierta (`src/lib/ventanas.js`). Confirmado en el iPhone.
