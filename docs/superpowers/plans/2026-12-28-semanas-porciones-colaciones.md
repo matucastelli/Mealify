@@ -172,7 +172,7 @@ assert.deepEqual(diferencias(filas, filasDesdeLocal(localDesdeFilas(filas), fila
 **Archivos:** nuevo `src/components/ModalSimple.jsx`; `Planificador.jsx`, `ModalElegirReceta.jsx`, `ModalAsignar.jsx`, `App.jsx`, `constantes.js` (se saca `FRANJAS_VISIBLES`), `style.css`.
 
 - [x] Plan: merienda como las demás comidas; colaciones abajo, sin hueco, con "+ Agregar colación". Tarjeta simple: ícono en lugar de foto, sin botón para abrirla, con Repetir, Mover y Quitar.
-- [x] `ModalSimple({ destino, onElegir(item), onElegirReceta, onCerrar })`: buscador, lista, "Escribir otra" (formulario en la misma ventana, con los errores al pie de cada campo) y "Elegir una receta". Se abre desde "+ Agregar" de merienda y colaciones, y desde "Cargar algo simple" en las otras comidas.
+- [x] `ModalSimple({ destino, onElegir(item), onElegirReceta, onCerrar })`: buscador, lista, "Escribir otra" (formulario en la misma ventana, con los errores al pie de cada campo) y "Elegir una receta". Se abre desde "+ Agregar" de desayuno, merienda y colaciones, y desde "Cargar algo simple" en las otras comidas.
 - [x] Si ya está en esa comida: "Banana ya está en Lunes · Merienda." (desde la parte 3 suma "Podés cambiar las porciones.").
 - [x] Textos: "1 comida sin datos" en lugar de "1 receta sin datos" si es algo simple; "Sin contar proteínas, grasas ni carbohidratos de Medialuna".
 - [x] Computadora: fila de merienda y fila de colaciones en la grilla, y arrastrar entre todas.

@@ -8,7 +8,7 @@ import Modal from "./Modal.jsx";
 
 const conMayuscula = (texto) => texto.charAt(0).toUpperCase() + texto.slice(1);
 
-// "+ Agregar" de merienda y colaciones, y "Cargar algo simple" de las otras comidas: elegir de una
+// "+ Agregar" de desayuno, merienda y colaciones, y "Cargar algo simple" de las otras comidas: elegir de una
 // lista con sus calorías o, si no está, escribirla. `onElegir` recibe el item y devuelve false si ya
 // estaba en esa comida
 export default function ModalSimple({ destino, onElegir, onElegirReceta, onCerrar }) {

@@ -529,9 +529,9 @@ export default function App() {
         avisarQuitada(receta.title, () => restaurarFavorito(receta), alDeshacer);
     }
 
-    // En merienda y colaciones se empieza por la lista de cosas simples; en las demás, por las recetas
+    // En desayuno, merienda y colaciones se empieza por la lista de cosas simples; en las demás, por las recetas
     function abrirAgregar(dia, franja) {
-        setEligiendoSimple(["merienda", "colaciones"].includes(franja));
+        setEligiendoSimple(["desayuno", "merienda", "colaciones"].includes(franja));
         setFranjaParaAgregar({ semana, dia, franja });
     }
 
