@@ -52,7 +52,10 @@ h1 {
     position: fixed;
     top: 0;
     right: 0;
-    height: 100vh;
+    /* Y no 100vh: en el iPhone no descuenta la barra del navegador, que taparía lo de abajo */
+    bottom: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     width: 250px;
     display: flex;
     flex-direction: column;
@@ -202,7 +205,7 @@ h1 {
     }
     #nav-principal {
         position: static;
-        height: auto;
+        overflow: visible;
         width: auto;
         flex-direction: row;
         box-shadow: none;
@@ -463,6 +466,8 @@ h1 {
     max-height: 80vh;
     overflow-y: auto;
     overflow-x: hidden;
+    /* Al llegar al final no sigue con la página de atrás */
+    overscroll-behavior: contain;
     position: relative;
 }
 

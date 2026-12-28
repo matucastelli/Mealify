@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { registrarVentana } from "../lib/ventanas.js";
 
 const SELECTOR_ENFOCABLES = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
@@ -18,6 +19,9 @@ function DialogoAbierto({ id, onCerrar, idTitulo, idBotonCerrar, children }) {
     const contenido = useRef(null);
     const alCerrar = useRef(onCerrar);
     alCerrar.current = onCerrar;
+
+    // El botón Atrás la cierra como la ×
+    useEffect(() => registrarVentana(() => alCerrar.current()), []);
 
     useEffect(() => {
         const elementoAnterior = document.activeElement;

@@ -3,13 +3,14 @@ import { buscarRecetas, obtenerRecetasRandom } from "./lib/api.js";
 import { obtenerRecetaCacheada } from "./lib/cacheRecetas.js";
 import { armarListaCompras, vecesEnElPlan } from "./lib/listaCompras.js";
 import { describirFranja } from "./lib/constantes.js";
-import { cuentasPrendidas } from "./lib/supabase.js";
+import { CLAVE_SESION, cuentasPrendidas } from "./lib/supabase.js";
 import { borrarCuenta, cerrarSesion, PARAMETRO_VUELTA } from "./lib/cuenta.js";
 import { useFavoritos } from "./hooks/useFavoritos.js";
 import { usePlanSemanal } from "./hooks/usePlanSemanal.js";
 import { useCompras } from "./hooks/useCompras.js";
 import { useRecetasDetalle } from "./hooks/useRecetasDetalle.js";
 import { usePerfil } from "./hooks/usePerfil.js";
+import { useNavegacion } from "./hooks/useNavegacion.js";
 import { useSesion } from "./hooks/useSesion.js";
 import { terminarDeGuardar, useSincronizacion } from "./hooks/useSincronizacion.js";
 import Landing from "./components/Landing.jsx";
@@ -56,12 +57,16 @@ function obtenerRecetasIniciales() {
     return promesaRecetasIniciales;
 }
 
-// Al volver de la página de Google se abre directo la app, sin pasar por la portada
+// Al volver de la página de Google, o con una sesión guardada, se abre directo la app, sin pasar
+// por la portada
 const vuelveDeGoogle = cuentasPrendidas && new URLSearchParams(window.location.search).has(PARAMETRO_VUELTA);
+const abrirApp = vuelveDeGoogle || (cuentasPrendidas && localStorage.getItem(CLAVE_SESION) != null);
 
 export default function App() {
-    const [mostrarApp, setMostrarApp] = useState(vuelveDeGoogle);
-    const [seccionActiva, setSeccionActiva] = useState("buscar");
+    // Sin sección se ve la portada
+    const { seccion, irA } = useNavegacion(abrirApp);
+    const mostrarApp = seccion != null;
+    const seccionActiva = seccion ?? "buscar";
 
     const [textoBusqueda, setTextoBusqueda] = useState("");
     const [recetas, setRecetas] = useState([]);
@@ -120,15 +125,27 @@ export default function App() {
         }
     }
 
+    // La primera vez que se ve la app, por la portada o directo. Si se vuelve a la portada y se
+    // entra de nuevo, queda la búsqueda que había
+    const appAbierta = useRef(false);
     useEffect(() => {
-        if (vuelveDeGoogle) mostrarRecetasIniciales();
-    }, []);
+        if (!mostrarApp || appAbierta.current) return;
+        appAbierta.current = true;
+        mostrarRecetasIniciales();
+        if (faseCortina == null) ofrecerPrimerosDatos();
+    }, [mostrarApp]);
+
+    // La primera vez se piden los datos para el objetivo (se puede saltear). Con cuentas, después
+    // de entrar
+    function ofrecerPrimerosDatos() {
+        if (!cuentasPrendidas && perfil == null && !omitido) setBienvenidaAbierta(true);
+    }
 
     // Cuando ya se sabe si Google dejó la sesión iniciada: avisa y limpia la dirección
     useEffect(() => {
         if (!faltaAvisarVuelta.current || estadoSesion === "cargando") return;
         faltaAvisarVuelta.current = false;
-        window.history.replaceState(null, "", window.location.pathname);
+        window.history.replaceState(window.history.state, "", window.location.pathname + window.location.hash);
         setAviso({ texto: estadoSesion === "conCuenta" ? "Ya entraste a tu cuenta" : "No pudimos entrar con Google. Probá de nuevo." });
     }, [estadoSesion]);
 
@@ -212,7 +229,7 @@ export default function App() {
             // Desde el planificador no hace falta ofrecer ir al plan
             accion: seccionActiva === "planificador"
                 ? undefined
-                : { texto: "Ver plan", onClick: () => setSeccionActiva("planificador") },
+                : { texto: "Ver plan", onClick: () => irA("planificador") },
         });
         volverAMostrarIngredientes(idReceta);
         return true;
@@ -295,7 +312,7 @@ export default function App() {
         const { dia, franja } = franjaParaAgregar;
         setSeleccionAsignar({ dia, franja });
         setFranjaParaAgregar(null);
-        setSeccionActiva("buscar");
+        irA("buscar");
         setAviso({ texto: `Elegí una receta para ${describirFranja(dia, franja)}` });
     }
 
@@ -306,17 +323,13 @@ export default function App() {
 
     function terminarFaseCortina(fase) {
         if (fase === "cubriendo") {
-            setMostrarApp(true);
-            setSeccionActiva("buscar");
-            window.scrollTo(0, 0);
-            mostrarRecetasIniciales();
+            irA("buscar");
             setFaseCortina("descubriendo");
             return;
         }
         setFaseCortina(null);
-        // La primera vez se piden los datos para el objetivo (se puede saltear). Se abre
-        // recién ahora, así no queda debajo de la cortina. Con cuentas, después de entrar
-        if (!cuentasPrendidas && perfil == null && !omitido) setBienvenidaAbierta(true);
+        // Recién ahora, así no queda debajo de la cortina. Con Atrás se pudo volver a la portada
+        if (mostrarApp) ofrecerPrimerosDatos();
     }
 
     // La bienvenida no se cierra: pasa a mostrar el objetivo calculado
@@ -332,7 +345,7 @@ export default function App() {
     function volverAlInicio() {
         setTextoBusqueda("");
         setMostrarSugerencias(true);
-        setSeccionActiva("buscar");
+        irA("buscar");
         mostrarRecetasIniciales();
     }
 
@@ -404,7 +417,7 @@ export default function App() {
             <Landing oculto={mostrarApp} onEmpezar={empezar} />
 
             <div id="app" className={mostrarApp ? "" : "oculto"}>
-                <Header seccionActiva={seccionActiva} onCambiarSeccion={setSeccionActiva} onClickMarca={volverAlInicio} cuenta={cuenta} />
+                <Header seccionActiva={seccionActiva} onCambiarSeccion={irA} onClickMarca={volverAlInicio} cuenta={cuenta} />
                 <Buscar
                     oculto={seccionActiva !== "buscar"}
                     texto={textoBusqueda}
@@ -431,7 +444,7 @@ export default function App() {
                             idCargandoDetalle={idCargandoDetalle}
                             accionesReceta={accionesReceta}
                             onQuitar={quitarDeFavoritos}
-                            onIrABuscar={() => setSeccionActiva("buscar")}
+                            onIrABuscar={() => irA("buscar")}
                         />
                         <Planificador
                             oculto={seccionActiva !== "planificador"}
@@ -442,7 +455,7 @@ export default function App() {
                             onReintentar={reintentar}
                             favoritos={favoritos}
                             objetivo={objetivo}
-                            onIrAProgreso={() => setSeccionActiva("progreso")}
+                            onIrAProgreso={() => irA("progreso")}
                             onVerReceta={abrirDetalleReceta}
                             onEliminar={quitarDelPlan}
                             onSoltar={soltarEnPlan}
