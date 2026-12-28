@@ -80,7 +80,9 @@ caso("propone la comida según el tipo de receta, mejor si está libre", () => {
     assert.equal(sugerirFranja(["main course"], libre), "almuerzo");
     assert.equal(sugerirFranja(["main course"], { ...libre, almuerzo: ["1"] }), "cena");
     assert.equal(sugerirFranja(["main course"], { ...libre, almuerzo: ["1"], cena: ["2"] }), "almuerzo");
-    assert.equal(sugerirFranja(["snack"], libre), null);
+    assert.equal(sugerirFranja(["snack"], libre), "merienda");
+    assert.equal(sugerirFranja(["dessert"], { ...libre, merienda: ["1"] }), "merienda");
+    assert.equal(sugerirFranja(["side dish"], libre), null);
     assert.equal(sugerirFranja(undefined, libre), null);
 });
 

@@ -47,7 +47,7 @@ Los bocetos están en `docs/bocetos/`; el prototipo, en `docs/bocetos/prototipo-
 ### Merienda y colaciones
 - El orden del día es desayuno, almuerzo, merienda, cena y colaciones.
 - Colaciones no tiene un hueco vacío: solo el enlace "+ Agregar colación". Lo cargado se ve igual que una receta, con un ícono en lugar de la foto.
-- **"+ Agregar" en merienda y en colaciones** abre la lista de cosas simples, con buscador, "Escribir otra" y "Elegir una receta". En desayuno, almuerzo y cena se sigue eligiendo una receta como hoy, con un enlace "Cargar algo simple".
+- **"+ Agregar" en desayuno, merienda y colaciones** abre la lista de cosas simples, con buscador, "Escribir otra" y "Elegir una receta". En almuerzo y cena se sigue eligiendo una receta como hoy, con un enlace "Cargar algo simple".
 - **La lista** tiene unas 40 cosas comunes en Argentina (frutas, yogur, tostadas, mate con facturas, frutos secos, alfajor), con calorías y macros por porción. Los valores salen de tablas públicas de composición de alimentos, y cada uno lleva su fuente en el archivo. Nada se pide a Spoonacular.
 - **"Escribir otra"** pide el nombre (hasta 60 letras) y las calorías, que son opcionales (0 a 3.000). No queda guardada en la lista para la próxima.
 - Si ya está cargado en esa comida, avisa que se pueden cambiar las porciones, como hoy con una receta repetida.

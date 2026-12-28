@@ -1,6 +1,7 @@
 // Cálculos del objetivo diario (funciones puras, sin React ni storage).
 // El objetivo es una estimación: Mifflin-St Jeor × actividad × meta.
-import { FRANJAS_VISIBLES } from "./constantes.js";
+import { FRANJAS } from "./constantes.js";
+import { esSimple, nombreSimple } from "./simples.js";
 
 export const ACTIVIDADES = [
     { valor: "sedentaria", nombre: "Sedentaria", descripcion: "Poco o nada de ejercicio", factor: 1.2 },
@@ -115,21 +116,28 @@ const MACROS = ["calorias", "proteinas", "grasas", "carbohidratos"];
 
 // Suma los macros de un día (todas las franjas). `recetas` es el Map de useRecetasDetalle:
 // las que todavía cargan no cuentan, y las que no tienen macros (o fallaron) van a `sinDatos`.
-// `vacias` son las comidas sin recetas; está `completo` si no hay ninguna y se sumaron todas
+// Lo simple trae sus valores: sin calorías va a `sinDatos` (y a `simplesSinDatos`), y con calorías pero
+// sin macros, su nombre va a `sinMacros`. `vacias` son las comidas sin nada, menos las opcionales; está
+// `completo` si no hay ninguna y se sumaron todas
 export function macrosDelDia(dia, recetas) {
-    const total = { calorias: 0, proteinas: 0, grasas: 0, carbohidratos: 0, conDatos: 0, sinDatos: 0 };
+    const total = { calorias: 0, proteinas: 0, grasas: 0, carbohidratos: 0, conDatos: 0, sinDatos: 0, simplesSinDatos: 0, sinMacros: [] };
     const items = Object.values(dia).flat();
-    items.forEach(({ id }) => {
-        if (!recetas.has(id)) return;
-        const macros = recetas.get(id)?.macros;
-        if (macros == null) {
+    items.forEach(item => {
+        const simple = esSimple(item.id);
+        if (!simple && !recetas.has(item.id)) return;
+        const macros = simple ? item.simple : recetas.get(item.id)?.macros;
+        if (macros?.calorias == null) {
             total.sinDatos++;
+            if (simple) total.simplesSinDatos++;
             return;
         }
         total.conDatos++;
-        MACROS.forEach(macro => total[macro] += macros[macro]);
+        MACROS.forEach(macro => total[macro] += macros[macro] ?? 0);
+        if (macros.proteinas == null) total.sinMacros.push(nombreSimple(item));
     });
-    total.vacias = FRANJAS_VISIBLES.map(franja => franja.valor).filter(franja => dia[franja].length === 0);
+    // Los decimales de lo simple dejan restos como 31,299999999999997
+    MACROS.forEach(macro => total[macro] = Math.round(total[macro] * 10) / 10);
+    total.vacias = FRANJAS.filter(franja => !franja.opcional && dia[franja.valor].length === 0).map(franja => franja.valor);
     total.completo = total.vacias.length === 0 && total.conDatos === items.length;
     return total;
 }

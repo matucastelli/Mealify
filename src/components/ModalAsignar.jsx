@@ -1,22 +1,23 @@
-import { FRANJAS_VISIBLES } from "../lib/constantes.js";
+import { FRANJAS } from "../lib/constantes.js";
 import { fechasDeLaSemana } from "../lib/semana.js";
 import ImagenReceta from "./ImagenReceta.jsx";
 import Modal from "./Modal.jsx";
 import SelectorSemana from "./SelectorSemana.jsx";
 
 // Elegir día y comida para una receta: agregarla al plan, moverla o repetirla. Muestra qué hay ya en
-// cada comida. `accion` es el comienzo del botón ("Agregar al") y `nombreDe` da el título de un id.
+// cada comida. `accion` es el comienzo del botón ("Agregar al") y `nombreDe` da el título de un item.
+// `receta` es { title, image, icono? }.
 // La selección ({ semana, dia, franja }) vive en App, así se puede preelegir desde afuera. `plan` es
 // el de esa semana, que se puede cambiar solo con `conSemana`
 export default function ModalAsignar({ etiqueta, accion, receta, plan, actual, conSemana, nombreDe, seleccion, error, onCambiarSeleccion, onConfirmar, onCerrar }) {
     const dias = fechasDeLaSemana(seleccion.semana);
     const dia = dias.find(d => d.valor === seleccion.dia);
-    const franja = FRANJAS_VISIBLES.find(f => f.valor === seleccion.franja);
+    const franja = FRANJAS.find(f => f.valor === seleccion.franja);
 
     return (
         <Modal id="modal-asignar" abierto onCerrar={onCerrar} idTitulo="titulo-modal-asignar" idBotonCerrar="btnCerrarAsignar">
             <div className="asignar-receta">
-                <ImagenReceta src={receta.image} />
+                <ImagenReceta src={receta.image} icono={receta.icono} />
                 <h3 id="titulo-modal-asignar"><span>{etiqueta}</span> {receta.title}</h3>
             </div>
             {conSemana && (
@@ -42,7 +43,7 @@ export default function ModalAsignar({ etiqueta, accion, receta, plan, actual, c
             <fieldset className="asignar-grupo">
                 <legend>Comida</legend>
                 <div className="opciones-lista">
-                    {FRANJAS_VISIBLES.map(f => (
+                    {FRANJAS.map(f => (
                         <label key={f.valor} className={f.valor === seleccion.franja ? "elegida" : ""}>
                             <input
                                 type="radio"
@@ -52,7 +53,7 @@ export default function ModalAsignar({ etiqueta, accion, receta, plan, actual, c
                             />
                             <span>
                                 <strong>{f.nombre}</strong>
-                                <span className="opcion-detalle">{plan[seleccion.dia][f.valor].map(({ id }) => nombreDe(id)).join(", ") || "Libre"}</span>
+                                <span className="opcion-detalle">{plan[seleccion.dia][f.valor].map(nombreDe).join(", ") || "Libre"}</span>
                             </span>
                         </label>
                     ))}

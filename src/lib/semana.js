@@ -1,6 +1,7 @@
 // Las semanas del plan contra el calendario (funciones puras). Una semana se nombra con la fecha de
 // su lunes, "AAAA-MM-DD". Siempre en la hora local: con toISOString, a la noche ya sería otro día
-import { DIAS, FRANJAS_VISIBLES, describirFranja } from "./constantes.js";
+import { DIAS, FRANJAS, describirFranja } from "./constantes.js";
+import { esSimple } from "./simples.js";
 
 // Hasta cuántas semanas para adelante se puede planificar
 export const MAXIMO_ADELANTE = 52;
@@ -80,18 +81,27 @@ export function ultimaSemanaConRecetas(planes, antesDe) {
     return Object.keys(planes).filter(semana => semana < antesDe).sort().at(-1) ?? null;
 }
 
-export function contarRecetas(plan) {
-    return Object.values(plan ?? {}).flatMap(dia => Object.values(dia)).reduce((suma, items) => suma + items.length, 0);
+const itemsDe = (plan) => Object.values(plan ?? {}).flatMap(dia => Object.values(dia).flat());
+
+export const contarRecetas = (plan) => itemsDe(plan).length;
+
+// "9 recetas", o "9 comidas" si alguna es algo simple (una banana)
+export function describirCantidad(plan) {
+    const items = itemsDe(plan);
+    const nombre = items.some(({ id }) => esSimple(id)) ? "comida" : "receta";
+    return `${items.length} ${nombre}${items.length === 1 ? "" : "s"}`;
 }
 
 const TIPOS_POR_FRANJA = {
     desayuno: ["breakfast", "morning meal", "brunch"],
     almuerzo: ["lunch", "main course", "main dish"],
+    merienda: ["snack", "dessert"],
     cena: ["dinner", "main course", "main dish"],
 };
 
-// Comida para la que sirve la receta, mejor si ese día está libre. null si no se sabe
+// Comida para la que sirve la receta, mejor si ese día está libre. null si no se sabe. Colaciones no
+// se propone nunca
 export function sugerirFranja(tipos, planDelDia) {
-    const posibles = FRANJAS_VISIBLES.map(franja => franja.valor).filter(franja => tipos?.some(tipo => TIPOS_POR_FRANJA[franja].includes(tipo)));
+    const posibles = FRANJAS.map(franja => franja.valor).filter(franja => tipos?.some(tipo => TIPOS_POR_FRANJA[franja]?.includes(tipo)));
     return posibles.find(franja => planDelDia[franja].length === 0) ?? posibles[0] ?? null;
 }

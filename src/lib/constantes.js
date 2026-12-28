@@ -17,9 +17,6 @@ export const FRANJAS = [
     { valor: "colaciones", nombre: "Colaciones", icono: "fa-apple-whole", opcional: true },
 ];
 
-// Merienda y colaciones ya se guardan, pero todavía no se muestran
-export const FRANJAS_VISIBLES = FRANJAS.filter(franja => !["merienda", "colaciones"].includes(franja.valor));
-
 // "Lunes · Almuerzo", para títulos y avisos
 export function describirFranja(dia, franja) {
     const nombreDia = DIAS.find(d => d.valor === dia).nombre;
