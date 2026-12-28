@@ -27,3 +27,15 @@ Salen de la crítica que dio 26/40.
 | 12. Porciones en la receta | A: recuadro antes de los ingredientes, si la receta está en el plan |
 | 13. Lo tildado cuando hace falta más | B: vuelve a pendientes, con aviso y marca |
 | 14. Comida elegida, al pasar a Favoritos | A: sigue a la vista |
+
+## Segunda tanda: semanas, porciones y colaciones (2026-12-28)
+
+Falta elegir.
+
+| Boceto | Elegido |
+|---|---|
+| 15. Pasar a la semana que viene | Sin elegir |
+| 16. Merienda y colaciones | Sin elegir |
+| 17. Cargar una colación simple | Sin elegir |
+| 18. Porciones de cada comida | Sin elegir |
+| 19. La receta con tus cantidades | Sin elegir |
