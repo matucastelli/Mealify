@@ -30,12 +30,12 @@ Salen de la crítica que dio 26/40.
 
 ## Segunda tanda: semanas, porciones y colaciones (2026-12-28)
 
-Falta elegir.
+Faltan elegir la 15 y la 18, que se prueban en `prototipo-semanas-porciones.html`.
 
 | Boceto | Elegido |
 |---|---|
-| 15. Pasar a la semana que viene | Sin elegir |
-| 16. Merienda y colaciones | Sin elegir |
-| 17. Cargar una colación simple | Sin elegir |
-| 18. Porciones de cada comida | Sin elegir |
-| 19. La receta con tus cantidades | Sin elegir |
+| 15. Pasar a la semana que viene | Ni A ni B: el usuario pidió pensar en un calendario. Propuesta C: flechas y, al tocar la fecha, un calendario |
+| 16. Merienda y colaciones | A: merienda fija; las colaciones se suman si se quiere |
+| 17. Cargar una colación simple | A: lista de cosas comunes, y si no está se escribe |
+| 18. Porciones de cada comida | Sin elegir: quiere probarla. La A no le gusta; la B le gusta pero duda del toque en el celular. Propuesta C: la etiqueta se despliega ahí mismo |
+| 19. La receta con tus cantidades | A: − y + al lado de "Ingredientes" |

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Prototipo semanas y porciones</title>
+<meta name="claude:search" content="Prototipo para tocar del planificador de comidas Mealify. Se prueba cómo pasar de una semana a otra con flechas y un calendario, y tres formas de cambiar las porciones de una receta. Fondo blanco, naranja y Poppins, a tamaño de celular.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+:root{color-scheme:light;--n:#B0501A;--s:#FDF4EF;--g:#f4f4f4;--b:#8a8a8a}
+*{box-sizing:border-box;min-width:0;margin:0}
+body{background:#fff;color:#222;font:16px/1.5 Poppins,system-ui,sans-serif;overflow-x:clip}
+main{max-width:440px;margin:0 auto;padding:12px 16px 48px}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid #222;outline-offset:2px}
+h1{font-size:15px;font-weight:600;margin-bottom:8px}
+h2{color:var(--n);font-size:24px;line-height:1.3}
+h3{font-size:19px;line-height:1.3}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--n);border-radius:8px;overflow:hidden}
+.seg button{min-height:44px;border:0;background:#fff;color:var(--n);font-size:14px;font-weight:500;line-height:1.25;padding:4px}
+.seg [aria-pressed=true]{background:var(--n);color:#fff}
+.nota{font-size:14px;color:#555;margin:10px 0 16px}
+.sem{display:flex;gap:8px;margin:8px 0}
+.sem>button{min-height:52px;border:1px solid var(--n);border-radius:8px;background:#fff;color:var(--n);flex:none;width:48px}
+.sem>.fecha{flex:1;width:auto;color:#222;font-size:14px;line-height:1.3}
+.fecha b{display:block;font-size:16px}.fecha i{color:var(--n);margin-right:5px}
+.dias{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:10px 0}
+.dias button{min-height:58px;padding:2px 0;border:1px solid var(--b);border-radius:8px;background:#fff;font-size:13px;line-height:1.25}
+.dias b{display:block;font-size:15px}
+.dias [aria-pressed=true]{background:var(--n);border-color:var(--n);color:#fff}
+.p{display:block;width:6px;height:6px;border-radius:50%;margin:2px auto 0;background:transparent}.p.si{background:var(--n)}
+[aria-pressed=true] .p.si{background:#fff}
+.dia{background:var(--g);border-radius:8px;padding:14px;margin-top:10px}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
+.tag{background:var(--n);color:#fff;border-radius:99px;font-size:12.5px;font-weight:600;padding:2px 10px;margin-left:6px}
+.fr{font-weight:600;font-size:14px;margin:12px 0 6px}.fr i{color:var(--n);width:20px}
+.rec{background:#fff;border-radius:8px;padding:9px;display:grid;grid-template-columns:52px 1fr auto;gap:4px 10px;align-items:center}
+.foto{width:52px;height:52px;border-radius:8px;background:var(--s);color:var(--n);display:grid;place-items:center;font-size:21px}
+.rec strong{display:block;font-size:14.5px;font-weight:600;line-height:1.3}.rec small{font-size:13.5px;color:#555}
+.ac{display:flex}.ac button{width:36px;height:44px;border:0;background:none;color:var(--n);font-size:15px}
+.por{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;min-height:44px}
+.pasos{display:flex;align-items:center;gap:6px}.pasos b{min-width:34px;text-align:center;font-size:17px}
+.pasos button{width:44px;height:44px;border:1px solid var(--n);border-radius:50%;background:#fff;color:var(--n);font-size:20px;line-height:1}
+.pasos [aria-disabled=true]{border-color:#ccc;color:#767676}
+.chip{min-height:44px;border:0;border-radius:99px;background:var(--s);color:var(--n);font-size:14px;font-weight:600;padding:0 16px}
+.chip i{margin-left:6px;font-size:12px}
+.bt{display:block;width:100%;min-height:46px;border:1px solid var(--n);border-radius:8px;background:var(--n);color:#fff;font-weight:500;font-size:15px;padding:6px 12px;margin-top:10px}
+.bo{background:#fff;color:var(--n)}
+.link{display:block;margin:4px auto;min-height:44px;background:none;border:0;color:var(--n);text-decoration:underline;font-size:15px}
+.vacia{border:1px dashed var(--b);border-radius:8px;padding:18px 14px;text-align:center;margin-top:10px}
+dialog{border:0;border-radius:14px;padding:18px 16px;width:min(400px,calc(100vw - 24px));margin:auto;color:#222}
+dialog::backdrop{background:#0007}
+.cab{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.cab button{width:44px;height:44px;border:0;background:none;color:var(--n);font-size:18px;flex:none}
+.cab h3::first-letter{text-transform:uppercase}
+table{width:100%;border-collapse:separate;border-spacing:0 3px;table-layout:fixed;margin-top:4px}
+th{font-size:13px;font-weight:500;color:#555}td{padding:0;text-align:center}
+td button{width:100%;min-height:46px;border:0;background:none;font-size:15px;line-height:1.2}
+.fuera button{color:#6b6b6b}
+tr.elegida td{background:var(--s)}tr.elegida td:first-child{border-radius:8px 0 0 8px}tr.elegida td:last-child{border-radius:0 8px 8px 0}
+.hoy span:first-child{background:var(--n);color:#fff;border-radius:99px;padding:0 7px;font-weight:600}
+#aviso{position:fixed;left:16px;right:16px;bottom:16px;max-width:408px;margin:auto;background:#222;color:#fff;border-radius:8px;padding:12px 16px;font-size:14px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Prototipo: probalo con el dedo</h1>
+<div class="seg" id="temas"><button data-t="semanas" aria-pressed="true">15 · Semanas</button><button data-t="porciones" aria-pressed="false">18 · Porciones</button></div>
+<section id="semanas">
+<p class="nota">Tocá la fecha para abrir el calendario. Pasá a la semana que viene para ver cómo se copia una anterior. Datos de ejemplo.</p>
+<h2>Plan semanal</h2>
+<div class="sem"><button id="antes" aria-label="Semana anterior"><i class="fa-solid fa-chevron-left"></i></button><button class="fecha" id="fecha" aria-haspopup="dialog"></button><button id="despues" aria-label="Semana siguiente"><i class="fa-solid fa-chevron-right"></i></button></div>
+<div id="semana"></div>
+</section>
+<section id="porciones" hidden>
+<p class="nota" id="notaP"></p>
+<div class="seg" id="modos"><button data-m="A" aria-pressed="false">A<br>Siempre − y +</button><button data-m="B" aria-pressed="false">B<br>Ventana</button><button data-m="C" aria-pressed="true">C<br>Se despliega</button></div>
+<h2 style="margin-top:14px">Plan semanal</h2>
+<div class="dia" id="diaP"></div>
+</section>
+</main>
+<dialog id="cal" aria-labelledby="mesT"><div class="cab"><button id="mesA" aria-label="Mes anterior"><i class="fa-solid fa-chevron-left"></i></button><h3 id="mesT"></h3><button id="mesD" aria-label="Mes siguiente"><i class="fa-solid fa-chevron-right"></i></button></div><p id="calNota" style="font-size:14px;text-align:center"></p><table><thead><tr><th>L</th><th>M</th><th>M</th><th>J</th><th>V</th><th>S</th><th>D</th></tr></thead><tbody id="mes"></tbody></table><button class="bt bo" id="irHoy">Ir a hoy</button><button class="link" id="calX">Cerrar</button></dialog>
+<dialog id="ven" aria-labelledby="venT"><h3 id="venT"></h3><p style="font-size:14px;margin:4px 0 12px">Porciones por persona</p><div class="pasos" id="venP" style="justify-content:center;gap:16px"></div><p id="venK" style="text-align:center;font-size:15px;margin-top:10px"></p><button class="bt" id="venX">Listo</button></dialog>
+<p id="aviso" role="status" hidden></p>
+<script>
+{
+const $ = id => document.getElementById(id), DIA = ["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"];
+const fecha = (d, n = 0) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const lunes = d => fecha(d, -((d.getDay() + 6) % 7)), id = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+const corta = d => d.toLocaleDateString("es-AR", { day: "numeric", month: "short" }).replace(".", "");
+const hoy = fecha(new Date()), esta = lunes(hoy);
+const COMIDAS = [["Pollo al estilo asiático", 320, "bowl-rice"], ["Pasta con ajo y coliflor", 543, "wheat-awn"], ["Pollo a la parrilla", 478, "drumstick-bite"], ["Arroz con zapallitos", 251, "bowl-food"]];
+const semanas = new Map();
+for (let s = -9; s <= 0; s++) if (s !== -4) semanas.set(id(fecha(esta, s * 7)), DIA.map((_, i) => (i * 3 - s) % 5 === 4 ? [] : [["Almuerzo", (i - s) % 4], ["Cena", (i + 2 - s) % 4]].slice(0, 1 + (i + 20 + s) % 2)));
+let ver = esta, dia = (hoy.getDay() + 6) % 7, mes, copiando = false, reloj;
+const recetas = s => (semanas.get(id(s)) ?? []).flat().length;
+const cuantas = n => n === 1 ? "1 receta" : `${n} recetas`;
+const nombre = s => ({ "-7": "Semana pasada", 0: "Esta semana", 7: "Semana que viene" })[Math.round((s - esta) / 864e5)] ?? (s < esta ? "Semana anterior" : "Más adelante");
+const tarjeta = ([franja, n]) => `<p class="fr"><i class="fa-solid fa-${franja === "Cena" ? "moon" : "utensils"}"></i> ${franja}</p><div class="rec"><span class="foto"><i class="fa-solid fa-${COMIDAS[n][2]}"></i></span><div><strong>${COMIDAS[n][0]}</strong><small>${COMIDAS[n][1]} kcal</small></div></div>`;
+function avisar(t) { $("aviso").textContent = t; $("aviso").hidden = false; clearTimeout(reloj); reloj = setTimeout(() => $("aviso").hidden = true, 3500); }
+function pintar() {
+  const plan = semanas.get(id(ver)), previa = [...Array(12)].map((_, i) => fecha(ver, -7 * (i + 1))).find(recetas);
+  $("fecha").innerHTML = `<b>${nombre(ver)}</b><i class="fa-regular fa-calendar"></i>${corta(ver)} al ${corta(fecha(ver, 6))}`;
+  const tira = `<div class="dias">${DIA.map((d, i) => `<button data-d="${i}" aria-pressed="${i === dia}" aria-label="${d} ${fecha(ver, i).getDate()}, ${cuantas(plan?.[i].length ?? 0)}">${d.slice(0, 3)}<b>${fecha(ver, i).getDate()}</b><span class="p ${plan?.[i].length ? "si" : ""}"></span></button>`).join("")}</div>`;
+  const lista = plan?.[dia] ?? [], esHoy = id(fecha(ver, dia)) === id(hoy);
+  $("semana").innerHTML = tira + (recetas(ver) ? "" : `<div class="vacia"><p>${ver < esta ? "Esa semana no planificaste nada." : "Todavía no planificaste esta semana."}</p>${previa ? `<button class="bt" id="copiar">Copiar la anterior (${cuantas(recetas(previa))})</button>` : ""}<button class="bt bo" id="otra">Elegir otra semana para copiar</button></div>`)
+    + `<div class="dia"><div class="dh"><h3>${DIA[dia]} ${fecha(ver, dia).getDate()}${esHoy ? `<span class="tag">Hoy</span>` : ""}</h3><span>${lista.length ? lista.reduce((s, x) => s + COMIDAS[x[1]][1], 0) + " kcal" : ""}</span></div>${lista.map(tarjeta).join("") || `<p style="font-size:14px;color:#555;margin-top:8px">Sin recetas este día.</p>`}</div>`
+    + (id(ver) === id(esta) ? "" : `<button class="link" id="volver">Volver a esta semana</button>`);
+  if ($("copiar")) $("copiar").onclick = () => copiar(previa);
+  if ($("otra")) $("otra").onclick = () => abrir(true);
+  if ($("volver")) $("volver").onclick = irAHoy;
+}
+function copiar(de) { semanas.set(id(ver), structuredClone(semanas.get(id(de)))); pintar(); avisar(`Copiamos ${cuantas(recetas(de))} de la semana del ${corta(de)}`); }
+function irAHoy() { ver = esta; dia = (hoy.getDay() + 6) % 7; pintar(); }
+function abrir(paraCopiar) { copiando = paraCopiar; const base = paraCopiar ? esta : fecha(ver, dia); mes = new Date(base.getFullYear(), base.getMonth(), 1); pintarMes(); $("cal").showModal(); }
+function pintarMes() {
+  $("mesT").textContent = mes.toLocaleDateString("es-AR", { month: "long", year: "numeric" });
+  $("calNota").textContent = copiando ? "Tocá la semana que querés copiar" : "Los días con punto tienen recetas";
+  $("irHoy").hidden = copiando;
+  let filas = "";
+  for (let s = lunes(mes); s < new Date(mes.getFullYear(), mes.getMonth() + 1, 1); s = fecha(s, 7)) {
+    filas += `<tr class="${id(s) === id(ver) ? "elegida" : ""}">${DIA.map((d, i) => { const f = fecha(s, i), n = semanas.get(id(s))?.[i].length ?? 0; return `<td class="${f.getMonth() === mes.getMonth() ? "" : "fuera"} ${id(f) === id(hoy) ? "hoy" : ""}"><button data-s="${+s}" data-d="${i}" aria-label="${d} ${corta(f)}, ${cuantas(n)}"><span>${f.getDate()}</span><span class="p ${n ? "si" : ""}"></span></button></td>`; }).join("")}</tr>`;
+  }
+  $("mes").innerHTML = filas;
+}
+$("mes").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const s = new Date(+b.dataset.s);
+  if (copiando) { if (!recetas(s)) return avisarEnCal("Esa semana está vacía. Elegí otra."); $("cal").close(); copiar(s); return; }
+  ver = s; dia = +b.dataset.d; $("cal").close(); pintar();
+};
+const avisarEnCal = t => $("calNota").textContent = t;
+$("semana").onclick = e => { const b = e.target.closest(".dias button"); if (b) { dia = +b.dataset.d; pintar(); document.querySelector(`.dias [data-d="${dia}"]`).focus({ preventScroll: true }); } };
+$("antes").onclick = () => { ver = fecha(ver, -7); pintar(); }; $("despues").onclick = () => { ver = fecha(ver, 7); pintar(); };
+$("fecha").onclick = () => abrir(false); $("calX").onclick = () => $("cal").close(); $("irHoy").onclick = () => { $("cal").close(); irAHoy(); };
+$("mesA").onclick = () => { mes = new Date(mes.getFullYear(), mes.getMonth() - 1, 1); pintarMes(); }; $("mesD").onclick = () => { mes = new Date(mes.getFullYear(), mes.getMonth() + 1, 1); pintarMes(); };
+
+const NOTAS = { A: "A: los botones − y + están siempre en cada receta.", B: "B: tocá la etiqueta y se abre una ventana.", C: "C, nueva: tocá la etiqueta y los botones aparecen ahí mismo. Al tocar otra cosa se cierran." };
+const PASOS = [0.5, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], P = [["Almuerzo", "Empanadillas chinas", 135, "cookie", 1], ["Cena", "Pasta con ajo y coliflor", 543, "wheat-awn", 1], ["Cena", "Arroz con zapallitos", 251, "bowl-food", 1]];
+let modo = "C", abierta = null;
+const num = n => n === 0.5 ? "½" : String(n), kcal = r => Math.round(r[2] * r[4]).toLocaleString("es-AR"), porc = n => n <= 1 ? `${num(n)} porción` : `${n} porciones`;
+const pasos = i => `<button data-i="${i}" data-p="-1" aria-label="Menos" aria-disabled="${P[i][4] === 0.5}">−</button><b aria-live="polite">${num(P[i][4])}</b><button data-i="${i}" data-p="1" aria-label="Más" aria-disabled="${P[i][4] === 12}">+</button>`;
+function pintarP() {
+  $("notaP").textContent = NOTAS[modo];
+  document.querySelectorAll("#modos button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === modo));
+  $("diaP").innerHTML = `<div class="dh"><h3>Hoy</h3><span><b>${Math.round(P.reduce((s, r) => s + r[2] * r[4], 0)).toLocaleString("es-AR")}</b> / 1.520 kcal</span></div>` + P.map((r, i) => {
+    const ctrl = modo === "A" || (modo === "C" && abierta === i) ? `<span>Porciones por persona</span><span class="pasos">${pasos(i)}</span>` : `<button class="chip" data-c="${i}">${porc(r[4])}<i class="fa-solid fa-${modo === "C" ? "chevron-down" : "pen"}"></i></button>`;
+    return `${i && P[i - 1][0] === r[0] ? `<div style="height:8px"></div>` : `<p class="fr"><i class="fa-solid fa-${r[0] === "Cena" ? "moon" : "utensils"}"></i> ${r[0]}</p>`}<div class="rec" data-r="${i}"><span class="foto"><i class="fa-solid fa-${r[3]}"></i></span><div><strong>${r[1]}</strong><small>${kcal(r)} kcal</small></div><span class="ac"><button aria-label="Repetir"><i class="fa-regular fa-copy"></i></button><button aria-label="Mover"><i class="fa-solid fa-arrows-up-down-left-right"></i></button><button aria-label="Quitar"><i class="fa-solid fa-xmark"></i></button></span><div class="por">${ctrl}</div></div>`;
+  }).join("");
+}
+function pintarVen() { const r = P[abierta]; $("venT").textContent = r[1]; $("venP").innerHTML = pasos(abierta); $("venK").textContent = `${kcal(r)} kcal`; }
+function cambiar(b) {
+  const r = P[b.dataset.i], n = PASOS[PASOS.indexOf(r[4]) + Number(b.dataset.p)], { i, p } = b.dataset, enVen = $("ven").open; if (n == null) return;
+  r[4] = n; pintarP(); if (enVen) pintarVen();
+  document.querySelector(`${enVen ? "#ven" : "#diaP"} [data-i="${i}"][data-p="${p}"]`)?.focus({ preventScroll: true });
+}
+$("diaP").onclick = e => {
+  const paso = e.target.closest("[data-p]"), chip = e.target.closest("[data-c]"); if (paso) return cambiar(paso); if (!chip) return;
+  abierta = +chip.dataset.c;
+  if (modo === "B") { pintarVen(); $("ven").showModal(); } else { pintarP(); document.querySelector(`#diaP [data-i="${abierta}"][data-p="1"]`).focus({ preventScroll: true }); }
+};
+$("venP").onclick = e => { const b = e.target.closest("[data-p]"); if (b) cambiar(b); };
+$("venX").onclick = () => $("ven").close(); $("ven").onclose = () => { abierta = null; pintarP(); };
+document.addEventListener("click", e => { if (modo === "C" && abierta != null && e.target.isConnected && !e.target.closest(`[data-r="${abierta}"]`)) { abierta = null; pintarP(); } });
+$("modos").onclick = e => { const b = e.target.closest("button"); if (b) { modo = b.dataset.m; abierta = null; pintarP(); } };
+$("temas").onclick = e => { const b = e.target.closest("button"); if (!b) return; document.querySelectorAll("#temas button").forEach(x => x.setAttribute("aria-pressed", x === b)); $("semanas").hidden = b.dataset.t !== "semanas"; $("porciones").hidden = b.dataset.t !== "porciones"; };
+pintar(); pintarP();
+}
+</script>
+</body>
+</html>
