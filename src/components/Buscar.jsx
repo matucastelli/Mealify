@@ -1,6 +1,6 @@
 import { useRef } from "react";
+import DestinoElegido from "./DestinoElegido.jsx";
 import RecetaCard from "./RecetaCard.jsx";
-import { describirFranja } from "../lib/constantes.js";
 import { formatearNumero } from "../lib/macros.js";
 
 // Están en el diccionario de búsqueda, así que se traducen al instante (api/_lib/traducir.js)
@@ -49,12 +49,7 @@ export default function Buscar({ oculto, texto, onCambiarTexto, onBuscar, onLimp
                     <p>Miles de recetas para tu semana.</p>
                 </div>
             </div>
-            {destino && (
-                <div className="buscar-destino">
-                    <p><i className="fa-solid fa-calendar-week" aria-hidden="true"></i> Eligiendo para <strong>{describirFranja(destino.dia, destino.franja)}</strong></p>
-                    <button type="button" className="btn-link" onClick={() => { onCancelarDestino(); campo.current.focus(); }}>Cancelar</button>
-                </div>
-            )}
+            <DestinoElegido destino={destino} onCancelar={() => { onCancelarDestino(); campo.current.focus(); }} />
             <form role="search" className="buscador-wrapper" onSubmit={e => { e.preventDefault(); onBuscar(texto); }}>
                 <label htmlFor="buscador" className="sr-only">Buscar receta</label>
                 <i className="fa-solid fa-magnifying-glass icono-buscar" aria-hidden="true"></i>

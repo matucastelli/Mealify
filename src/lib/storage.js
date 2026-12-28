@@ -42,7 +42,7 @@ export function getPlanSemanal() {
     return datosGuardados == null ? crearPlanVacio() : JSON.parse(datosGuardados);
 }
 
-// Cambia el plan entero: al empezar otra semana y al deshacerlo
+// Cambia el plan entero: al vaciarlo y al deshacerlo
 export function guardarPlan(plan) {
     localStorage.setItem("plan", JSON.stringify(plan));
 }
@@ -139,7 +139,7 @@ export function restaurarCompras() {
     localStorage.removeItem("comprasMarcadas");
 }
 
-// Para deshacer "Empezar semana nueva"
+// Para deshacer "Vaciar el plan" y volver a tildar lo que alcanza
 export function guardarCompras({ marcadas, ocultas }) {
     localStorage.setItem("comprasMarcadas", JSON.stringify(marcadas));
     localStorage.setItem("comprasOcultas", JSON.stringify(ocultas));

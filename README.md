@@ -14,7 +14,7 @@ Aplicación web para buscar recetas, guardar tus favoritas y planificar tus comi
 - **Macros y objetivo diario** — calorías, proteínas, grasas y carbohidratos por receta y por día, comparados con tu objetivo, y registro de peso.
 - **Planificador semanal** — organizá desayuno, almuerzo y cena para los 7 días de la semana, con:
   - En el celular, un día por vez; en escritorio, los siete, con drag & drop para mover recetas entre franjas y días.
-  - Repetir una receta en otro día y empezar una semana nueva, con opción de deshacer.
+  - Repetir una receta en otro día y vaciar el plan (pregunta antes), con opción de deshacer.
   - Validación de duplicados (no podés asignar la misma receta dos veces al mismo día/franja).
   - Resaltado visual de la zona de destino mientras arrastrás.
 - **Lista de compras** — genera automáticamente los ingredientes de todo el plan semanal, agrupa cantidades repetidas de un mismo ingrediente entre recetas distintas, los separa en pasillos que se pliegan y pasa lo marcado a "Ya comprados".

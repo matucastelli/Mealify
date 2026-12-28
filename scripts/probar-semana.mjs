@@ -1,5 +1,5 @@
 // Comprueba las fechas de la semana del plan, la comida que se propone para cada receta y que
-// "Empezar semana nueva" se pueda deshacer.
+// "Vaciar el plan" se pueda deshacer.
 // Uso: node scripts/probar-semana.mjs
 import assert from "node:assert/strict";
 import { describirSemana, diaDeHoy, diaSiguiente, fechasDeLaSemana, sugerirFranja } from "../src/lib/semana.js";

@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { FRANJAS, describirFranja } from "../lib/constantes.js";
 import { useEsMovil } from "../hooks/useEsMovil.js";
 import { describirSemana, diaDeHoy, fechasDeLaSemana } from "../lib/semana.js";
+import { enumerar } from "../lib/textos.js";
 import { estadoDelDia, formatearNumero, macrosDelDia, promedioSemanal } from "../lib/macros.js";
 import AvisoFaltantes from "./AvisoFaltantes.jsx";
 import ImagenReceta from "./ImagenReceta.jsx";
@@ -19,7 +20,7 @@ const NOMBRES_MACROS = [
 // Con perfil, cada día y el promedio de la semana se comparan con el objetivo diario.
 // Las recetas que todavía cargan o que fallaron también se ven: si no, parecerían borradas.
 // `favoritos` da el nombre de las que fallaron, cuando está ahí.
-export default function Planificador({ oculto, plan, recetas, fallidas, reintentando, onReintentar, favoritos, objetivo, onVerReceta, onEliminar, onSoltar, onAbrirMover, onAbrirRepetir, onAbrirAgregar, onIrAProgreso, diaVisible, onCambiarDia, onSemanaNueva }) {
+export default function Planificador({ oculto, plan, recetas, fallidas, reintentando, onReintentar, favoritos, objetivo, onVerReceta, onEliminar, onSoltar, onAbrirMover, onAbrirRepetir, onAbrirAgregar, onIrAProgreso, diaVisible, onCambiarDia, onVaciar }) {
     const recetaArrastrada = useRef(null);
     const [franjaActiva, setFranjaActiva] = useState(null);
     const titulo = useRef(null);
@@ -49,10 +50,12 @@ export default function Planificador({ oculto, plan, recetas, fallidas, reintent
         enfocar();
     }
 
-    // El botón desaparece con el plan vacío: el foco pasa al título y, al deshacer, vuelve
-    function empezarSemana() {
-        onSemanaNueva(() => requestAnimationFrame(() => document.getElementById("btnSemanaNueva")?.focus()));
-        requestAnimationFrame(() => titulo.current.focus());
+    // Pregunta antes. El botón desaparece con el plan vacío: el foco pasa al título y, al deshacer, vuelve
+    function vaciar() {
+        onVaciar({
+            alVaciar: () => requestAnimationFrame(() => titulo.current?.focus()),
+            alDeshacer: () => requestAnimationFrame(() => document.getElementById("btnVaciarPlan")?.focus()),
+        });
     }
 
     function soltar(e, dia, franja) {
@@ -82,8 +85,8 @@ export default function Planificador({ oculto, plan, recetas, fallidas, reintent
                     <p>{describirSemana()}</p>
                 </div>
                 {!planVacio && (
-                    <button id="btnSemanaNueva" className="btn-secundario" onClick={empezarSemana}>
-                        <i className="fa-solid fa-rotate-right" aria-hidden="true"></i> Empezar semana nueva
+                    <button id="btnVaciarPlan" className="btn-secundario" aria-label="Vaciar el plan" title="Vaciar el plan" onClick={vaciar}>
+                        <i className="fa-regular fa-trash-can" aria-hidden="true"></i>
                     </button>
                 )}
             </div>
@@ -247,7 +250,7 @@ function ResumenSemana({ totalesPorDia, planVacio, objetivo, onIrAProgreso }) {
         );
     }
 
-    const estado = objetivo && estadoDelDia(promedio.calorias, objetivo.calorias, promedio.dias);
+    const estado = objetivo && estadoDelDia(promedio.calorias, objetivo.calorias, promedio.dias, promedio.completo);
     const diferencia = objetivo && promedio.calorias - objetivo.calorias;
 
     return (
@@ -256,7 +259,7 @@ function ResumenSemana({ totalesPorDia, planVacio, objetivo, onIrAProgreso }) {
                 <p className="resumen-etiqueta">Promedio por día</p>
                 <p className="resumen-kcal"><NumeroAnimado valor={promedio.calorias} /> kcal</p>
                 {objetivoOBoton}
-                {estado && (
+                {estado && estado.estado !== "incompleto" && (
                     <p className={`estado-kcal ${estado.estado}`}>
                         {diferencia === 0
                             ? "Justo en tu objetivo"
@@ -284,6 +287,7 @@ function ResumenSemana({ totalesPorDia, planVacio, objetivo, onIrAProgreso }) {
             </div>
             <p className="resumen-nota">
                 Promedio de {promedio.dias === 1 ? "1 día" : `${promedio.dias} días`} con recetas
+                {promedio.aMedioArmar > 0 && `, ${promedio.aMedioArmar === promedio.dias ? "" : `${promedio.aMedioArmar} `}a medio armar`}
                 {sinDatos > 0 && ` · ${textoSinDatos(sinDatos)}`}
             </p>
         </div>
@@ -293,7 +297,8 @@ function ResumenSemana({ totalesPorDia, planVacio, objetivo, onIrAProgreso }) {
 // Nombre del día con sus kcal contra el objetivo, barra, estado (±10 %) y los tres macros
 function TotalesDia({ nombre, esHoy, totales, objetivo }) {
     const hayDatos = totales.conDatos > 0;
-    const estado = objetivo && estadoDelDia(totales.calorias, objetivo.calorias, totales.conDatos);
+    const estado = objetivo && estadoDelDia(totales.calorias, objetivo.calorias, totales.conDatos, totales.completo);
+    const texto = estado && textoEstado(estado, totales.vacias);
 
     return (
         <div>
@@ -313,7 +318,7 @@ function TotalesDia({ nombre, esHoy, totales, objetivo }) {
                             <div className={`dia-barra ${estado.estado}`} aria-hidden="true">
                                 <div style={{ width: `${Math.min(100, (totales.calorias / objetivo.calorias) * 100)}%` }}></div>
                             </div>
-                            <p className={`estado-kcal ${estado.estado}`}>{textoEstado(estado)}</p>
+                            {texto && <p className={`estado-kcal ${estado.estado}`}>{texto}</p>}
                         </>
                     )}
                     {NOMBRES_MACROS.map(({ clave, nombre: nombreMacro }) => (
@@ -329,7 +334,12 @@ function TotalesDia({ nombre, esHoy, totales, objetivo }) {
     );
 }
 
-function textoEstado({ estado, diferencia }) {
+// Sin comidas vacías, está incompleto porque falta algún dato: eso ya se dice aparte
+function textoEstado({ estado, diferencia }, vacias) {
+    if (estado === "incompleto") {
+        const comidas = FRANJAS.filter(franja => vacias.includes(franja.valor)).map(franja => franja.conArticulo);
+        return comidas.length > 0 && `Te quedan ${formatearNumero(diferencia)} kcal para ${enumerar(comidas)}`;
+    }
     if (estado === "de-mas") return `${formatearNumero(diferencia)} kcal de más`;
     if (estado === "de-menos") return `Faltan ${formatearNumero(diferencia)} kcal`;
     return "En objetivo";

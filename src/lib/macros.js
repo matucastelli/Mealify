@@ -100,22 +100,25 @@ export function filasMacros({ proteinas, grasas, carbohidratos }) {
     ];
 }
 
-// Margen de ±10 % sobre el objetivo de kcal. Un día sin recetas no se marca (null)
-export function estadoDelDia(consumidas, objetivo, cantidadRecetas) {
+// Margen de ±10 % sobre el objetivo de kcal. Un día sin recetas no se marca (null). Si falta
+// planificar comidas (o datos), no se sabe si va a ser poco: es "incompleto", no "de-menos"
+export function estadoDelDia(consumidas, objetivo, cantidadRecetas, completo = true) {
     if (cantidadRecetas === 0) return null;
     const diferencia = consumidas - objetivo;
     if (diferencia > objetivo * 0.1) return { estado: "de-mas", diferencia };
-    if (diferencia < -objetivo * 0.1) return { estado: "de-menos", diferencia: -diferencia };
+    if (diferencia < -objetivo * 0.1) return { estado: completo ? "de-menos" : "incompleto", diferencia: -diferencia };
     return { estado: "en-objetivo", diferencia: Math.abs(diferencia) };
 }
 
 const MACROS = ["calorias", "proteinas", "grasas", "carbohidratos"];
 
 // Suma los macros de un día (todas las franjas). `recetas` es el Map de useRecetasDetalle:
-// las que todavía cargan no cuentan, y las que no tienen macros (o fallaron) van a `sinDatos`
+// las que todavía cargan no cuentan, y las que no tienen macros (o fallaron) van a `sinDatos`.
+// `vacias` son las comidas sin recetas; está `completo` si no hay ninguna y se sumaron todas
 export function macrosDelDia(dia, recetas) {
     const total = { calorias: 0, proteinas: 0, grasas: 0, carbohidratos: 0, conDatos: 0, sinDatos: 0 };
-    Object.values(dia).flat().forEach(id => {
+    const ids = Object.values(dia).flat();
+    ids.forEach(id => {
         if (!recetas.has(id)) return;
         const macros = recetas.get(id)?.macros;
         if (macros == null) {
@@ -125,15 +128,22 @@ export function macrosDelDia(dia, recetas) {
         total.conDatos++;
         MACROS.forEach(macro => total[macro] += macros[macro]);
     });
+    total.vacias = Object.keys(dia).filter(franja => dia[franja].length === 0);
+    total.completo = total.vacias.length === 0 && total.conDatos === ids.length;
     return total;
 }
 
 // Promedio por día de la semana, solo sobre los días con recetas con datos
-// (si no, una semana a medio armar daría un promedio engañosamente bajo). null si no hay ninguno
+// (si no, una semana a medio armar daría un promedio engañosamente bajo). null si no hay ninguno.
+// `aMedioArmar` son los que tienen comidas sin planificar
 export function promedioSemanal(totalesPorDia) {
     const dias = totalesPorDia.filter(total => total.conDatos > 0);
     if (dias.length === 0) return null;
-    const promedio = { dias: dias.length };
+    const promedio = {
+        dias: dias.length,
+        aMedioArmar: dias.filter(total => total.vacias.length > 0).length,
+        completo: dias.every(total => total.completo),
+    };
     MACROS.forEach(macro => {
         promedio[macro] = Math.round(dias.reduce((suma, total) => suma + total[macro], 0) / dias.length);
     });

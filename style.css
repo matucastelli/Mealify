@@ -629,6 +629,22 @@ h1 {
     margin-top: 4px;
 }
 
+/* La receta rinde para otra cantidad de personas que la lista de compras */
+.aviso-porciones {
+    display: flex;
+    gap: var(--espaciado-chico);
+    margin-top: var(--espaciado-medio);
+    padding: var(--espaciado-chico-medio);
+    font-size: 0.9rem;
+    background-color: var(--color-suave);
+    border-radius: var(--radio-borde);
+}
+
+.aviso-porciones i {
+    margin-top: 0.35em;
+    color: var(--color-primario);
+}
+
 /* Macros por porción: calorías arriba y una barra por macro con la parte de las calorías que aporta */
 .receta-detallada-macros {
     margin-top: var(--espaciado-medio);
@@ -1025,14 +1041,11 @@ label {
     border-color: var(--color-primario);
 }
 
-#btnSemanaNueva i {
-    margin-right: 4px;
-}
-
-@media (max-width: 500px) {
-    #btnSemanaNueva {
-        width: 100%;
-    }
+#btnVaciarPlan {
+    flex: none;
+    width: 44px;
+    padding: 0;
+    font-size: 1.1rem;
 }
 
 .plan-dias {
@@ -1248,6 +1261,7 @@ button.receta-plan-ver {
 .en-objetivo { --color-estado: #2E7D32; --color-estado-barra: #2E7D32; }
 .de-mas { --color-estado: #C62828; --color-estado-barra: #C62828; }
 .de-menos { --color-estado: #8A5A00; --color-estado-barra: #E0A030; }
+.incompleto { --color-estado: #595959; --color-estado-barra: var(--color-primario); }
 
 .estado-kcal {
     color: var(--color-estado);
@@ -1927,7 +1941,7 @@ footer {
 }
 
 /* Comida del plan para la que se está eligiendo */
-.buscar-destino {
+.destino-elegido {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1941,13 +1955,13 @@ footer {
     border-radius: var(--radio-borde);
 }
 
-.buscar-destino i {
+.destino-elegido i {
     margin-right: 4px;
     color: var(--color-primario);
 }
 
 @media (max-width: 660px) {
-    .buscar-destino {
+    .destino-elegido {
         margin-inline: var(--espaciado-chico);
     }
 }
@@ -2248,6 +2262,12 @@ footer {
     text-transform: uppercase;
 }
 
+.item-compra-falta {
+    color: var(--color-primario);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
 /* En un solo renglón, para que la lista sea corta */
 .item-compra small {
     overflow: hidden;
@@ -2285,6 +2305,12 @@ footer {
     #buscar .seccion-cabecera,
     .cantidad-resultados {
         text-align: left;
+    }
+
+    /* El tacho entra al lado del título */
+    #planificador > .seccion-cabecera {
+        align-items: center;
+        flex-direction: row;
     }
 }
 
@@ -3146,6 +3172,7 @@ footer {
 #modal-ingreso .modal-contenido,
 #modal-contrasena .modal-contenido,
 #modal-borrar .modal-contenido,
+#modal-vaciar .modal-contenido,
 #modal-migracion .modal-contenido {
     max-width: 380px;
 }
@@ -3153,6 +3180,7 @@ footer {
 #modal-ingreso h3,
 #modal-contrasena h3,
 #modal-borrar h3,
+#modal-vaciar h3,
 #modal-migracion h3 {
     padding-right: var(--espaciado-medio);
     font-size: 1.25rem;
@@ -3327,6 +3355,8 @@ footer {
 #modal-contrasena form .btn-principal,
 #modal-borrar form .btn-principal,
 #modal-borrar form .btn-secundario,
+#modal-vaciar .btn-principal,
+#modal-vaciar .btn-secundario,
 #modal-migracion form .btn-principal {
     width: 100%;
     margin-top: 4px;
@@ -3347,7 +3377,8 @@ footer {
     margin-bottom: var(--espaciado-chico);
 }
 
-#modal-borrar form .btn-principal {
+#modal-borrar form .btn-principal,
+#modal-vaciar .btn-principal {
     margin-bottom: var(--espaciado-chico);
 }
 

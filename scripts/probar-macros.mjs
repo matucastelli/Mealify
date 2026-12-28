@@ -54,6 +54,10 @@ caso("estados del día con objetivo de 2.190 kcal", () => {
     assert.deepEqual(estadoDelDia(2500, 2190, 3), { estado: "de-mas", diferencia: 310 });
     assert.deepEqual(estadoDelDia(1900, 2190, 2), { estado: "de-menos", diferencia: 290 });
     assert.equal(estadoDelDia(0, 2190, 0), null);
+    // Con comidas sin planificar no se dice que falta; que se pasó, sí
+    assert.deepEqual(estadoDelDia(1900, 2190, 2, false), { estado: "incompleto", diferencia: 290 });
+    assert.deepEqual(estadoDelDia(2300, 2190, 2, false), { estado: "en-objetivo", diferencia: 110 });
+    assert.deepEqual(estadoDelDia(2500, 2190, 2, false), { estado: "de-mas", diferencia: 310 });
 });
 
 caso("validación del formulario", () => {
@@ -117,20 +121,29 @@ caso("macros de un día", () => {
     // "1" dos veces (almuerzo y cena) + "2": 726·2 + 543 = 1.995 kcal; P 131, G 102, C 132.
     // "3" no tiene macros y "4" falló: sin datos. "5" todavía carga: no cuenta
     const dia = { desayuno: ["2", "3"], almuerzo: ["1", "4"], cena: ["1", "5"] };
-    assert.deepEqual(macrosDelDia(dia, recetas), { calorias: 1995, proteinas: 131, grasas: 102, carbohidratos: 132, conDatos: 3, sinDatos: 2 });
-    assert.deepEqual(macrosDelDia({ desayuno: [], almuerzo: [], cena: [] }, recetas), { calorias: 0, proteinas: 0, grasas: 0, carbohidratos: 0, conDatos: 0, sinDatos: 0 });
+    assert.deepEqual(macrosDelDia(dia, recetas), { calorias: 1995, proteinas: 131, grasas: 102, carbohidratos: 132, conDatos: 3, sinDatos: 2, vacias: [], completo: false });
+    assert.deepEqual(macrosDelDia({ desayuno: [], almuerzo: [], cena: [] }, recetas), { calorias: 0, proteinas: 0, grasas: 0, carbohidratos: 0, conDatos: 0, sinDatos: 0, vacias: ["desayuno", "almuerzo", "cena"], completo: false });
+});
+
+caso("un día está completo con recetas con datos en todas las comidas", () => {
+    assert.equal(macrosDelDia({ desayuno: ["1"], almuerzo: ["2"], cena: ["1", "2"] }, recetas).completo, true);
+    assert.deepEqual(macrosDelDia({ desayuno: [], almuerzo: ["2"], cena: ["1"] }, recetas).vacias, ["desayuno"]);
+    // Falta un dato, o todavía carga
+    assert.equal(macrosDelDia({ desayuno: ["1"], almuerzo: ["3"], cena: ["1"] }, recetas).completo, false);
+    assert.equal(macrosDelDia({ desayuno: ["1"], almuerzo: ["5"], cena: ["1"] }, recetas).completo, false);
 });
 
 caso("promedio semanal solo con los días que tienen datos", () => {
     // (1.995 + 543) / 2 = 1.269; P (131 + 17) / 2 = 74; G (102 + 16) / 2 = 59; C (132 + 84) / 2 = 108.
     // El día vacío y el que solo tiene recetas sin datos no cuentan
     const dias = [
-        { calorias: 1995, proteinas: 131, grasas: 102, carbohidratos: 132, conDatos: 3, sinDatos: 0 },
-        { calorias: 543, proteinas: 17, grasas: 16, carbohidratos: 84, conDatos: 1, sinDatos: 0 },
+        { calorias: 1995, proteinas: 131, grasas: 102, carbohidratos: 132, conDatos: 3, sinDatos: 0, vacias: [], completo: true },
+        { calorias: 543, proteinas: 17, grasas: 16, carbohidratos: 84, conDatos: 1, sinDatos: 0, vacias: ["desayuno", "cena"], completo: false },
         { calorias: 0, proteinas: 0, grasas: 0, carbohidratos: 0, conDatos: 0, sinDatos: 0 },
         { calorias: 0, proteinas: 0, grasas: 0, carbohidratos: 0, conDatos: 0, sinDatos: 1 },
     ];
-    assert.deepEqual(promedioSemanal(dias), { dias: 2, calorias: 1269, proteinas: 74, grasas: 59, carbohidratos: 108 });
+    assert.deepEqual(promedioSemanal(dias), { dias: 2, aMedioArmar: 1, completo: false, calorias: 1269, proteinas: 74, grasas: 59, carbohidratos: 108 });
+    assert.equal(promedioSemanal(dias.slice(0, 1)).completo, true);
     assert.equal(promedioSemanal(dias.slice(2)), null);
 });
 

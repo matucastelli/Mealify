@@ -18,12 +18,12 @@ Para pasar el planificador a la opción A: en `src/components/Planificador.jsx`,
 
 ## Primera tanda de arreglos (2026-12-28)
 
-Salen de la crítica que dio 26/40. Falta elegir.
+Salen de la crítica que dio 26/40.
 
 | Boceto | Elegido |
 |---|---|
-| 10. Vaciar el plan | Sin elegir |
-| 11. Calorías de un día a medio armar | Sin elegir |
-| 12. Porciones en la receta | Sin elegir |
-| 13. Lo tildado cuando hace falta más | Sin elegir |
-| 14. Comida elegida, al pasar a Favoritos | Sin elegir |
+| 10. Vaciar el plan | B: ícono de tacho arriba, y pregunta antes |
+| 11. Calorías de un día a medio armar | A: cuánto queda y para qué comidas |
+| 12. Porciones en la receta | A: recuadro antes de los ingredientes, si la receta está en el plan |
+| 13. Lo tildado cuando hace falta más | B: vuelve a pendientes, con aviso y marca |
+| 14. Comida elegida, al pasar a Favoritos | A: sigue a la vista |

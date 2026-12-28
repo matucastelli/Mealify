@@ -54,6 +54,30 @@ function redondearTotales(totales) {
     return Object.fromEntries(Object.entries(totales).map(([tipo, valor]) => [tipo, Math.round(valor * 1e6) / 1e6]));
 }
 
+// Al cambiar para cuántas personas se cocina, lo ya comprado puede no alcanzar. `estados` es un Map
+// de clave → "marcada" u "oculta"; `compradoPara`, uno de clave → { personas, estado } con lo que se
+// sabe de antes, y `comprarPara(n)` da un Map de clave → lo que hay que comprar para n personas.
+// Devuelve el `compradoPara` nuevo, las claves que `faltan` y las que `alcanzan` otra vez
+export function revisarComprados({ estados, compradoPara, personas, nuevas, comprarPara }) {
+    const revisado = new Map(compradoPara);
+    estados.forEach((estado, clave) => {
+        revisado.set(clave, { personas: revisado.get(clave)?.personas ?? personas, estado });
+    });
+    const calculadas = new Map();
+    const comprar = (clave, cantidad) => {
+        if (!calculadas.has(cantidad)) calculadas.set(cantidad, comprarPara(cantidad));
+        return calculadas.get(cantidad).get(clave);
+    };
+    const faltan = [];
+    const alcanzan = [];
+    revisado.forEach(({ personas: compradas }, clave) => {
+        const alcanza = nuevas <= compradas || comprar(clave, compradas) === comprar(clave, nuevas);
+        if (estados.has(clave) && !alcanza) faltan.push(clave);
+        if (!estados.has(clave) && alcanza) alcanzan.push(clave);
+    });
+    return { compradoPara: revisado, faltan, alcanzan };
+}
+
 function compararPasillos(a, b) {
     if (a === b) return 0;
     if (a === SIN_PASILLO) return 1;
