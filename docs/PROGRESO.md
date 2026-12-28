@@ -8,7 +8,7 @@ El 2026-10-21 se armó el plan **Mealify fitness**, que suma recetas propias y m
 ## Próximo paso
 Revisión de detalles con el usuario, que quiere revisar **toda** la app:
 1. Contraseñas: listo y mergeado (PR #24). Falta que el usuario ponga la misma regla en el panel de Supabase (Sign In / Providers > Email > Password requirements, la opción con minúsculas, mayúsculas, números y símbolos).
-2. El resto de las pantallas: la crítica de Impeccable dio 22/40 con 50 hallazgos (`.impeccable/critique/2026-12-27T17-41-48Z__index-html.md`). El plan para los 50 está en `docs/superpowers/plans/2026-12-27-mejoras-critica.md`: 18 PRs en tres etapas. El **A1** (las recetas del plan no desaparecen) está mergeado (PR #25). El **A2** (ingredientes con nombres de verdad) está mergeado (PR #26) y publicado. El **A3** (deshacer en el plan y en favoritos) está mergeado (PR #27) y publicado. El **A4** (Atrás, recargar y enlaces) está mergeado (PR #29) y en producción. El **A5** (ventana de receta y ★) está mergeado (PR #30) y en producción. El **A6** (crear la cuenta sin perder lo que hacías) está mergeado (PR #31) y en producción: **la etapa A está terminada**. El **B1** (ventanas de la cuenta) está mergeado (PR #32) y en producción. El **B2** (datos del perfil) está mergeado (PR #33) y en producción. El **B3** (Buscar) está hecho y probado: PR #34 creado, falta mergearlo. Con eso termina la etapa B y sigue el lanzamiento de las cuentas.
+2. El resto de las pantallas: la crítica de Impeccable dio 22/40 con 50 hallazgos (`.impeccable/critique/2026-12-27T17-41-48Z__index-html.md`). El plan para los 50 está en `docs/superpowers/plans/2026-12-27-mejoras-critica.md`: 18 PRs en tres etapas. El **A1** (las recetas del plan no desaparecen) está mergeado (PR #25). El **A2** (ingredientes con nombres de verdad) está mergeado (PR #26) y publicado. El **A3** (deshacer en el plan y en favoritos) está mergeado (PR #27) y publicado. El **A4** (Atrás, recargar y enlaces) está mergeado (PR #29) y en producción. El **A5** (ventana de receta y ★) está mergeado (PR #30) y en producción. El **A6** (crear la cuenta sin perder lo que hacías) está mergeado (PR #31) y en producción: **la etapa A está terminada**. El **B1** (ventanas de la cuenta) está mergeado (PR #32) y en producción. El **B2** (datos del perfil) está mergeado (PR #33) y en producción. El **B3** (Buscar) está mergeado (PR #34) y en producción. Terminó la etapa B: sigue el **lanzamiento de las cuentas**, que empieza por repasar con el usuario el texto de privacidad.
 
 Al terminar las etapas A y B, prender las cuentas para todos siguiendo "Lanzamiento" en `supabase/README.md`.
 
@@ -113,6 +113,7 @@ Al terminar las etapas A y B, prender las cuentas para todos siguiendo "Lanzamie
 
 ## Bitácora
 ### 2026-12-28
+- PR #34 (B3) mergeado y revisado en producción. Terminó la etapa B del plan de la crítica.
 - B3: × para limpiar la búsqueda, filtros siempre a la vista, cantidad de recetas, la búsqueda vacía no hace nada, mensajes distintos sin conexión y con falla del servidor, y avisos para lectores de pantalla.
 - PR #33 (B2) mergeado y revisado en producción.
 - B2: actividad con descripciones, para qué se usan los datos, aviso de consultar con un profesional, sin "Bajar" para menores de 18, cargar un peso no pisa lo que se está editando y altura en metros ("1,65").
