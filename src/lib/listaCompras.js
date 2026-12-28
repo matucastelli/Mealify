@@ -1,5 +1,6 @@
 import { claveIngrediente, nombreIngrediente, seCompra } from "./ingredientes.js";
 import { aBase, calcularCompra } from "./paquetes.js";
+import { porcionesACocinar } from "./porciones.js";
 import { esSimple } from "./simples.js";
 import { PASILLOS, traducir } from "./traducciones.js";
 
@@ -7,14 +8,15 @@ const SIN_PASILLO = "Otros";
 
 // Junta los ingredientes de todas las recetas del plan: una fila por ingrediente,
 // con el total sumado en g, ml o unidades y el paquete a comprar.
-// De cada receta se cuentan sus porciones en el plan (ver porcionesEnElPlan) por persona.
+// De cada receta se cuentan las porciones a cocinar en cada comida (ver porcionesEnElPlan).
 export function armarListaCompras(recetas, ocultas, { enElPlan = new Map(), personas = 1 } = {}) {
     const ingredientes = new Map();
 
     recetas.filter(Boolean).forEach(receta => {
-        const { veces, porciones } = enElPlan.get(String(receta.id)) ?? { veces: 1, porciones: 1 };
-        const recetasEnteras = porciones * personas / (receta.servings || 1);
-        const titulo = veces > 1 ? `${receta.title} ×${veces}` : receta.title;
+        const comidas = enElPlan.get(String(receta.id)) ?? [1];
+        const porciones = comidas.reduce((suma, propias) => suma + porcionesACocinar(propias, personas, receta.macros?.calorias), 0);
+        const recetasEnteras = porciones / (receta.servings || 1);
+        const titulo = comidas.length > 1 ? `${receta.title} ×${comidas.length}` : receta.title;
 
         receta.extendedIngredients?.forEach(ingrediente => {
             // La clave sale del nombre en inglés (así se guardan marcados y ocultos); se muestra en español
@@ -102,12 +104,11 @@ export function agruparPorPasillo(ingredientes) {
     return grupos;
 }
 
-// Cuántas veces aparece cada receta en la semana y sus porciones sumadas: Map de id → { veces, porciones }
+// Las porciones de cada receta en cada comida de la semana en que aparece: Map de id → [1, 2]
 export function porcionesEnElPlan(plan) {
     const enElPlan = new Map();
     Object.values(plan).flatMap(dia => Object.values(dia).flat()).filter(({ id }) => !esSimple(id)).forEach(({ id, porciones }) => {
-        const anterior = enElPlan.get(id) ?? { veces: 0, porciones: 0 };
-        enElPlan.set(id, { veces: anterior.veces + 1, porciones: anterior.porciones + porciones });
+        enElPlan.set(id, [...(enElPlan.get(id) ?? []), porciones]);
     });
     return enElPlan;
 }

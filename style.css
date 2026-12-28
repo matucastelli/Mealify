@@ -1412,7 +1412,7 @@ button.receta-plan-ver {
     margin-left: auto;
 }
 
-/* Porciones por persona de cada comida: la etiqueta se cambia por − y + ahí mismo. Si no entra todo en
+/* Porciones de cada comida: la etiqueta se cambia por − y + ahí mismo. Si no entra todo en
    un renglón (las columnas de escritorio), el texto va arriba de los botones */
 .porciones-plan {
     flex-basis: 100%;
@@ -1420,6 +1420,9 @@ button.receta-plan-ver {
 }
 
 .porciones-plan-etiqueta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     min-height: 44px;
     padding: 0 16px;
     background-color: var(--color-suave);
@@ -1432,8 +1435,17 @@ button.receta-plan-ver {
 }
 
 .porciones-plan-etiqueta i {
-    margin-left: 4px;
     font-size: 0.75rem;
+}
+
+/* Las siete columnas son angostas */
+@media (min-width: 768px) {
+    .porciones-plan-etiqueta {
+        padding: 0 10px;
+        font-size: 0.8rem;
+        line-height: 1.25;
+        text-align: left;
+    }
 }
 
 .porciones-plan-abierta {
@@ -1443,6 +1455,13 @@ button.receta-plan-ver {
     justify-content: space-between;
     gap: 0 var(--espaciado-chico);
     font-size: 0.875rem;
+}
+
+.porciones-plan-aviso {
+    flex-basis: 100%;
+    line-height: 1.35;
+    color: #595959;
+    font-size: 0.8rem;
 }
 
 .porciones-plan-pasos {
@@ -1470,7 +1489,7 @@ button.receta-plan-ver {
     align-items: center;
     justify-content: space-between;
     gap: var(--espaciado-chico) var(--espaciado-medio);
-    /* Alineado con el texto de la cabecera, como el resumen de la semana y "Cocino para" */
+    /* Alineado con el texto de la cabecera, como el resumen de la semana y "¿Para cuántos comprás?" */
     margin: 0 max(var(--espaciado-medio), calc((100% - 900px) / 2 + var(--espaciado-medio))) var(--espaciado-medio);
     padding: var(--espaciado-chico-medio) var(--espaciado-medio);
     background-color: #FDF3E3;
@@ -2450,8 +2469,8 @@ footer {
     margin: var(--espaciado-chico) 0;
 }
 
-/* Franja "Cocino para N personas", alineada con la lista */
-.cocino-para {
+/* Franja "¿Para cuántos comprás?", alineada con la lista */
+.para-cuantos {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -2463,26 +2482,26 @@ footer {
     border-radius: var(--radio-borde);
 }
 
-.cocino-para-titulo {
+.para-cuantos-titulo {
     font-weight: 500;
 }
 
-.cocino-para-titulo i {
+.para-cuantos-titulo i {
     color: var(--color-primario);
 }
 
-.cocino-para-ayuda {
+.para-cuantos-ayuda {
     font-size: 0.8rem;
     opacity: 0.75;
 }
 
-.cocino-para-pasos {
+.para-cuantos-pasos {
     display: flex;
     align-items: center;
     flex-shrink: 0;
 }
 
-.cocino-para-pasos span {
+.para-cuantos-pasos span {
     min-width: 2.25rem;
     font-size: 1.25rem;
     font-weight: 500;
@@ -2509,27 +2528,27 @@ footer {
 
 /* Debajo de 900px la lista tiene margen a los costados: la franja también */
 @media (max-width: 900px) {
-    .cocino-para {
+    .para-cuantos {
         margin-left: var(--espaciado-medio);
         margin-right: var(--espaciado-medio);
     }
 }
 
 @media (max-width: 500px) {
-    .cocino-para {
+    .para-cuantos {
         padding: var(--espaciado-chico) var(--espaciado-chico-medio);
         line-height: 1.35;
     }
 
-    .cocino-para-titulo {
+    .para-cuantos-titulo {
         font-size: 0.9rem;
     }
 
-    .cocino-para-ayuda {
+    .para-cuantos-ayuda {
         font-size: 0.75rem;
     }
 
-    .cocino-para-pasos span {
+    .para-cuantos-pasos span {
         min-width: 1.75rem;
     }
 }

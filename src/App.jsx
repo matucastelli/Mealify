@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { buscarRecetas, obtenerRecetasRandom } from "./lib/api.js";
 import { leerReceta, obtenerRecetaCacheada } from "./lib/cacheRecetas.js";
 import { armarListaCompras, porcionesEnElPlan } from "./lib/listaCompras.js";
+import { porcionesACocinar } from "./lib/porciones.js";
 import { crearPlanVacio } from "./lib/storage.js";
 import { contarRecetas, describirCantidad, describirComida, diaDeHoy, diaSiguiente, rangoDeSemana, sugerirFranja, ultimaSemanaConRecetas } from "./lib/semana.js";
 import { esSimple, nombreSimple } from "./lib/simples.js";
@@ -726,6 +727,7 @@ export default function App() {
                             onIrABuscar={() => irA("buscar")}
                         />
                         <Planificador
+                            personas={personas}
                             oculto={seccionActiva !== "planificador"}
                             {...selectorSemana}
                             onCopiar={copiarSemana}
@@ -788,7 +790,7 @@ export default function App() {
             <ModalReceta
                 abierto={modalRecetaAbierto}
                 receta={recetaDetalle}
-                porcionesPlan={porcionesDetalle && porcionesDetalle * personas}
+                porcionesPlan={porcionesDetalle && porcionesACocinar(porcionesDetalle, personas, recetaDetalle?.macros?.calorias)}
                 esFavorito={favoritos.some(fav => fav.id === recetaDetalle?.id)}
                 onToggleFavorito={sinCuenta ? () => pedirIngresoPara("favorito")(recetaDetalle) : alternarFavoritoDetalle}
                 onAgregarPlan={sinCuenta ? () => pedirIngresoPara("plan")(recetaDetalle) : agregarAlPlanDesdeDetalle}

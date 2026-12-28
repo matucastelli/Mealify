@@ -3,6 +3,7 @@ import { FRANJAS, describirFranja } from "../lib/constantes.js";
 import { useEsMovil } from "../hooks/useEsMovil.js";
 import { contarRecetas, describirCantidad, diaDeHoy, fechasDeLaSemana, ultimaSemanaConRecetas } from "../lib/semana.js";
 import { esSimple, nombreSimple } from "../lib/simples.js";
+import { esPorcionChica } from "../lib/porciones.js";
 import { enumerar } from "../lib/textos.js";
 import { estadoDelDia, formatearNumero, macrosDelDia, promedioSemanal } from "../lib/macros.js";
 import AvisoFaltantes from "./AvisoFaltantes.jsx";
@@ -25,7 +26,8 @@ const NOMBRES_MACROS = [
 // Con perfil, cada día y el promedio de la semana se comparan con el objetivo diario.
 // Las recetas que todavía cargan o que fallaron también se ven: si no, parecerían borradas.
 // `favoritos` da el nombre de las que fallaron, cuando está ahí.
-export default function Planificador({ oculto, semana, actual, onCambiarSemana, onAbrirCalendario, onVolver, onCopiar, onElegirParaCopiar, planes, plan, recetas, fallidas, reintentando, onReintentar, favoritos, objetivo, onVerReceta, onEliminar, onCambiarPorciones, onSoltar, onAbrirMover, onAbrirRepetir, onAbrirAgregar, onIrAProgreso, diaVisible, onCambiarDia, onVaciar }) {
+// `personas` son para cuántas se cocina: con más de una, se avisa si a los demás les toca más de una porción
+export default function Planificador({ oculto, semana, actual, personas, onCambiarSemana, onAbrirCalendario, onVolver, onCopiar, onElegirParaCopiar, planes, plan, recetas, fallidas, reintentando, onReintentar, favoritos, objetivo, onVerReceta, onEliminar, onCambiarPorciones, onSoltar, onAbrirMover, onAbrirRepetir, onAbrirAgregar, onIrAProgreso, diaVisible, onCambiarDia, onVaciar }) {
     const recetaArrastrada = useRef(null);
     const [franjaActiva, setFranjaActiva] = useState(null);
     // La comida que tiene los botones de porciones a la vista: una sola
@@ -170,6 +172,7 @@ export default function Planificador({ oculto, semana, actual, onCambiarSemana, 
                                                 key={`${item.id}-${i}`}
                                                 {...describirItem(item)}
                                                 porciones={item.porciones}
+                                                hayOtros={personas > 1}
                                                 porcionesAbiertas={porcionesAbiertas === `${claveFranja}|${item.id}`}
                                                 onAbrirPorciones={() => setPorcionesAbiertas(`${claveFranja}|${item.id}`)}
                                                 onCerrarPorciones={cerrarPorciones}
@@ -244,7 +247,7 @@ function textoFallidas(cantidad, reintentando) {
 }
 
 // Con estado "simple" (una banana) lleva un ícono en lugar de la foto, y no se abre
-function RecetaPlanCard({ estado, receta, titulo, calorias, porciones, porcionesAbiertas, onAbrirPorciones, onCerrarPorciones, onCambiarPorciones, onDragStart, onDragEnd, onVer, onRepetir, onMover, onEliminar }) {
+function RecetaPlanCard({ estado, receta, titulo, calorias, porciones, hayOtros, porcionesAbiertas, onAbrirPorciones, onCerrarPorciones, onCambiarPorciones, onDragStart, onDragEnd, onVer, onRepetir, onMover, onEliminar }) {
     const nombre = receta?.title ?? titulo ?? "receta sin cargar";
     const textoCalorias = (porPorcion) => porPorcion == null ? "Sin datos" : `${formatearNumero(Math.round(porPorcion * porciones))} kcal`;
 
@@ -289,6 +292,7 @@ function RecetaPlanCard({ estado, receta, titulo, calorias, porciones, porciones
             {estado !== "noExiste" && (
                 <PorcionesPlan
                     porciones={porciones}
+                    aviso={hayOtros && esPorcionChica(porciones, receta?.macros?.calorias) ? "Porción chica: para los demás se compra lo mismo" : ""}
                     nombre={nombre}
                     abierto={porcionesAbiertas}
                     onAbrir={onAbrirPorciones}

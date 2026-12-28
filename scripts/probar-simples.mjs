@@ -110,7 +110,7 @@ caso("las porciones de lo simple multiplican sus calorías", () => {
 });
 
 caso("lo simple no se pide como receta ni va a la lista de compras", () => {
-    assert.deepEqual([...porcionesEnElPlan({ lunes: dia({ almuerzo: [receta("1")], colaciones: [banana] }) })], [["1", { veces: 1, porciones: 1 }]]);
+    assert.deepEqual([...porcionesEnElPlan({ lunes: dia({ almuerzo: [receta("1")], colaciones: [banana] }) })], [["1", [1]]]);
 });
 
 caso("con algo simple se cuentan comidas, no recetas", () => {

@@ -58,17 +58,18 @@ Los bocetos están en `docs/bocetos/`; el prototipo, en `docs/bocetos/prototipo-
 - La portada no cambia.
 
 ### Porciones
-- Cada receta y cada colación del plan tiene su etiqueta: "1 porción", "½ porción", "6 porciones". Al tocarla aparecen − y + ahí mismo; al tocar otra cosa se cierra.
+- Cada receta y cada colación del plan tiene su etiqueta: "Comés 1 porción", "Comés ½ porción", "Comés 6 porciones". Al tocarla aparecen − y + ahí mismo; al tocar otra cosa se cierra.
 - Los valores son ½ y de 1 a 12. Empieza en 1.
-- Son **por persona**. Las calorías de la tarjeta, del día y del promedio se multiplican por las porciones.
-- **Compras:** cada receta suma `porciones × personas ÷ lo que rinde`.
+- Son **solo de quien usa la app**: lo que come ese día. Las calorías de la tarjeta, del día y del promedio se multiplican por las porciones.
+- **Compras:** cada comida suma lo propio más 1 porción por cada una de las demás personas, dividido por lo que rinde la receta. Si se comen 3 porciones o más y cada una tiene menos de 200 kcal (6 empanadillas), a los demás les toca lo mismo, y el plan lo avisa ahí mismo.
+- **A repensar:** así quedó después de ver cinco variantes (boceto 20), pero el usuario no está convencido del todo. Está anotado en `docs/PROGRESO.md`.
 - Si algo tildado o limpiado deja de alcanzar porque subieron las porciones o las personas, o porque se agregó otra receta, vuelve a pendientes, con el aviso y el "Deshacer" que ya existen. Si vuelve a alcanzar, se tilda solo. Para eso se recuerda **cuánto se compró** de cada cosa, no para cuántas personas. Como hoy, se recuerda mientras la app está abierta.
-- "Cocino para N personas" vale para todas las semanas. Si cambia, cada semana se revisa cuando se la mira.
+- "¿Para cuántos comprás?" (antes "Cocino para N personas") vale para todas las semanas. Si cambia, cada semana se revisa cuando se la mira.
 - Mover y repetir una receta conservan sus porciones.
 
 ### Receta con tus cantidades
 - Al lado de "Ingredientes" van −, "2 porciones" y +, de 1 a 144 (12 porciones para 12 personas). Si da media porción, muestra "½ porción".
-- Si la receta se abre desde el plan, empieza en las porciones de esa comida por las personas. Desde cualquier otro lado, empieza en lo que rinde.
+- Si la receta se abre desde el plan, empieza en las que hay que cocinar para esa comida, las mismas que cuenta la lista. Desde cualquier otro lado, empieza en lo que rinde.
 - Cambiarlas ahí no toca el plan ni la lista: es para mirar mientras se cocina.
 - Reemplaza el recuadro provisorio de la primera tanda. Si la cantidad no es la original, arriba de los pasos dice: "Los pasos mencionan las cantidades originales, para 4 porciones."
 - Los ingredientes son texto, no datos. Se cambia el número del principio, también en "De 2 a 3 cucharadas" y "aproximadamente 2 tazas":
