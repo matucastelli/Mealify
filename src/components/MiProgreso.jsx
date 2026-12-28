@@ -1,9 +1,10 @@
-import { useState } from "react";
-import CampoPerfil, { CampoNumero, valoresIniciales } from "./CamposPerfil.jsx";
+import { useEffect, useRef, useState } from "react";
+import AvisoProfesional from "./AvisoProfesional.jsx";
+import CampoPerfil, { CampoNumero } from "./CamposPerfil.jsx";
 import BarrasMacros, { NumeroAnimado } from "./BarrasMacros.jsx";
 import TarjetaPeso from "./TarjetaPeso.jsx";
 import { enfocarError, mostrarErrores } from "../lib/errores.js";
-import { calcularObjetivo, filasMacros, formatearNumero, validarPerfil, REPARTO_RECOMENDADO, RANGOS } from "../lib/macros.js";
+import { actualizarSinTocar, calcularObjetivo, filasMacros, formatearNumero, validarPerfil, valoresIniciales, REPARTO_RECOMENDADO, RANGOS } from "../lib/macros.js";
 
 const CAMPOS = ["sexo", "edad", "altura", "peso", "actividad", "meta"];
 
@@ -17,8 +18,7 @@ export default function MiProgreso({ oculto, perfil, objetivo, pesos, onGuardar,
                 </div>
             </div>
             <div className="progreso-grilla">
-                {/* Se vuelve a armar si el perfil cambia desde afuera (por ejemplo, en la bienvenida) */}
-                <TarjetaDatos key={JSON.stringify(perfil)} perfil={perfil} onGuardar={onGuardar} onAviso={onAviso} />
+                <TarjetaDatos perfil={perfil} onGuardar={onGuardar} onAviso={onAviso} />
                 {/* Al volver a la sección, las barras y los números se animan de nuevo */}
                 <TarjetaObjetivo key={oculto ? "oculta" : "visible"} perfil={perfil} objetivo={objetivo} onGuardar={onGuardar} onAviso={onAviso} />
                 <TarjetaPeso perfil={perfil} pesos={pesos} onCargarPeso={onCargarPeso} onBorrarPeso={onBorrarPeso} onAviso={onAviso} />
@@ -30,6 +30,14 @@ export default function MiProgreso({ oculto, perfil, objetivo, pesos, onGuardar,
 function TarjetaDatos({ perfil, onGuardar, onAviso }) {
     const [valores, setValores] = useState(() => valoresIniciales(perfil));
     const [errores, setErrores] = useState({});
+    const [perfilAnterior, setPerfilAnterior] = useState(perfil);
+
+    // El perfil cambió desde afuera (un peso nuevo, la bienvenida, los datos de la cuenta)
+    if (perfil !== perfilAnterior) {
+        setPerfilAnterior(perfil);
+        setValores(actualizarSinTocar(valores, perfilAnterior, perfil));
+        if (perfil == null || perfilAnterior == null) setErrores({});
+    }
 
     function cambiar(campo, valor) {
         setValores({ ...valores, [campo]: valor });
@@ -43,6 +51,8 @@ function TarjetaDatos({ perfil, onGuardar, onAviso }) {
             mostrarErrores(e.currentTarget, () => setErrores(resultado.errores));
             return;
         }
+        // Como quedaron guardados: "1,65" pasa a "165"
+        setValores(valoresIniciales(resultado.valores));
         onGuardar(resultado.valores);
         onAviso({ texto: perfil == null ? "Listo: ya calculamos tu objetivo" : "Guardamos tus datos" });
     }
@@ -50,6 +60,7 @@ function TarjetaDatos({ perfil, onGuardar, onAviso }) {
     return (
         <form id="form-datos" className="tarjeta-progreso" onSubmit={guardar} noValidate>
             <h3>Tus datos</h3>
+            <p className="datos-intro">Con ellos estimamos cuántas calorías necesitás por día y cómo repartirlas en macros: proteínas, grasas y carbohidratos.</p>
             <div className="campos-perfil">
                 {CAMPOS.map(campo => (
                     <CampoPerfil key={campo} campo={campo} idFormulario="datos" valores={valores} errores={errores} onCambiar={cambiar} />
@@ -62,6 +73,12 @@ function TarjetaDatos({ perfil, onGuardar, onAviso }) {
 
 function TarjetaObjetivo({ perfil, objetivo, onGuardar, onAviso }) {
     const [editando, setEditando] = useState(false);
+    const botonCambiar = useRef(null);
+
+    // El botón que se tocó desaparece: el foco vuelve a "Podés cambiarlo"
+    function enfocarCambiar() {
+        requestAnimationFrame(() => botonCambiar.current?.focus());
+    }
 
     if (objetivo == null) {
         return (
@@ -80,16 +97,16 @@ function TarjetaObjetivo({ perfil, objetivo, onGuardar, onAviso }) {
             {objetivo.minimoAplicado && (
                 <p className="objetivo-aviso">Ajustamos tu objetivo al mínimo recomendado ({formatearNumero(objetivo.calorias)} kcal).</p>
             )}
-            <p className="objetivo-explicacion">Es una estimación para orientarte, no un consejo médico.</p>
             {editando ? (
                 <EditorReparto
                     perfil={perfil}
                     onGuardar={reparto => {
                         onGuardar({ reparto });
                         setEditando(false);
+                        enfocarCambiar();
                         onAviso({ texto: reparto == null ? "Estás usando el reparto recomendado" : "Guardamos tu reparto" });
                     }}
-                    onCancelar={() => setEditando(false)}
+                    onCancelar={() => { setEditando(false); enfocarCambiar(); }}
                 />
             ) : (
                 <>
@@ -100,15 +117,16 @@ function TarjetaObjetivo({ perfil, objetivo, onGuardar, onAviso }) {
                         {objetivo.esRecomendado
                             ? "Es el reparto recomendado. "
                             : `Estás usando un reparto propio. El recomendado es ${formatearNumero(REPARTO_RECOMENDADO.proteinaPorKg)} g de proteína por kg y ${REPARTO_RECOMENDADO.grasasPct} % de grasas. `}
-                        <button type="button" className="btn-link" onClick={() => setEditando(true)}>Podés cambiarlo</button>
+                        <button ref={botonCambiar} type="button" className="btn-link" onClick={() => setEditando(true)}>Podés cambiarlo</button>
                     </p>
                     {!objetivo.esRecomendado && (
-                        <button type="button" className="btn-secundario" onClick={() => { onGuardar({ reparto: null }); onAviso({ texto: "Estás usando el reparto recomendado" }); }}>
+                        <button type="button" className="btn-secundario" onClick={() => { onGuardar({ reparto: null }); enfocarCambiar(); onAviso({ texto: "Estás usando el reparto recomendado" }); }}>
                             Volver al recomendado
                         </button>
                     )}
                 </>
             )}
+            <AvisoProfesional />
         </div>
     );
 }
@@ -116,6 +134,8 @@ function TarjetaObjetivo({ perfil, objetivo, onGuardar, onAviso }) {
 // Los campos reemplazan a la regla de cada macro y las barras se actualizan mientras se escribe
 function EditorReparto({ perfil, onGuardar, onCancelar }) {
     const repartoActual = perfil.reparto ?? REPARTO_RECOMENDADO;
+    const editor = useRef(null);
+    useEffect(() => editor.current.querySelector("input").focus(), []);
     const [valores, setValores] = useState({
         proteinaPorKg: formatearNumero(repartoActual.proteinaPorKg),
         grasasPct: String(repartoActual.grasasPct),
@@ -156,7 +176,7 @@ function EditorReparto({ perfil, onGuardar, onCancelar }) {
 
     const [proteinas, grasas, carbohidratos] = filasMacros(vista);
     return (
-        <div className="editor-reparto">
+        <div ref={editor} className="editor-reparto">
             <div className="objetivo-macros">
                 <BarrasMacros filas={[
                     { ...proteinas, detalle: campo("proteinaPorKg", "Proteínas por kg") },

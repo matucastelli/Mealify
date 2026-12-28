@@ -15,6 +15,9 @@ export const METAS = [
     { valor: "subir", nombre: "Subir", factor: 1.1 },
 ];
 
+// Desde esta edad se ofrece "Bajar": comer de menos mientras se crece no es para calcularlo acá
+const EDAD_PARA_BAJAR = 18;
+
 export const SEXOS = [
     { valor: "hombre", nombre: "Hombre" },
     { valor: "mujer", nombre: "Mujer" },
@@ -46,10 +49,24 @@ export function caloriasMantenimiento({ sexo, edad, altura, peso, actividad }) {
     return basal * ACTIVIDADES.find(a => a.valor === actividad).factor;
 }
 
+// `edad` puede ser el texto del formulario: vacía o a medio escribir ("1") no cuenta como menor
+export function esMenor(edad) {
+    return validarPerfil({ edad }).valores.edad < EDAD_PARA_BAJAR;
+}
+
+export function metasPara(edad) {
+    return esMenor(edad) ? METAS.filter(meta => meta.valor !== "bajar") : METAS;
+}
+
+// La meta que se usa: "Bajar" en un menor (de antes, o porque cambió la edad) cuenta como "Mantener"
+export function metaPara({ edad, meta }) {
+    return meta === "bajar" && esMenor(edad) ? "mantener" : meta;
+}
+
 // Objetivo diario completo a partir del perfil guardado
 export function calcularObjetivo(perfil) {
     const mantenimiento = redondearADecena(caloriasMantenimiento(perfil));
-    const meta = METAS.find(m => m.valor === perfil.meta);
+    const meta = METAS.find(m => m.valor === metaPara(perfil));
     const calculadas = redondearADecena(caloriasMantenimiento(perfil) * meta.factor);
     const minimo = MINIMO_KCAL[perfil.sexo];
     const calorias = Math.max(calculadas, minimo);
@@ -138,7 +155,9 @@ export function validarPerfil(datos) {
     for (const [campo, rango] of Object.entries(RANGOS)) {
         if (!(campo in datos)) continue;
         const texto = String(datos[campo]).trim().replace(",", ".");
-        const numero = Number(texto);
+        let numero = Number(texto);
+        // "1,65": la altura en metros
+        if (campo === "altura" && numero < 3) numero *= 100;
         if (texto === "" || Number.isNaN(numero)) {
             errores[campo] = "Completá este dato.";
         } else if (numero < rango.min || numero > rango.max) {
@@ -149,7 +168,33 @@ export function validarPerfil(datos) {
         }
     }
 
+    if ("meta" in valores && "edad" in valores) valores.meta = metaPara(valores);
+
     return { valores, errores };
+}
+
+// Texto para el formulario a partir del perfil guardado (o vacío si no hay)
+export function valoresIniciales(perfil) {
+    return {
+        sexo: perfil?.sexo ?? "",
+        edad: perfil?.edad != null ? String(perfil.edad) : "",
+        altura: perfil?.altura != null ? String(perfil.altura) : "",
+        peso: perfil?.peso != null ? String(perfil.peso).replace(".", ",") : "",
+        actividad: perfil?.actividad ?? "",
+        meta: perfil?.meta ?? "",
+    };
+}
+
+// El perfil cambió desde afuera (un peso nuevo, los datos de la cuenta) con el formulario abierto:
+// lo que se estaba editando queda. Si no había perfil o ya no hay, se empieza de nuevo, así no
+// queda nada de otra cuenta
+export function actualizarSinTocar(valores, anterior, nuevo) {
+    const nuevos = valoresIniciales(nuevo);
+    if (anterior == null || nuevo == null) return nuevos;
+    const guardados = valoresIniciales(anterior);
+    return Object.fromEntries(Object.keys(nuevos).map(campo =>
+        [campo, valores[campo] === guardados[campo] ? nuevos[campo] : valores[campo]]
+    ));
 }
 
 // "1,8", "2.190": números con el formato de Argentina

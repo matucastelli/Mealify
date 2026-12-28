@@ -1992,6 +1992,11 @@ footer {
     margin-bottom: var(--espaciado-chico);
 }
 
+.datos-intro {
+    margin-bottom: var(--espaciado-medio);
+    font-size: 0.85rem;
+}
+
 .campos-perfil {
     display: grid;
     gap: var(--espaciado-chico-medio);
@@ -2050,18 +2055,12 @@ footer {
     font-size: 0.9rem;
 }
 
-/* Botones que funcionan como radios: el radio queda oculto pero sigue recibiendo el foco.
-   Cada botón tiene su borde, así las cinco opciones de actividad pueden pasar a dos filas */
+/* Botones que funcionan como radios: el radio queda oculto pero sigue recibiendo el foco */
 .opciones-botones {
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: 1fr;
     gap: 6px;
-}
-
-.opciones-botones.opciones-muchas {
-    grid-auto-flow: row;
-    grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
 }
 
 .opciones-botones label {
@@ -2170,6 +2169,25 @@ footer {
     font-weight: 500;
     color: var(--color-primario);
     margin-top: 4px;
+}
+
+/* Consultar con un profesional: siempre a la vista */
+.aviso-profesional {
+    display: flex;
+    gap: 10px;
+    margin-top: var(--espaciado-medio);
+    padding: var(--espaciado-chico-medio) 12px;
+    font-size: 0.85rem;
+    line-height: 1.45;
+    text-align: left;
+    background-color: #FBE9DF;
+    border-radius: var(--radio-borde);
+}
+
+.aviso-profesional i {
+    margin-top: 2px;
+    font-size: 1.1rem;
+    color: var(--color-primario);
 }
 
 .objetivo-macros {
@@ -3003,38 +3021,39 @@ form + .ingreso-ayuda {
     padding-inline: var(--espaciado-grande);
 }
 
-/* Elegir entre el plan de la cuenta y el del dispositivo */
-.migracion-planes {
+/* Un renglón por opción, con su detalle: el plan al entrar a la cuenta y la actividad del perfil */
+.opciones-lista {
     display: grid;
     gap: var(--espaciado-chico);
     border: none;
 }
 
-.migracion-planes label {
+.opciones-lista label {
     display: flex;
     align-items: center;
     gap: var(--espaciado-chico-medio);
     padding: var(--espaciado-chico-medio);
     font-size: 0.9rem;
     /* La elegida tiene el borde más grueso: con el margen no se mueve nada */
+    background-color: var(--color-fondo);
     border: 1px solid #8a8a8a;
     margin: 1px;
     border-radius: var(--radio-borde);
     cursor: pointer;
 }
 
-.migracion-planes label.elegida {
+.opciones-lista label.elegida {
     margin: 0;
     background-color: #FDF4EF;
     border: 2px solid var(--color-primario);
 }
 
-.migracion-planes label:has(input:focus-visible) {
+.opciones-lista label:has(input:focus-visible) {
     outline: 3px solid var(--color-primario);
     outline-offset: 2px;
 }
 
-.migracion-planes input {
+.opciones-lista input {
     flex-shrink: 0;
     width: 20px;
     height: 20px;
@@ -3043,7 +3062,25 @@ form + .ingreso-ayuda {
     outline: none;
 }
 
-.migracion-detalle {
+/* En el perfil son cinco opciones: más juntas, para que entren */
+.campo-perfil .opciones-lista {
+    gap: 4px;
+}
+
+.campo-perfil .opciones-lista label {
+    padding-block: 7px;
+}
+
+/* En la bienvenida, con más separación el contorno queda cortado */
+.campo-perfil .opciones-lista label:has(input:focus-visible) {
+    outline-offset: 1px;
+}
+
+.campo-perfil .opcion-detalle {
+    font-size: 0.8rem;
+}
+
+.opcion-detalle {
     display: block;
     color: #595959;
 }

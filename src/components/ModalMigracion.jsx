@@ -41,14 +41,14 @@ export default function ModalMigracion({ planes, marcado, perdidas, onElegir, on
             <p className="ingreso-texto">{planes ? "Tu cuenta y este dispositivo tienen planes distintos." : "Vamos a seguir con lo que tenés guardado ahí."}</p>
             <form onSubmit={enviar}>
                 {planes && (
-                    <fieldset className="migracion-planes">
+                    <fieldset className="opciones-lista">
                         <legend className="sr-only">Plan</legend>
                         {OPCIONES.map(({ valor, nombre }) => (
                             <label key={valor} className={valor === elegido ? "elegida" : ""}>
                                 <input type="radio" name="plan-migracion" value={valor} checked={valor === elegido} onChange={() => setElegido(valor)} />
                                 <span>
                                     <strong>{nombre}</strong>
-                                    <span className="migracion-detalle">{describirPlan(planes[valor])}</span>
+                                    <span className="opcion-detalle">{describirPlan(planes[valor])}</span>
                                 </span>
                             </label>
                         ))}
