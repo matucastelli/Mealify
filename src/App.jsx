@@ -5,6 +5,8 @@ import { armarListaCompras, vecesEnElPlan } from "./lib/listaCompras.js";
 import { describirFranja } from "./lib/constantes.js";
 import { CLAVE_SESION, cuentasPrendidas } from "./lib/supabase.js";
 import { borrarCuenta, cerrarSesion, PARAMETRO_VUELTA } from "./lib/cuenta.js";
+import { AVISO_CUENTA_CREADA } from "./lib/ingreso.js";
+import { descartarPendiente, guardarPendiente, tomarPendiente } from "./lib/pendiente.js";
 import { useFavoritos } from "./hooks/useFavoritos.js";
 import { usePlanSemanal } from "./hooks/usePlanSemanal.js";
 import { useCompras } from "./hooks/useCompras.js";
@@ -61,6 +63,8 @@ function obtenerRecetasIniciales() {
 // por la portada
 const vuelveDeGoogle = cuentasPrendidas && new URLSearchParams(window.location.search).has(PARAMETRO_VUELTA);
 const abrirApp = vuelveDeGoogle || (cuentasPrendidas && localStorage.getItem(CLAVE_SESION) != null);
+// Si se recargó o se volvió atrás en medio del ingreso, no se retoma nada
+if (!vuelveDeGoogle) descartarPendiente();
 
 export default function App() {
     // Sin sección se ve la portada
@@ -77,6 +81,7 @@ export default function App() {
 
     const [recetaDetalle, setRecetaDetalle] = useState(null);
     const [modalRecetaAbierto, setModalRecetaAbierto] = useState(false);
+    // Receta de "Agregar al plan", o null. `retomada` si se eligió antes de entrar a la cuenta
     const [recetaParaAsignar, setRecetaParaAsignar] = useState(null);
     // Día y comida de "Agregar al plan": se recuerdan entre aperturas
     const [seleccionAsignar, setSeleccionAsignar] = useState({ dia: "lunes", franja: "desayuno" });
@@ -90,10 +95,15 @@ export default function App() {
     const ultimoDetalle = useRef(0);
     const [aviso, setAviso] = useState(null);
     const [bienvenidaAbierta, setBienvenidaAbierta] = useState(false);
+    // Lo que pasó justo antes de la bienvenida y ella taparía: { cuentaCreada, previo }
+    const [antesDeBienvenida, setAntesDeBienvenida] = useState({});
     // Fase de la cortina naranja entre la portada y la app: "cubriendo", "descubriendo" o null
     const [faseCortina, setFaseCortina] = useState(null);
     // Ventana de la cuenta abierta: "ingreso", "contrasena", "borrar" o null
     const [ventanaCuenta, setVentanaCuenta] = useState(null);
+    // Lo que se quiso hacer sin cuenta, mientras está abierto el ingreso (ver lib/pendiente.js)
+    const [pendiente, setPendiente] = useState(null);
+    const cuentaCreada = useRef(false);
     const { estado: estadoSesion, usuario } = useSesion();
     const { migracion, cargada, elegirPlan } = useSincronizacion({ estado: estadoSesion, usuario }, setAviso);
     // Sin cuenta solo se puede buscar y ver recetas. Mientras se lee la sesión todavía no se sabe
@@ -149,21 +159,47 @@ export default function App() {
         setAviso({ texto: estadoSesion === "conCuenta" ? "Ya entraste a tu cuenta" : "No pudimos entrar con Google. Probá de nuevo." });
     }, [estadoSesion]);
 
-    // Con cuentas, la bienvenida se ofrece después de entrar, cuando ya se sabe que la cuenta no
-    // tiene perfil. Una vez por cuenta: si no se pudo guardar el "Ahora no", no insiste
+    // Con cuentas, al entrar y cuando ya se sabe qué tiene la cuenta: primero se retoma lo que quedó
+    // pendiente y después, si no tiene perfil, se ofrece la bienvenida. Una vez por cuenta: si no se
+    // pudo guardar el "Ahora no", no insiste
     const bienvenidaOfrecidaA = useRef(null);
     const hayVentana = ventanaCuenta != null || migracion != null || modalRecetaAbierto
         || recetaParaAsignar != null || movimiento != null || franjaParaAgregar != null;
-    const ofrecerBienvenida = cargada && perfil == null && !omitido && mostrarApp && faseCortina == null && !hayVentana;
+    const puedeSeguir = cargada && mostrarApp && faseCortina == null && !hayVentana && !bienvenidaAbierta;
+    const faltaPerfil = perfil == null && !omitido;
     useEffect(() => {
-        if (!ofrecerBienvenida || bienvenidaOfrecidaA.current === usuario.id) return;
+        if (!puedeSeguir) return;
+        const retomada = tomarPendiente();
+        if (retomada?.tipo === "plan") {
+            // Al cerrarse esa ventana se vuelve a pasar por acá
+            setRecetaParaAsignar({ ...retomada.receta, retomada: true });
+            return;
+        }
+        const avisoFavorito = retomada && guardarFavoritoPendiente(retomada.receta);
+        if (!faltaPerfil || bienvenidaOfrecidaA.current === usuario.id) return;
         bienvenidaOfrecidaA.current = usuario.id;
+        const previo = avisoFavorito ?? aviso?.texto;
+        setAntesDeBienvenida({
+            cuentaCreada: cuentaCreada.current,
+            previo: previo === AVISO_CUENTA_CREADA ? undefined : previo,
+        });
         setBienvenidaAbierta(true);
-    }, [ofrecerBienvenida, usuario]);
+    }, [puedeSeguir, faltaPerfil, usuario]);
 
-    // La sesión pudo cerrarse desde otra pestaña: no queda abierto nada que necesite la cuenta
+    function guardarFavoritoPendiente(receta) {
+        const texto = restaurarFavorito(receta)
+            ? `Guardamos ${receta.title} en favoritos`
+            : `${receta.title} ya estaba en tus favoritos`;
+        setAviso({ texto });
+        return texto;
+    }
+
+    // No se llegó a entrar, o la sesión se cerró (quizás desde otra pestaña): no queda nada pendiente
+    // ni abierto que necesite la cuenta
     useEffect(() => {
         if (!sinCuenta) return;
+        descartarPendiente();
+        cuentaCreada.current = false;
         setBienvenidaAbierta(false);
         setRecetaParaAsignar(null);
         setMovimiento(null);
@@ -243,7 +279,7 @@ export default function App() {
 
     function confirmarAsignacion() {
         if (recetaParaAsignar == null) return;
-        if (!agregarAlPlan(recetaParaAsignar, seleccionAsignar.dia, seleccionAsignar.franja)) {
+        if (!agregarAlPlan(recetaParaAsignar.id, seleccionAsignar.dia, seleccionAsignar.franja)) {
             setErrorAsignar("Esa receta ya está asignada a este día y comida.");
             return;
         }
@@ -360,13 +396,31 @@ export default function App() {
     // apilados y, al terminar, el foco vuelve al botón que abrió el detalle
     function agregarAlPlanDesdeDetalle() {
         setModalRecetaAbierto(false);
-        setRecetaParaAsignar(recetaDetalle.id);
+        setRecetaParaAsignar(recetaDetalle);
     }
 
-    // Si está abierto el detalle, se cierra antes: así no quedan dos ventanas apiladas
-    function pedirIngreso() {
+    // `queda` es lo que se retoma al entrar. Si está abierto el detalle, se cierra antes: así no
+    // quedan dos ventanas apiladas
+    function abrirIngreso(queda) {
+        if (queda) guardarPendiente(queda);
+        else descartarPendiente();
+        setPendiente(queda);
         setModalRecetaAbierto(false);
         setVentanaCuenta("ingreso");
+    }
+
+    const pedirIngreso = () => abrirIngreso(null);
+    const pedirIngresoPara = tipo => receta => abrirIngreso({ tipo, receta });
+
+    function cerrarIngreso() {
+        // Al elegir la contraseña nueva ya se entró: lo pendiente se retoma igual
+        if (sinCuenta) descartarPendiente();
+        setVentanaCuenta(null);
+    }
+
+    function terminarIngreso(texto, esNueva) {
+        cuentaCreada.current = esNueva;
+        terminarVentanaCuenta(texto);
     }
 
     function terminarVentanaCuenta(texto) {
@@ -407,9 +461,9 @@ export default function App() {
     } : null;
 
     const accionesReceta = {
-        onToggleFavorito: sinCuenta ? pedirIngreso : alternarFavorito,
+        onToggleFavorito: sinCuenta ? pedirIngresoPara("favorito") : alternarFavorito,
         onVerReceta: abrirDetalleReceta,
-        onAgregarPlan: sinCuenta ? pedirIngreso : setRecetaParaAsignar,
+        onAgregarPlan: sinCuenta ? pedirIngresoPara("plan") : setRecetaParaAsignar,
     };
 
     return (
@@ -497,13 +551,13 @@ export default function App() {
                 abierto={modalRecetaAbierto}
                 receta={recetaDetalle}
                 esFavorito={favoritos.some(fav => fav.id === recetaDetalle?.id)}
-                onToggleFavorito={sinCuenta ? pedirIngreso : alternarFavoritoDetalle}
-                onAgregarPlan={sinCuenta ? pedirIngreso : agregarAlPlanDesdeDetalle}
+                onToggleFavorito={sinCuenta ? () => pedirIngresoPara("favorito")(recetaDetalle) : alternarFavoritoDetalle}
+                onAgregarPlan={sinCuenta ? () => pedirIngresoPara("plan")(recetaDetalle) : agregarAlPlanDesdeDetalle}
                 onCerrar={() => setModalRecetaAbierto(false)}
             />
             <ModalAsignar
                 abierto={recetaParaAsignar != null}
-                titulo="Agregar al plan"
+                titulo={recetaParaAsignar?.retomada ? `Agregar ${recetaParaAsignar.title} al plan` : "Agregar al plan"}
                 seleccion={seleccionAsignar}
                 error={errorAsignar}
                 onCambiarSeleccion={(seleccion) => { setSeleccionAsignar(seleccion); setErrorAsignar(""); }}
@@ -534,11 +588,13 @@ export default function App() {
                 key={usuario?.id}
                 abierta={bienvenidaAbierta}
                 objetivo={objetivo}
+                {...antesDeBienvenida}
                 onGuardar={terminarBienvenida}
                 onOmitir={omitirBienvenida}
                 onCerrar={() => setBienvenidaAbierta(false)}
+                onEmpezar={() => { setBienvenidaAbierta(false); irA("planificador"); }}
             />
-            {ventanaCuenta === "ingreso" && <ModalIngreso onCerrar={() => setVentanaCuenta(null)} onListo={terminarVentanaCuenta} />}
+            {ventanaCuenta === "ingreso" && <ModalIngreso pendiente={pendiente} onCerrar={cerrarIngreso} onListo={terminarIngreso} />}
             {ventanaCuenta === "contrasena" && <ModalContrasena onCerrar={() => setVentanaCuenta(null)} onListo={terminarVentanaCuenta} />}
             {ventanaCuenta === "borrar" && <ModalBorrarCuenta onBorrar={borrarMiCuenta} onCerrar={() => setVentanaCuenta(null)} />}
             {/* Espera a que se vea la app: no va sobre la portada ni sobre otra ventana */}

@@ -17,9 +17,11 @@ export function useFavoritos() {
         actualizar();
     }
 
+    // Devuelve false si ya estaba
     function restaurarFavorito(receta) {
-        agregarFavorito(receta);
+        const seAgrego = agregarFavorito(receta);
         actualizar();
+        return seAgrego;
     }
 
     return { favoritos, alternarFavorito, restaurarFavorito };

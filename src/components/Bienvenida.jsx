@@ -12,8 +12,9 @@ const PASOS = [
 
 // Primera vez en la app: pide los datos del perfil en tres pasos que se deslizan de costado
 // y termina mostrando el objetivo calculado. "Ahora no" (o cerrar antes de terminar) la
-// saltea y no se vuelve a ofrecer; los datos se pueden cargar después en Mi progreso
-export default function Bienvenida({ abierta, objetivo, onGuardar, onOmitir, onCerrar }) {
+// saltea y no se vuelve a ofrecer; los datos se pueden cargar después en Mi progreso.
+// `cuentaCreada` y `previo` (el último aviso) dicen lo que la ventana taparía al abrirse
+export default function Bienvenida({ abierta, objetivo, cuentaCreada, previo, onGuardar, onOmitir, onCerrar, onEmpezar }) {
     const [paso, setPaso] = useState(0);
     // Paso que se va mientras entra el nuevo, y hacia dónde se mueven ("adelante" o "atras")
     const [saliente, setSaliente] = useState(null);
@@ -76,7 +77,7 @@ export default function Bienvenida({ abierta, objetivo, onGuardar, onOmitir, onC
                         <BarrasMacros filas={filasMacros(objetivo)} />
                     </div>
                     <p className="objetivo-explicacion">Es una estimación; la podés cambiar cuando quieras en Mi progreso.</p>
-                    <button type="button" className="btn-pill" onClick={onCerrar}>
+                    <button type="button" className="btn-pill" onClick={onEmpezar}>
                         Empezar a planificar <i className="fa-solid fa-arrow-right" aria-hidden="true"></i>
                     </button>
                 </div>
@@ -87,8 +88,8 @@ export default function Bienvenida({ abierta, objetivo, onGuardar, onOmitir, onC
     return (
         <Modal id="modal-bienvenida" abierto={abierta} onCerrar={onOmitir} idTitulo="titulo-bienvenida" idBotonCerrar="btnCerrarBienvenida">
             <form onSubmit={avanzar} noValidate>
-                <h3 id="titulo-bienvenida">Calculemos tu objetivo</h3>
-                <p className="bienvenida-intro">Con tus datos estimamos las calorías y los macros de cada día. Los podés cambiar cuando quieras en Mi progreso.</p>
+                <h3 id="titulo-bienvenida">{cuentaCreada && "Tu cuenta está creada. "}Calculemos tu objetivo</h3>
+                <p className="bienvenida-intro">{previo && `${previo.replace(/\.$/, "")}. `}Con tus datos estimamos las calorías y los macros de cada día. Los podés cambiar cuando quieras en Mi progreso.</p>
                 <p className="bienvenida-paso">Paso {paso + 1} de {PASOS.length}</p>
                 <div className="bienvenida-avance" aria-hidden="true">
                     {PASOS.map((_, i) => <div key={i} className={i <= paso ? "hecho" : ""}><span></span></div>)}

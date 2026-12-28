@@ -5,7 +5,7 @@ import {
     cambiarContrasena, confirmarCodigoContrasena, confirmarCuenta, crearCuenta, entrar,
     entrarConGoogle, pedirCodigoContrasena, reenviarCodigoCuenta,
 } from "../lib/cuenta.js";
-import { LARGO_CODIGO, validarCodigo, validarContrasena, validarEmail, validarNuevaYRepetida } from "../lib/ingreso.js";
+import { AVISO_CUENTA_CREADA, LARGO_CODIGO, validarCodigo, validarContrasena, validarEmail, validarNuevaYRepetida } from "../lib/ingreso.js";
 
 const TITULOS = {
     entrar: "Entrá a Mealify",
@@ -14,6 +14,9 @@ const TITULOS = {
     codigo: "Revisá tu mail",
     nueva: "Elegí tu contraseña nueva",
 };
+
+// Con algo pendiente, el título dice para qué es la cuenta
+const TITULOS_PENDIENTE = { entrar: "Entrá", crear: "Creá tu cuenta" };
 
 const BOTONES = {
     entrar: "Entrar",
@@ -27,9 +30,10 @@ const BOTONES = {
 //   entrar
 //   crear → codigo
 //   recuperar → codigo → nueva
-// Se monta al abrirse, así siempre arranca de cero. `onListo` recibe el texto del aviso
-export default function ModalIngreso({ onCerrar, onListo }) {
-    const [paso, setPaso] = useState("entrar");
+// Se monta al abrirse, así siempre arranca de cero. `onListo` recibe el texto del aviso y si la
+// cuenta es nueva. `pendiente` es lo que se quiso hacer sin cuenta ({ tipo, receta }), o null
+export default function ModalIngreso({ pendiente, onCerrar, onListo }) {
+    const [paso, setPaso] = useState(pendiente ? "crear" : "entrar");
     // Para qué es el código: "crear" o "recuperar"
     const [motivo, setMotivo] = useState(null);
     const [email, setEmail] = useState("");
@@ -64,8 +68,8 @@ export default function ModalIngreso({ onCerrar, onListo }) {
         irA("codigo");
     }
 
-    function terminar(texto) {
-        if (montada.current) onListo(texto);
+    function terminar(texto, esNueva = false) {
+        if (montada.current) onListo(texto, esNueva);
     }
 
     // Un pedido a la vez; si falla, el mensaje queda en la ventana
@@ -107,7 +111,7 @@ export default function ModalIngreso({ onCerrar, onListo }) {
         async codigo() {
             if (motivo === "crear") {
                 await confirmarCuenta(mail, codigo);
-                terminar("Listo: tu cuenta está creada");
+                terminar(AVISO_CUENTA_CREADA, true);
             } else {
                 await confirmarCodigoContrasena(mail, codigo);
                 irA("nueva");
@@ -157,7 +161,14 @@ export default function ModalIngreso({ onCerrar, onListo }) {
     return (
         <Modal id="modal-ingreso" abierto onCerrar={onCerrar} idTitulo="titulo-ingreso" idBotonCerrar="btnCerrarIngreso">
             {recuperando && <p className="ingreso-paso">Paso {paso === "codigo" ? 1 : 2} de 2</p>}
-            <h3 id="titulo-ingreso">{TITULOS[paso]}</h3>
+            <h3 id="titulo-ingreso">
+                {pendiente && TITULOS_PENDIENTE[paso] ? (
+                    <>
+                        {TITULOS_PENDIENTE[paso]} para {pendiente.tipo === "plan" ? "agregar" : "guardar"}{" "}
+                        <em>{pendiente.receta.title}</em> {pendiente.tipo === "plan" ? "a tu plan" : "en favoritos"}
+                    </>
+                ) : TITULOS[paso]}
+            </h3>
             {paso === "entrar" && <p className="ingreso-texto">Tu plan y tus favoritos, en todos tus dispositivos.</p>}
             {paso === "recuperar" && <p className="ingreso-texto">Escribí tu mail y te mandamos un código para elegir una nueva.</p>}
             {paso === "codigo" && (

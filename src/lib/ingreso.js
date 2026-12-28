@@ -1,5 +1,7 @@
 // Validaciones y mensajes del ingreso (funciones puras, sin React ni Supabase).
 
+export const AVISO_CUENTA_CREADA = "Listo: tu cuenta está creada";
+
 // Tienen que coincidir con lo configurado en el panel de Supabase (ingreso por email)
 export const LARGO_CODIGO = 6;
 export const LARGO_CONTRASENA = 8;
