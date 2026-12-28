@@ -119,6 +119,8 @@ Al terminar las etapas A y B, prender las cuentas para todos siguiendo "Lanzamie
 
 ## Bitácora
 ### 2026-12-28
+- C3 (texto de las recetas): onzas, libras, pulgadas y °F pasan a g, kg, cm y °C; palabras de Argentina y voseo en los pasos (`src/lib/textoReceta.js`, `scripts/probar-textos.mjs`). Se aplica al leer, sin volver a pedir recetas. Falta el PR.
+- Bocetos de C1, C2 y C4 a C9 mandados al usuario; falta que elija. No mandar mails a Spoonacular (pedido del usuario).
 - Privacidad: edad mínima de 15 años, y permiso de un adulto para menores de 18 (pedido del usuario). Falta el PR.
 - PR #34 (B3) mergeado y revisado en producción. Terminó la etapa B del plan de la crítica.
 - B3: × para limpiar la búsqueda, filtros siempre a la vista, cantidad de recetas, la búsqueda vacía no hace nada, mensajes distintos sin conexión y con falla del servidor, y avisos para lectores de pantalla.
