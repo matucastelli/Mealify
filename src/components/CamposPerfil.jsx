@@ -1,71 +1,77 @@
 import { useState } from "react";
-import { ACTIVIDADES, METAS, SEXOS, RANGOS } from "../lib/macros.js";
+import { ACTIVIDADES, SEXOS, RANGOS, esMenor, metaPara, metasPara } from "../lib/macros.js";
 
 // Campos del perfil, compartidos por "Tus datos" (Mi progreso) y la bienvenida.
 // Los valores van como texto mientras se escriben; validarPerfil los convierte al guardar.
 
 const NUMEROS = {
     edad: { etiqueta: "Edad", modo: "numeric" },
-    altura: { etiqueta: "Altura", modo: "numeric" },
+    // Con decimales, para poder escribir "1,65"
+    altura: { etiqueta: "Altura", modo: "decimal" },
     peso: { etiqueta: "Peso", modo: "decimal" },
 };
 
-const OPCIONES = {
-    sexo: { etiqueta: "Sexo", opciones: SEXOS },
-    actividad: { etiqueta: "Actividad", opciones: ACTIVIDADES },
-    meta: { etiqueta: "Meta", opciones: METAS },
-};
-
-// Texto para el formulario a partir del perfil guardado (o vacío si no hay)
-export function valoresIniciales(perfil) {
-    return {
-        sexo: perfil?.sexo ?? "",
-        edad: perfil?.edad != null ? String(perfil.edad) : "",
-        altura: perfil?.altura != null ? String(perfil.altura) : "",
-        peso: perfil?.peso != null ? String(perfil.peso).replace(".", ",") : "",
-        actividad: perfil?.actividad ?? "",
-        meta: perfil?.meta ?? "",
-    };
-}
-
 export default function CampoPerfil({ campo, idFormulario, valores, errores, onCambiar }) {
     const id = `${idFormulario}-${campo}`;
-    if (campo in OPCIONES) {
-        const { etiqueta, opciones } = OPCIONES[campo];
+    const comunes = { id, valor: valores[campo], error: errores[campo], onCambiar: valor => onCambiar(campo, valor) };
+    if (campo === "sexo") return <OpcionesBotones {...comunes} etiqueta="Sexo" opciones={SEXOS} />;
+    if (campo === "actividad") return <OpcionesLista {...comunes} etiqueta="Actividad" opciones={ACTIVIDADES} />;
+    if (campo === "meta") {
         return (
             <OpcionesBotones
-                id={id}
-                etiqueta={etiqueta}
-                opciones={opciones}
-                valor={valores[campo]}
-                error={errores[campo]}
-                onCambiar={valor => onCambiar(campo, valor)}
+                {...comunes}
+                etiqueta="Meta"
+                opciones={metasPara(valores.edad)}
+                valor={metaPara(valores)}
+                ayuda={esMenor(valores.edad) && "Si querés bajar de peso, consultalo antes con un profesional de la nutrición."}
             />
         );
     }
     const { etiqueta, modo } = NUMEROS[campo];
     return (
-        <CampoNumero
-            id={id}
-            etiqueta={etiqueta}
-            unidad={RANGOS[campo].unidad}
-            modo={modo}
-            valor={valores[campo]}
-            error={errores[campo]}
-            onCambiar={valor => onCambiar(campo, valor)}
-        />
+        <CampoNumero {...comunes} etiqueta={etiqueta} unidad={RANGOS[campo].unidad} modo={modo} />
+    );
+}
+
+// Grupo de opciones con su etiqueta, la ayuda y el error abajo
+function Grupo({ id, etiqueta, error, ayuda, children }) {
+    const descripciones = [ayuda && `${id}-ayuda`, error && `${id}-error`].filter(Boolean).join(" ");
+    return (
+        <fieldset className="campo-perfil" data-con-error={error ? "" : undefined} aria-describedby={descripciones || undefined}>
+            <legend>{etiqueta}</legend>
+            {children}
+            {ayuda && <p id={`${id}-ayuda`} className="campo-ayuda">{ayuda}</p>}
+            {error && <p id={`${id}-error`} className="mensaje-error">{error}</p>}
+        </fieldset>
+    );
+}
+
+// Un renglón por opción, con su descripción a la vista
+function OpcionesLista({ id, etiqueta, opciones, valor, error, onCambiar }) {
+    return (
+        <Grupo id={id} etiqueta={etiqueta} error={error}>
+            <div className="opciones-lista">
+                {opciones.map(opcion => (
+                    <label key={opcion.valor} className={opcion.valor === valor ? "elegida" : ""}>
+                        <input type="radio" name={id} value={opcion.valor} checked={opcion.valor === valor} onChange={() => onCambiar(opcion.valor)} />
+                        <span>
+                            <strong>{opcion.nombre}</strong>
+                            <span className="opcion-detalle">{opcion.descripcion}</span>
+                        </span>
+                    </label>
+                ))}
+            </div>
+        </Grupo>
     );
 }
 
 // Grupo de botones que se comporta como radios (flechas del teclado incluidas). La opción
 // elegida muestra ✓; solo late la que se acaba de tocar, no las que ya venían elegidas
-function OpcionesBotones({ id, etiqueta, opciones, valor, error, onCambiar }) {
+function OpcionesBotones({ id, etiqueta, opciones, valor, error, ayuda, onCambiar }) {
     const [recienElegida, setRecienElegida] = useState(null);
-    const elegida = opciones.find(opcion => opcion.valor === valor);
     return (
-        <fieldset className="campo-perfil" data-con-error={error ? "" : undefined} aria-describedby={error ? `${id}-error` : undefined}>
-            <legend>{etiqueta}</legend>
-            <div className={`opciones-botones ${opciones.length > 3 ? "opciones-muchas" : ""}`}>
+        <Grupo id={id} etiqueta={etiqueta} error={error} ayuda={ayuda}>
+            <div className="opciones-botones">
                 {opciones.map(opcion => (
                     <label
                         key={opcion.valor}
@@ -83,9 +89,7 @@ function OpcionesBotones({ id, etiqueta, opciones, valor, error, onCambiar }) {
                     </label>
                 ))}
             </div>
-            {elegida?.descripcion && <p className="campo-ayuda">{elegida.descripcion}</p>}
-            {error && <p id={`${id}-error`} className="mensaje-error">{error}</p>}
-        </fieldset>
+        </Grupo>
     );
 }
 

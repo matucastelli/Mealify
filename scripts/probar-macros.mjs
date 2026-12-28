@@ -1,6 +1,6 @@
 // Compara src/lib/macros.js con cuentas hechas a mano. Uso: node scripts/probar-macros.mjs
 import assert from "node:assert/strict";
-import { calcularObjetivo, estadoDelDia, macrosDelDia, promedioSemanal, validarPerfil } from "../src/lib/macros.js";
+import { actualizarSinTocar, calcularObjetivo, estadoDelDia, macrosDelDia, metaPara, metasPara, promedioSemanal, validarPerfil, valoresIniciales } from "../src/lib/macros.js";
 
 let fallas = 0;
 function caso(nombre, prueba) {
@@ -61,6 +61,49 @@ caso("validación del formulario", () => {
     assert.deepEqual(valores, { actividad: "moderada", peso: 80.6 });
     assert.deepEqual(Object.keys(errores).sort(), ["altura", "edad", "sexo"]);
     assert.equal(errores.edad, "Tiene que estar entre 15 y 100 años.");
+});
+
+caso("altura en metros: se entiende en cm", () => {
+    for (const altura of ["1,65", "1.65", " 1,65 ", "165"]) assert.deepEqual(validarPerfil({ altura }), { valores: { altura: 165 }, errores: {} });
+    assert.equal(validarPerfil({ altura: "2" }).valores.altura, 200);
+    // 1,10 m y 2,40 m siguen fuera de rango, y "16" no son metros
+    for (const altura of ["1,1", "2,4", "16", "0", "-1,65"]) assert.equal(validarPerfil({ altura }).errores.altura, "Tiene que estar entre 120 y 230 cm.");
+    // Solo la altura se convierte
+    assert.ok(validarPerfil({ peso: "1,65" }).errores.peso);
+});
+
+caso("a menores de 18 no se les ofrece bajar", () => {
+    const nombres = edad => metasPara(edad).map(meta => meta.valor);
+    assert.deepEqual(nombres(17), ["mantener", "subir"]);
+    assert.deepEqual(nombres("17"), ["mantener", "subir"]);
+    assert.deepEqual(nombres(18), ["bajar", "mantener", "subir"]);
+    // Sin edad o a medio escribir ("1" antes del "18"), están todas
+    for (const edad of ["", "1", undefined]) assert.equal(nombres(edad).length, 3);
+    assert.equal(metaPara({ edad: 17, meta: "bajar" }), "mantener");
+    assert.equal(metaPara({ edad: 17, meta: "subir" }), "subir");
+    assert.equal(metaPara({ edad: 18, meta: "bajar" }), "bajar");
+});
+
+caso("un perfil guardado con 17 años y bajar se calcula como mantener", () => {
+    // Basal 10·80 + 6,25·178 − 5·17 + 5 = 1.832,5; × 1,55 = 2.840,4 → 2.840
+    const objetivo = calcularObjetivo({ ...ejemplo, edad: 17 });
+    assert.deepEqual([objetivo.calorias, objetivo.mantenimiento, objetivo.factorMeta], [2840, 2840, 1]);
+    // Con 18: 1.827,5 × 1,55 × 0,8 = 2.266,1 → 2.270
+    assert.equal(calcularObjetivo({ ...ejemplo, edad: 18 }).calorias, 2270);
+    assert.equal(validarPerfil({ edad: "17", meta: "bajar" }).valores.meta, "mantener");
+    assert.equal(validarPerfil({ edad: "18", meta: "bajar" }).valores.meta, "bajar");
+});
+
+caso("un cambio de afuera no pisa lo que se está editando", () => {
+    // Edad editada a 45 sin guardar, y se carga un peso de 78,5
+    const editados = { ...valoresIniciales(ejemplo), edad: "45" };
+    const conPeso = { ...ejemplo, peso: 78.5 };
+    assert.deepEqual(actualizarSinTocar(editados, ejemplo, conPeso), { ...valoresIniciales(ejemplo), edad: "45", peso: "78,5" });
+    // El peso también estaba editado: queda lo escrito
+    assert.equal(actualizarSinTocar({ ...editados, peso: "81" }, ejemplo, conPeso).peso, "81");
+    // Sin perfil (se cerró la sesión) o con el primero, no queda nada de lo anterior
+    assert.deepEqual(actualizarSinTocar(editados, ejemplo, null), valoresIniciales(null));
+    assert.deepEqual(actualizarSinTocar({ ...valoresIniciales(null), edad: "45" }, null, ejemplo), valoresIniciales(ejemplo));
 });
 
 const recetas = new Map([

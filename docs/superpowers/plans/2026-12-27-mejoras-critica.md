@@ -170,6 +170,8 @@ assert.equal(seCompra("water chestnuts"), true);
 - **F44:** el menú lateral se puede desplazar y usa `100dvh`: "Cerrar sesión" y "Borrar mi cuenta" se alcanzan a 667x375.
 
 ## B2. Datos del perfil (F9, F24, F33)
+**Hecho el 2026-12-28.** Elegidos: actividad A (renglones con círculo) y aviso 2 (recuadro al final).
+
 **Boceto:** actividades con su descripción a la vista, y dónde y cómo se ve el aviso de consultar con un profesional.
 - **F9:** cargar un peso no pisa lo que se está editando en "Tus datos": solo se actualizan los campos sin tocar. Al guardar no se pierde el foco. Prueba en `probar-macros.mjs`: con la edad editada a 45 sin guardar y un peso nuevo, la edad sigue en 45 y el peso se actualiza.
 - **F24:** una línea dice para qué se usan los datos y qué son los macros. A menores de 18 no se les ofrece "Bajar", y un perfil ya guardado así se calcula como "Mantener". Pruebas para 17 y 18 años.

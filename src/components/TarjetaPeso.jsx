@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import ModalPeso from "./ModalPeso.jsx";
-import { formatearNumero } from "../lib/macros.js";
+import { formatearNumero, metaPara } from "../lib/macros.js";
 import { DIAS_PARA_RECORDAR, diasEntre, fechaDeHoy, formatearFecha, puntosDelGrafico, resumirCambio } from "../lib/pesos.js";
 
 // Tarjeta "Peso" de Mi progreso: el último peso grande, el cambio, el gráfico y la lista plegada
@@ -21,7 +21,7 @@ export default function TarjetaPeso({ perfil, pesos, onCargarPeso, onBorrarPeso,
 
     const ultimo = pesos[pesos.length - 1];
     const diasSinCargar = diasEntre(ultimo.fecha, fechaDeHoy());
-    const cambio = resumirCambio(pesos, perfil.meta);
+    const cambio = resumirCambio(pesos, metaPara(perfil));
     const hayGrafico = pesos.length >= 2;
 
     function guardar(fecha, kg) {

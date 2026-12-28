@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import Modal from "./Modal.jsx";
-import CampoPerfil, { valoresIniciales } from "./CamposPerfil.jsx";
+import AvisoProfesional from "./AvisoProfesional.jsx";
+import CampoPerfil from "./CamposPerfil.jsx";
 import BarrasMacros, { NumeroAnimado } from "./BarrasMacros.jsx";
 import { mostrarErrores } from "../lib/errores.js";
-import { filasMacros, validarPerfil } from "../lib/macros.js";
+import { filasMacros, validarPerfil, valoresIniciales } from "../lib/macros.js";
 
 const PASOS = [
     { titulo: "Contanos sobre vos", campos: ["sexo", "edad"] },
@@ -77,7 +78,8 @@ export default function Bienvenida({ abierta, objetivo, cuentaCreada, previo, on
                     <div className="objetivo-macros">
                         <BarrasMacros filas={filasMacros(objetivo)} />
                     </div>
-                    <p className="objetivo-explicacion">Es una estimación; la podés cambiar cuando quieras en Mi progreso.</p>
+                    <p className="objetivo-explicacion">Lo podés cambiar cuando quieras en Mi progreso.</p>
+                    <AvisoProfesional />
                     <button type="button" className="btn-pill" onClick={onEmpezar}>
                         Empezar a planificar <i className="fa-solid fa-arrow-right" aria-hidden="true"></i>
                     </button>
@@ -90,7 +92,7 @@ export default function Bienvenida({ abierta, objetivo, cuentaCreada, previo, on
         <Modal id="modal-bienvenida" abierto={abierta} onCerrar={onOmitir} idTitulo="titulo-bienvenida" idBotonCerrar="btnCerrarBienvenida">
             <form onSubmit={avanzar} noValidate>
                 <h3 id="titulo-bienvenida">{cuentaCreada && "Tu cuenta está creada. "}Calculemos tu objetivo</h3>
-                <p className="bienvenida-intro">{previo && `${previo.replace(/\.$/, "")}. `}Con tus datos estimamos las calorías y los macros de cada día. Los podés cambiar cuando quieras en Mi progreso.</p>
+                <p className="bienvenida-intro">{previo && `${previo.replace(/\.$/, "")}. `}Con tus datos estimamos cuántas calorías necesitás por día y cómo repartirlas en macros: proteínas, grasas y carbohidratos. Los podés cambiar cuando quieras en Mi progreso.</p>
                 <p className="bienvenida-paso">Paso {paso + 1} de {PASOS.length}</p>
                 <div className="bienvenida-avance" aria-hidden="true">
                     {PASOS.map((_, i) => <div key={i} className={i <= paso ? "hecho" : ""}><span></span></div>)}
