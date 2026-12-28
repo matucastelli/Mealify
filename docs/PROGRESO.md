@@ -1,6 +1,6 @@
 # Progreso de Mealify
 
-> Última actualización: 2026-12-27 · Rama de trabajo: `mejoras-critica` · Último commit de código: `feat: botón Atrás, enlaces y recarga por sección`
+> Última actualización: 2026-12-27 · Rama de trabajo: `mejoras-critica` · Último commit de código: `fix: que el menú del celular no quede tapado en el iPhone`
 
 ## Estado actual
 El 2026-10-21 se armó el plan **Mealify fitness**, que suma recetas propias y macros con objetivo, y lo mezcla con lo que quedó pendiente de la crítica. La etapa 1 (contraste del naranja) está mergeada (PR #13). La etapa 2 (macros, objetivo y peso) tiene el diseño aprobado (`docs/superpowers/specs/2026-10-21-macros-objetivo-design.md`) y el plan de implementación (`docs/superpowers/plans/2026-10-26-macros-objetivo.md`). El 2.1 (nutrición en el detalle, PR #14) y el 2.2 (perfil, objetivo y bienvenida) junto con la entrada más dinámica (portada en cascada, cortina, bienvenida animada; PR #15) están mergeados y en producción. El 2.3 (registro de peso) y dos arreglos de Buscar (título en celular, recetas centradas) están mergeados (PR #16) y en producción. El 2.4 (macros en el planificador) está mergeado (PR #17) y en producción. El 2.5 (lista de compras por porción y personas) está mergeado (PR #18) y en producción: **la etapa 2 está terminada**. La etapa 3 (cuentas y base de datos) tiene el diseño aprobado (`docs/superpowers/specs/2026-12-26-cuentas-base-datos-design.md`) y el plan en 6 PRs (`docs/superpowers/plans/2026-12-26-cuentas-base-datos.md`); el 3.1 (base de datos y seguridad) está mergeado (PR #19) y en producción, sin cambios visibles en la app. El 3.2 (ingreso y cuenta) está mergeado (PR #20). El 3.3 (los datos se guardan en la cuenta) está mergeado (PR #21). El 3.4 (migración de los datos del dispositivo) está mergeado (PR #22). El 3.5 (app limitada sin cuenta) y el 3.6 (borrar la cuenta y página de privacidad) están mergeados (PR #23). Falta la revisión de detalles y el lanzamiento. Las cuentas siguen apagadas en producción. No hay código a medias.
@@ -110,6 +110,7 @@ Al terminar las etapas A y B, prender las cuentas para todos siguiendo "Lanzamie
 
 ## Bitácora
 ### 2026-12-27
+- El usuario probó el A4 en un iPhone 13: "Entrar" quedaba debajo de la barra de Safari y no se podía tocar. El menú ahora termina donde termina la parte visible y se desplaza si no entra. Visto de paso, sin tocar: en escritorio "Lista de compras" y "Mi progreso" salen en dos renglones en el encabezado.
 - A4: cada sección tiene su dirección (`#/favoritos`) y su título; Atrás vuelve a la sección anterior o cierra la ventana abierta (también el menú del celular); recargar deja en la misma sección, y con sesión guardada no se pasa por la portada. `src/lib/ruta.js`, `src/lib/ventanas.js`, `src/hooks/useNavegacion.js`; prueba nueva `scripts/probar-ruta.mjs`.
 - PR #28 mergeado: comprobado en producción que un error ya no deja la clave en el registro.
 - Los errores de Spoonacular se registran sin la clave (`api/_lib/registrarError.js`): antes quedaba en los registros de Vercel. Nunca estuvo en GitHub. Prueba nueva: `scripts/probar-registro.mjs`.
