@@ -4,7 +4,7 @@ import { leerReceta, obtenerRecetaCacheada } from "./lib/cacheRecetas.js";
 import { armarListaCompras, porcionesEnElPlan } from "./lib/listaCompras.js";
 import { porcionesACocinar } from "./lib/porciones.js";
 import { crearPlanVacio } from "./lib/storage.js";
-import { contarRecetas, describirCantidad, describirComida, diaDeHoy, diaSiguiente, rangoDeSemana, sugerirFranja, ultimaSemanaConRecetas } from "./lib/semana.js";
+import { comidaEnFrase, contarRecetas, describirCantidad, diaDeHoy, diaSiguiente, rangoDeSemana, sugerirFranja, ultimaSemanaConRecetas } from "./lib/semana.js";
 import { esSimple, nombreSimple } from "./lib/simples.js";
 import { CLAVE_SESION, cuentasPrendidas } from "./lib/supabase.js";
 import { borrarCuenta, cerrarSesion, PARAMETRO_VUELTA } from "./lib/cuenta.js";
@@ -136,7 +136,7 @@ export default function App() {
 
     const { favoritos, alternarFavorito, restaurarFavorito } = useFavoritos();
     const { planes, plan, asignar, eliminar, restaurar: restaurarEnPlan, mover, elegirPorciones, reemplazar: reemplazarPlan } = usePlanSemanal(semana);
-    const { marcadas, ocultas, personas, alternarCompra, limpiarMarcadas, mostrar, restaurar, reponer, cambiarPersonas, revisar: revisarCompras, faltaMas, volverATildar } = useCompras(usuario?.id, semana);
+    const { marcadas, ocultas, personas, alternarCompra, pasar: pasarCompras, mostrar, borrar: borrarCompras, reponer, cambiarPersonas, revisar: revisarCompras, faltaMas, volverATildar } = useCompras(usuario?.id, semana);
     const { perfil, objetivo, pesos, omitido, guardar: guardarPerfil, cargarPeso, borrarPeso, omitir: omitirPerfil } = usePerfil();
 
     const enElPlan = porcionesEnElPlan(plan);
@@ -324,7 +324,10 @@ export default function App() {
         setIdCargandoDetalle(null);
 
         if (receta === undefined) {
-            setAviso({ texto: "No pudimos cargar la receta. Probá de nuevo." });
+            setAviso({
+                texto: "No pudimos cargar la receta.",
+                accion: { texto: "Reintentar", onClick: () => abrirDetalleReceta(id, porciones) },
+            });
         } else if (receta === null) {
             setAviso({ texto: "No encontramos el detalle de esta receta." });
         } else {
@@ -346,12 +349,12 @@ export default function App() {
     // Devuelve false si ya estaba en esa comida
     function agregarAlPlan(item, comida) {
         if (!asignar(item, comida)) return false;
-        const donde = describirComida(comida, actual);
+        const donde = comidaEnFrase(comida, actual);
 
         // Desde otra sección, el plan se abre en ese día
         if (seccionActiva !== "planificador") setDiaPlan(comida.dia);
         setAviso({
-            texto: esSimple(item.id) ? `Agregamos ${nombreSimple(item)} a ${donde}` : `Agregada al plan: ${donde}`,
+            texto: esSimple(item.id) ? `Agregamos ${nombreSimple(item)} al ${donde}` : `Agregada al ${donde}`,
             // Desde el planificador no hace falta ofrecer ir al plan
             accion: seccionActiva === "planificador"
                 ? undefined
@@ -378,13 +381,13 @@ export default function App() {
             return;
         }
         if (agregarAlPlan(comoItem(receta.id), destinoBusqueda)) setDestinoBusqueda(null);
-        else setAviso({ texto: `Esa receta ya está en ${describirComida(destinoBusqueda, actual)}. Elegí otra.` });
+        else setAviso({ texto: `Esa receta ya está en el ${comidaEnFrase(destinoBusqueda, actual)}. Elegí otra.` });
     }
 
     // Empieza en la semana que se ve. Se recuerda el último día elegido, y la comida sale del tipo de receta
     function abrirAsignar(receta) {
         const { dia, franja } = seleccionAsignar;
-        setSeleccionAsignar({ semana, dia, franja: sugerirFranja(receta.dishTypes, plan[dia]) ?? franja });
+        setSeleccionAsignar({ semana, dia, franja: sugerirFranja(receta.dishTypes, plan[dia], { id: String(receta.id), recordada: franja }) });
         setRecetaParaAsignar(receta);
     }
 
@@ -435,13 +438,23 @@ export default function App() {
             cerrarModalMover();
             return;
         }
+        const indice = lugarEnPlan(item.id, origen);
         if (!mover(item.id, origen, destino)) {
             setErrorAsignar(textoYaEsta(item));
             return;
         }
         cerrarModalMover();
-        const donde = describirComida(destino, actual);
-        setAviso({ texto: esSimple(item.id) ? `Pasamos ${nombreSimple(item)} a ${donde}` : `Movida a ${donde}` });
+        avisarMovida(item, origen, destino, indice);
+    }
+
+    const lugarEnPlan = (id, { dia, franja }) => plan[dia][franja].findIndex(item => item.id === id);
+
+    function avisarMovida(item, origen, destino, indice) {
+        const donde = comidaEnFrase(destino, actual);
+        setAviso({
+            texto: esSimple(item.id) ? `Pasamos ${nombreSimple(item)} al ${donde}` : `Movida al ${donde}`,
+            accion: { texto: "Deshacer", onClick: () => { verSemana(origen.semana, origen.dia); mover(item.id, destino, origen, indice); } },
+        });
     }
 
     function cerrarModalMover() {
@@ -450,9 +463,13 @@ export default function App() {
     }
 
     function soltarEnPlan(id, diaOrigen, franjaOrigen, diaDestino, franjaDestino, indiceDestino) {
-        if (!mover(id, { semana, dia: diaOrigen, franja: franjaOrigen }, { semana, dia: diaDestino, franja: franjaDestino }, indiceDestino)) {
-            setAviso({ texto: textoYaEsta(plan[diaOrigen][franjaOrigen].find(item => item.id === id)) });
-        }
+        const origen = { semana, dia: diaOrigen, franja: franjaOrigen };
+        const destino = { semana, dia: diaDestino, franja: franjaDestino };
+        const indice = lugarEnPlan(id, origen);
+        const item = plan[diaOrigen][franjaOrigen][indice];
+        if (!mover(id, origen, destino, indiceDestino)) setAviso({ texto: textoYaEsta(item) });
+        // Cambiar el orden dentro de la misma comida no se avisa: se ve
+        else if (diaOrigen !== diaDestino || franjaOrigen !== franjaDestino) avisarMovida(item, origen, destino, indice);
     }
 
     // `alDeshacer` lleva el foco a la receta que volvió: el botón "Deshacer" desaparece
@@ -474,7 +491,7 @@ export default function App() {
     function cambiarSemanaEntera(nuevoPlan, texto, alDeshacer) {
         const anterior = { plan, marcadas, ocultas };
         reemplazarPlan(semana, nuevoPlan);
-        restaurar(semana);
+        borrarCompras(semana);
         setAviso({
             texto,
             accion: {
@@ -482,7 +499,7 @@ export default function App() {
                 onClick: () => {
                     elegirSemana(semana);
                     reemplazarPlan(semana, anterior.plan);
-                    restaurar(semana);
+                    borrarCompras(semana);
                     reponer(semana, anterior);
                     alDeshacer();
                 },
@@ -526,6 +543,50 @@ export default function App() {
             if (previo && seccionActiva !== "compras") return { ...previo, esDeCompras: true, previo, texto: `${previo.texto}. ${texto}` };
             return { esDeCompras: true, texto, accion: { texto: "Deshacer", onClick: volverATildar } };
         });
+    }
+
+    // Desmarcar no avisa, y cierra el aviso de lo último que se tildó
+    function tildarCompra({ clave, nombre }) {
+        const seTilda = !marcadas.includes(clave);
+        alternarCompra(clave);
+        if (!seTilda) {
+            setAviso(anterior => anterior?.tildado ? null : anterior);
+            return;
+        }
+        setAviso({
+            tildado: true,
+            texto: `Tildaste ${nombre}`,
+            accion: { texto: "Deshacer", onClick: () => mostrar([clave], semana) },
+        });
+    }
+
+    const contarIngredientes = (cantidad) => cantidad === 1 ? "1 ingrediente" : `${cantidad} ingredientes`;
+
+    function limpiarCompras() {
+        const claves = marcadas;
+        const visibles = ingredientes.filter(({ clave }) => claves.includes(clave)).length;
+        pasarCompras(claves, "ocultas");
+        setAviso({
+            texto: `Limpiamos ${contarIngredientes(visibles)}`,
+            accion: { texto: "Deshacer", onClick: () => pasarCompras(claves, "marcadas", semana) },
+        });
+    }
+
+    // Lo limpiado vuelve a "Ya comprados", que es donde estaba
+    function restaurarCompras() {
+        const claves = ocultas;
+        const visibles = ingredientes.filter(({ clave }) => claves.includes(clave)).length;
+        pasarCompras(claves, "marcadas");
+        setAviso({
+            texto: `${visibles === 1 ? "Volvió" : "Volvieron"} ${contarIngredientes(visibles)} a "Ya comprados"`,
+            accion: { texto: "Deshacer", onClick: () => pasarCompras(claves, "ocultas", semana) },
+        });
+    }
+
+    // Desde Buscar y desde la receta. En Favoritos la tarjeta desaparece y el foco va a otro lado
+    function alternarConAviso(receta) {
+        if (favoritos.some(fav => fav.id === receta.id)) quitarDeFavoritos(receta, () => {});
+        else alternarFavorito(receta);
     }
 
     function quitarDeFavoritos(receta, alDeshacer) {
@@ -599,7 +660,7 @@ export default function App() {
     // completa con ingredientes y pasos
     function alternarFavoritoDetalle() {
         const { id, title, image, imageType } = recetaDetalle;
-        alternarFavorito({ id, title, image, imageType });
+        alternarConAviso({ id, title, image, imageType });
     }
 
     // Se cierra el detalle antes de abrir "Agregar al plan": así no quedan dos modales
@@ -679,7 +740,7 @@ export default function App() {
     };
 
     const accionesReceta = {
-        onToggleFavorito: sinCuenta ? pedirIngresoPara("favorito") : alternarFavorito,
+        onToggleFavorito: sinCuenta ? pedirIngresoPara("favorito") : alternarConAviso,
         onVerReceta: abrirDetalleReceta,
         onAgregarPlan: sinCuenta ? pedirIngresoPara("plan") : pedirAsignar,
     };
@@ -768,9 +829,9 @@ export default function App() {
                             personas={personas}
                             faltaMas={faltaMas}
                             onCambiarPersonas={cambiarPersonas}
-                            onToggleCompra={alternarCompra}
-                            onLimpiar={limpiarMarcadas}
-                            onRestaurar={() => restaurar()}
+                            onToggleCompra={tildarCompra}
+                            onLimpiar={limpiarCompras}
+                            onRestaurar={restaurarCompras}
                             onIrAlPlan={() => irA("planificador")}
                         />
                         <MiProgreso

@@ -6,6 +6,7 @@ import ImagenReceta from "./ImagenReceta.jsx";
 import BarrasMacros, { NumeroAnimado } from "./BarrasMacros.jsx";
 import { escalarIngrediente } from "../lib/cantidades.js";
 import { siguienteParaCocinar, textoPorciones } from "../lib/porciones.js";
+import { citaIngredientesPorNumero, minutosDeReceta } from "../lib/textoReceta.js";
 import { filasMacros } from "../lib/macros.js";
 import { traducirCategorias } from "../lib/traducciones.js";
 import { textoDesdeHtml } from "../lib/textoHtml.js";
@@ -78,15 +79,16 @@ function BarraTitulo({ titulo }) {
 
 // "45 min · 2 porciones"
 function DatosReceta({ receta }) {
+    const minutos = minutosDeReceta(receta ?? {});
     const datos = [
-        receta?.readyInMinutes > 0 && `${receta.readyInMinutes} min`,
+        minutos && `${minutos} min`,
         receta?.servings > 0 && textoPorciones(receta.servings),
     ].filter(Boolean);
     if (datos.length === 0) return null;
 
     return (
         <p className="receta-detallada-datos">
-            <i className="fa-regular fa-clock" aria-hidden="true"></i> {datos.join(" · ")}
+            <i className={minutos ? "fa-regular fa-clock" : "fa-solid fa-utensils"} aria-hidden="true"></i> {datos.join(" · ")}
         </p>
     );
 }
@@ -98,6 +100,7 @@ function Cocina({ receta, porcionesPlan }) {
     const [porciones, setPorciones] = useState(porcionesPlan ?? rinde);
     const factor = rinde == null ? 1 : porciones / rinde;
     const concordar = receta?.idioma === "es";
+    const Lista = citaIngredientesPorNumero(receta) ? "ol" : "ul";
 
     // En los límites los botones no se deshabilitan del todo, así no se pierde el foco del teclado
     const botonPaso = (paso, simbolo, etiqueta) => {
@@ -121,11 +124,11 @@ function Cocina({ receta, porcionesPlan }) {
                     </div>
                 )}
             </div>
-            <ul>
+            <Lista className={Lista === "ol" ? "ingredientes-numerados" : undefined}>
                 {receta?.extendedIngredients?.map((ingrediente, i) => (
                     <li key={i}>{escalarIngrediente(ingrediente.original, factor, { concordar })}</li>
                 ))}
-            </ul>
+            </Lista>
             <h3 className="modal-subtitulo">Preparación</h3>
             {factor !== 1 && <p className="nota-pasos">Los pasos mencionan las cantidades originales, para {textoPorciones(rinde)}.</p>}
             <Preparacion receta={receta} />

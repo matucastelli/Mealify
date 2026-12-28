@@ -200,8 +200,21 @@ function pasarAVos(texto) {
 
 /*-------- Receta --------*/
 
+// null si no se sabe: sin tiempo de preparación ni de cocción, Spoonacular pone 45
+export function minutosDeReceta({ readyInMinutes, preparationMinutes, cookingMinutes }) {
+    const esRelleno = readyInMinutes === 45 && !(preparationMinutes > 0) && !(cookingMinutes > 0);
+    return readyInMinutes > 0 && !esRelleno ? readyInMinutes : null;
+}
+
+// "Mezclá los primeros 5 ingredientes": hay que poder contarlos
+export function citaIngredientesPorNumero(receta) {
+    const pasos = [receta?.instructions, ...(receta?.analyzedInstructions ?? []).flatMap(bloque => bloque.steps?.map(paso => paso.step))];
+    return /(?:primer|últim)[oa]s\s+(?:\d+|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\s+ingredientes|(?:primer|últim)[oa]s\s+ingredientes|first\s+\w+\s+ingredients/iu.test(pasos.filter(Boolean).join(" "));
+}
+
 export function adaptarTexto(texto) {
-    return texto ? pasarPalabras(pasarMedidas(texto)) : texto;
+    // Los asteriscos llaman a una nota que no viene ("2 pechugas *")
+    return texto ? pasarPalabras(pasarMedidas(texto.replace(/ *\*+(?=[ ,.;)]|$)|\*+ */g, ""))) : texto;
 }
 
 // A veces la cantidad se pierde y queda "de sal"

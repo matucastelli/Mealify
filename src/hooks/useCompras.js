@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { getCompras, getComprasPorSemana, toggleCompra, ocultarComprasMarcadas, mostrarCompras, restaurarCompras, guardarCompras, getPersonas, guardarPersonas } from "../lib/storage.js";
+import { getCompras, getComprasPorSemana, toggleCompra, pasarCompras, mostrarCompras, borrarCompras, guardarCompras, getPersonas, guardarPersonas } from "../lib/storage.js";
 import { revisarComprados } from "../lib/listaCompras.js";
 import { guardarEnCuenta, useDatosTraidos } from "./useSincronizacion.js";
 
@@ -50,8 +50,9 @@ export function useCompras(usuarioId, semana) {
         actualizar();
     }
 
-    function limpiarMarcadas() {
-        ocultarComprasMarcadas(semana);
+    // `destino`: "marcadas" u "ocultas"
+    function pasar(claves, destino, enSemana = semana) {
+        pasarCompras(enSemana, claves, destino);
         actualizar();
     }
 
@@ -62,8 +63,8 @@ export function useCompras(usuarioId, semana) {
         actualizar();
     }
 
-    function restaurar(enSemana = semana) {
-        restaurarCompras(enSemana);
+    function borrar(enSemana) {
+        borrarCompras(enSemana);
         setCompradoPorSemana(actual => ({ ...actual, [enSemana]: new Map() }));
         actualizar();
     }
@@ -104,7 +105,7 @@ export function useCompras(usuarioId, semana) {
         actualizar();
     };
 
-    return { marcadas, ocultas, personas, alternarCompra, limpiarMarcadas, mostrar, restaurar, reponer, cambiarPersonas, revisar, faltaMas, volverATildar: () => volverATildar.current() };
+    return { marcadas, ocultas, personas, alternarCompra, pasar, mostrar, borrar, reponer, cambiarPersonas, revisar, faltaMas, volverATildar: () => volverATildar.current() };
 }
 
 // Las deja como estaban: tildadas o limpiadas

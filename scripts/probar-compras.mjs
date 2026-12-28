@@ -190,6 +190,39 @@ caso("todos los ingredientes de mocks/ tienen nombre propio y una clave estable"
     }
 });
 
+caso("cantidades que se pueden comprar", () => {
+    const con = (...ingredientes) => Object.fromEntries(
+        armarListaCompras([{ id: 1, title: "X", servings: 1, extendedIngredients: ingredientes.map(([name, amount, unit, aisle, originalName]) => ({ name, amount, unit, aisle, originalName })) }], [])
+            .map(({ nombre, pasillo, comprar, necesitas }) => [nombre, [comprar, necesitas, pasillo]]));
+
+    // La unidad viene en el nombre, y el pasillo, equivocado
+    assert.deepEqual(con(["tsp paprika", 1, "", "Produce"]), { Pimentón: ["1 paquete", "~5 ml", "Especias y condimentos"] });
+    // Las hierbas frescas siguen en la verdulería
+    assert.equal(con(["parsley", 1, "", "Produce"]).Perejil[2], "Verdulería");
+
+    // Verduras: unidades y cucharadas juntas; una cucharadita no suma otra
+    assert.deepEqual(con(["scallions", 3, "", "Produce"], ["scallions", 1, "tsp", "Produce"])["Cebolla de verdeo"], ["3 unidades", "", "Verdulería"]);
+    assert.deepEqual(con(["onion", 0.78, "", "Produce"]).Cebolla, ["1 unidad", "", "Verdulería"]);
+    assert.deepEqual(con(["onion", 2, "tbsp", "Produce"]).Cebolla, ["1 unidad", "½ unidad", "Verdulería"]);
+    assert.deepEqual(con(["onion", 160, "g", "Produce"]).Cebolla, ["250 g", "~160 g", "Verdulería"]);
+    assert.deepEqual(con(["onion", 220, "g", "Produce"], ["onion", 1, "", "Produce"]).Cebolla, ["3 unidades", "", "Verdulería"]);
+
+    // Para arriba: a la mitad, y desde 5, al entero
+    assert.equal(con(["garlic", 6.2, "cloves", "Produce"]).Ajo[1], "7 dientes");
+    assert.equal(con(["garlic", 2.2, "cloves", "Produce"]).Ajo[1], "2½ dientes");
+    assert.equal(con(["garlic", 1, "clove", "Produce"]).Ajo[1], "1 diente");
+
+    // Un pollo entero no se mezcla con los gramos
+    assert.deepEqual(con(["chicken", 500, "g", "Meat", "chicken, deboned"], ["chicken", 1, "", "Meat", "whole Chicken"]), {
+        Pollo: ["500 g", "~500 g", "Carnicería"], "Pollo entero": ["1 unidad", "", "Carnicería"],
+    });
+
+    // Lo seco se compra por peso; lo líquido, no
+    assert.deepEqual(con(["cornstarch", 1, "tbsp", "Baking"]).Maicena.slice(0, 2), ["500 g", "~15 g"]);
+    assert.equal(con(["vanilla extract", 1, "tsp", "Baking"])["Esencia de vainilla"]?.[1] ?? "~5 ml", "~5 ml");
+    assert.equal(con(["lemon juice", 2, "tbsp", "Produce"])["Jugo de limón"][0], "250 ml");
+});
+
 caso("lo comprado que no alcanza vuelve a pendientes, y si vuelve a alcanzar se tilda solo", () => {
     // Por persona: 200 g de pollo (250 g, 500 g, 1 kg...) y 1 huevo (de a 6)
     const para = n => armarListaCompras([guiso], [], { personas: n });

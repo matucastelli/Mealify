@@ -183,9 +183,12 @@ export function toggleCompra(semana, clave) {
     });
 }
 
-export function ocultarComprasMarcadas(semana) {
+// Limpiar es pasar de "marcadas" a "ocultas"; restaurar, al revés
+export function pasarCompras(semana, claves, destino) {
     const { marcadas, ocultas } = getCompras(semana);
-    guardarCompras(semana, { marcadas: [], ocultas: [...new Set([...ocultas, ...marcadas])] });
+    const quedan = (lista) => lista.filter(clave => !claves.includes(clave));
+    const compras = { marcadas: quedan(marcadas), ocultas: quedan(ocultas) };
+    guardarCompras(semana, { ...compras, [destino]: [...compras[destino], ...claves] });
 }
 
 export function mostrarCompras(semana, claves) {
@@ -194,7 +197,8 @@ export function mostrarCompras(semana, claves) {
     guardarCompras(semana, { marcadas: quedan(marcadas), ocultas: quedan(ocultas) });
 }
 
-export function restaurarCompras(semana) {
+// Para una semana que se vacía o se reemplaza
+export function borrarCompras(semana) {
     guardarCompras(semana, { marcadas: [], ocultas: [] });
 }
 

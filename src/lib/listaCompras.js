@@ -1,10 +1,11 @@
-import { claveIngrediente, nombreIngrediente, seCompra } from "./ingredientes.js";
+import { claveIngrediente, esEspeciaConocida, nombreIngrediente, seCompra } from "./ingredientes.js";
 import { aBase, calcularCompra } from "./paquetes.js";
 import { porcionesACocinar } from "./porciones.js";
 import { esSimple } from "./simples.js";
 import { PASILLOS, traducir } from "./traducciones.js";
 
 const SIN_PASILLO = "Otros";
+const PASILLO_ESPECIAS = "Spices and Seasonings";
 
 // Junta los ingredientes de todas las recetas del plan: una fila por ingrediente,
 // con el total sumado en g, ml o unidades y el paquete a comprar.
@@ -26,12 +27,13 @@ export function armarListaCompras(recetas, ocultas, { enElPlan = new Map(), pers
             if (!seCompra(clave)) return;
 
             if (!ingredientes.has(clave)) {
-                const pasillo = (ingrediente.aisle || "").split(";")[0].trim();
+                const pasillo = esEspeciaConocida(clave) ? PASILLO_ESPECIAS : (ingrediente.aisle || "").split(";")[0].trim();
                 ingredientes.set(clave, {
                     clave,
                     nombre: nombreIngrediente(clave, ingrediente.nombreEs),
                     pasillo: !pasillo || pasillo === "?" ? SIN_PASILLO : traducir(PASILLOS, pasillo),
-                    esEspecia: pasillo === "Spices and Seasonings",
+                    pasilloIngles: pasillo,
+                    esEspecia: pasillo === PASILLO_ESPECIAS,
                     totales: { g: 0, ml: 0, u: 0 },
                     recetas: new Set(),
                 });
@@ -48,7 +50,7 @@ export function armarListaCompras(recetas, ocultas, { enElPlan = new Map(), pers
         .filter(i => !ocultas.includes(i.clave))
         .map(i => ({ ...i, totales: redondearTotales(i.totales) }))
         // La tabla de paquetes busca palabras en inglés: se le pasa la clave, no el nombre traducido
-        .map(i => ({ ...i, recetas: [...i.recetas], ...calcularCompra({ ...i, nombre: i.clave }) }))
+        .map(i => ({ ...i, recetas: [...i.recetas], ...calcularCompra({ ...i, nombre: i.clave, pasillo: i.pasilloIngles }) }))
         .sort((a, b) => compararPasillos(a.pasillo, b.pasillo) || a.nombre.localeCompare(b.nombre, "es"));
 }
 

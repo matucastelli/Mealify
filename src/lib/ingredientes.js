@@ -102,7 +102,7 @@ const INGREDIENTES = [
     ["bbq sauce", "Salsa barbacoa", "barbecue sauce"],
     ["gravy", "Salsa de carne"],
 
-    // Especias y hierbas
+    // Especias (ver ESPECIAS)
     ["pepper", "Pimienta", "ground pepper", "black pepper", "ground black pepper", "peppercorns", "black peppercorns"],
     ["white pepper", "Pimienta blanca", "ground white pepper"],
     ["pepper flakes", "Ají molido", "red pepper flakes", "crushed red pepper", "crushed red pepper flakes", "chili flakes", "chilli flakes"],
@@ -123,6 +123,8 @@ const INGREDIENTES = [
     ["ground ginger", "Jengibre en polvo", "ginger powder"],
     ["garlic powder", "Ajo en polvo"],
     ["onion powder", "Cebolla en polvo"],
+
+    // Hierbas
     ["oregano", "Orégano", "dried oregano"],
     ["basil", "Albahaca", "basil leaves"],
     ["dried basil", "Albahaca seca"],
@@ -203,10 +205,11 @@ const INGREDIENTES = [
     ["coconut", "Coco"],
 
     // Carnes y pescados
-    ["chicken", "Pollo", "whole chicken"],
+    ["chicken", "Pollo"],
     ["chicken breast", "Pechuga de pollo", "chicken breast halves", "chicken breast fillets"],
     ["chicken thighs", "Muslos de pollo"],
     ["chicken wings", "Alitas de pollo"],
+    ["whole chicken", "Pollo entero"],
     ["chicken pieces", "Pollo en presas"],
     ["ground chicken", "Pollo picado"],
     ["beef", "Carne de vaca"],
@@ -253,6 +256,12 @@ const INGREDIENTES = [
 ];
 
 const NOMBRES = new Map(INGREDIENTES.map(([clave, nombre]) => [clave, nombre]));
+
+// Se compran por paquete aunque la receta las ponga en otro pasillo ("tsp paprika" llega en Verdulería)
+const claves = INGREDIENTES.map(([clave]) => clave);
+const ESPECIAS = new Set(claves.slice(claves.indexOf("pepper"), claves.indexOf("oregano")));
+export const esEspeciaConocida = (clave) => ESPECIAS.has(clave);
+
 const CLAVES = new Map(INGREDIENTES.flatMap(([clave, , ...sinonimos]) => [clave, ...sinonimos].map(nombre => [nombre, clave])));
 
 // Lo que sobra adelante y atrás. Se saca de a una parte, y solo si el nombre todavía no se conoce:
@@ -299,6 +308,9 @@ export function claveIngrediente(nombreIngles, original = "") {
         const resto = ordenar(original.toLowerCase().replace(FORMAS, " ")).replace(/^[\s,]+|[\s,]+$/g, "");
         return resto ? claveIngrediente(resto) : nombre;
     }
+
+    // Un pollo entero y 500 g de pollo son dos compras distintas
+    if (nombre === "chicken" && /\bwhole\b/i.test(original)) return "whole chicken";
 
     for (;;) {
         const conocida = buscarClave(nombre);

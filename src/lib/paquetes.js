@@ -26,6 +26,7 @@ const TABLA_PAQUETES = [
     { palabra: "brown sugar", tipo: "g", tamano: 500 },
     { palabra: "sugar", tipo: "g", tamano: 1000 },
     { palabra: "flour", tipo: "g", tamano: 1000 },
+    { palabra: "corn ?starch", tipo: "g", tamano: 500 },
     { palabra: "rice", tipo: "g", tamano: 1000 },
     { palabra: "pasta|spaghetti|linguine|penne", tipo: "g", tamano: 500 },
     { palabra: "bread crumbs|breadcrumbs", tipo: "g", tamano: 500 },
@@ -40,13 +41,39 @@ const TABLA_PAQUETES = [
     { palabra: "oil", tipo: "ml", tamano: 900 },
 ].map(fila => ({ ...fila, regex: new RegExp(`\\b(${fila.palabra})\\b`) }));
 
+// Cuánto pesan una taza y una unidad mediana, en gramos (FoodData Central, SR Legacy). Para no pedir
+// "3 unidades + 15 ml" de cebolla de verdeo
+const VERDURAS = {
+    onion: { taza: 160, unidad: 110 },
+    scallions: { taza: 100, unidad: 15 },
+    garlic: { taza: 136, unidad: 3 },
+    "bell pepper": { taza: 149, unidad: 119 },
+    "green pepper": { taza: 149, unidad: 119 },
+    tomato: { taza: 180, unidad: 123 },
+    carrot: { taza: 128, unidad: 61 },
+    celery: { taza: 101, unidad: 40 },
+    zucchini: { taza: 124, unidad: 196 },
+    cucumber: { taza: 104, unidad: 301 },
+};
+const ML_POR_TAZA = 240;
+
+// En cucharadas llegan también cosas que se venden por peso
+const PASILLOS_LIQUIDOS = /oil|vinegar|beverage|condiment|sauce|milk|ethnic|syrup|canned|tea|coffee|frozen|refrigerated|^\??$/i;
+const LIQUIDO = /\b(?:juice|extract|essence|milk|syrup|water|cream|honey|liquid|wine|liqueur|coloring|oil|broth|stock|sauce|vinegar)\b/;
+
 const TAMANOS_GENERICOS = { g: [100, 250, 500, 1000], ml: [250, 500, 1000] };
+
+// "tsp paprika" llega sin unidad: está en el nombre
+function unidadEnNombre(nombre = "") {
+    const [primera] = nombre.trim().toLowerCase().split(/\s+/);
+    return FACTORES[primera] ? primera : "";
+}
 
 // { tipo: "g" | "ml" | "u", valor } o null si el ingrediente no trae una cantidad real
 export function aBase(ingrediente) {
     const metrica = ingrediente.measures?.metric;
     const cantidad = Number(metrica?.amount ?? ingrediente.amount);
-    const unidad = (metrica?.unitShort || ingrediente.unit || "").trim().toLowerCase();
+    const unidad = (metrica?.unitShort || ingrediente.unit || unidadEnNombre(ingrediente.name)).trim().toLowerCase();
 
     if (!Number.isFinite(cantidad) || cantidad <= 0 || SIN_CANTIDAD.has(unidad)) return null;
 
@@ -65,8 +92,23 @@ function medida(valor, tipo) {
     return valor < 1000 ? `${numero(valor, 0)} ml` : `${numero(valor / 1000)} L`;
 }
 
+// "0,78 unidades" no se puede medir: para arriba, a la mitad o, desde 5, al entero
+function redondearUnidades(valor) {
+    return valor < 5 ? Math.ceil(valor * 2) / 2 : Math.ceil(valor);
+}
+
 function unidades(valor, [singular, plural] = ["unidad", "unidades"]) {
-    return `${numero(valor, 2)} ${valor === 1 ? singular : plural}`;
+    const texto = valor % 1 === 0.5 ? `${Math.floor(valor) || ""}½` : numero(valor);
+    return `${texto} ${valor <= 1 ? singular : plural}`;
+}
+
+// Si hay unidades o cucharadas de una verdura conocida, todo pasa a unidades
+function juntarVerdura(nombre, totales) {
+    const pesos = VERDURAS[nombre];
+    if (!pesos || (totales.ml === 0 && totales.u === 0)) return totales;
+    const gramos = totales.g + (totales.ml * pesos.taza) / ML_POR_TAZA;
+    // A la mitad más cercana: una cucharadita más no es otra unidad para comprar
+    return { g: 0, ml: 0, u: Math.max(totales.u, 0.5, Math.round((totales.u + gramos / pesos.unidad) * 2) / 2) };
 }
 
 function paqueteDeTabla(fila, total) {
@@ -83,11 +125,15 @@ function paqueteGenerico(tipo, total) {
 }
 
 // totales: { g, ml, u } sumados de todas las recetas. Devuelve { comprar, necesitas } (strings o "")
-export function calcularCompra({ nombre, esEspecia, totales }) {
+// `pasillo`: como lo manda Spoonacular, en inglés
+export function calcularCompra({ nombre, pasillo = "", esEspecia, totales: sinJuntar }) {
+    const totales = juntarVerdura(nombre, sinJuntar);
     const fila = TABLA_PAQUETES.find(f => f.regex.test(nombre.toLowerCase()));
     // Si viene en g y en ml se suman igual (densidad 1): alcanza como aproximación
     const peso = totales.g + totales.ml;
-    const tipoPeso = fila && fila.tipo !== "u" ? fila.tipo : totales.g >= totales.ml ? "g" : "ml";
+    // Las especias siguen en ml: pesan bastante menos que lo que ocupan
+    const esLiquido = esEspecia || PASILLOS_LIQUIDOS.test(pasillo) || LIQUIDO.test(nombre);
+    const tipoPeso = fila && fila.tipo !== "u" ? fila.tipo : totales.g >= totales.ml || !esLiquido ? "g" : "ml";
     const partesComprar = [];
     const partesNecesitas = [];
 
@@ -97,7 +143,7 @@ export function calcularCompra({ nombre, esEspecia, totales }) {
     }
     if (totales.u > 0) {
         partesComprar.push(fila?.tipo === "u" ? paqueteDeTabla(fila, totales.u) : paqueteGenerico("u", totales.u));
-        partesNecesitas.push(unidades(totales.u, fila?.unidad));
+        partesNecesitas.push(unidades(redondearUnidades(totales.u), fila?.unidad));
     }
 
     let comprar = partesComprar.join(" + ");

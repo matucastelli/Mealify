@@ -33,18 +33,18 @@
 
 # Parte 1. Lo que confunde o se pierde
 
-- [ ] **Seguridad, primero:** `npm audit fix` por `axios` (gravedad alta, lo usan las funciones de `/api`) y `vite`. Commit propio. Después, `/api/buscar` y `/api/detalle` responden igual que antes.
-- [ ] **F16** `api/buscar.js`: "vegano" y "vegetariano" salen del texto y van como `diet=vegan` o `diet=vegetarian`; "sin TACC" y "sin gluten", como `diet=gluten free`. "Pollo sin gluten" busca pollo con ese filtro. El mock lleva la dieta en el nombre. Prueba de la separación, sin red.
-- [ ] **F11** `ModalPeso`: si el peso cambia más de 10 % respecto del registro más cercano en fecha, pregunta "¿Seguro? Son 100 kg más que el 20/12" con "Guardar igual" y "Corregir". Si ya había uno de esa fecha, el aviso dice "Reemplazamos el peso del 28/12" con "Deshacer". Pruebas en `probar-pesos.mjs`.
-- [ ] **F17** "Restaurar lista" devuelve lo limpiado a "Ya comprados", que es donde estaba, sin tocar lo demás, y ofrece "Deshacer". `restaurarCompras`, que borra todo, queda solo para vaciar y copiar semanas.
-- [ ] **F18** "Deshacer" también al mover una receta, en "Limpiar marcados" y al quitar la ★ desde Buscar.
-- [ ] **F41** Al tildar: "Tildaste Aceite", con "Deshacer". Tildar varias seguidas reemplaza el aviso, no los acumula.
-- [ ] **F29** "No pudimos cargar la receta", con "Reintentar", que conserva las porciones.
-- [ ] **F35** "Agregar al plan" propone la primera comida donde esa receta no está. Las que ya la tienen dicen "Ya está acá".
-- [ ] **F9** `paquetes.js` e `ingredientes.js`: la unidad que viene dentro del nombre ("tsp paprika") se usa como unidad; "Necesitás" se redondea a medios; las verduras no se compran en ml. Para pasar de taza a unidades hace falta el peso de cada una: solo las que se confirmen en FoodData Central. Pruebas en `probar-compras.mjs` con "Pimentón", "Cebolla de verdeo", "Pollo" y "Ajo".
-- [ ] **F28** `textoReceta.js`: afuera los asteriscos sueltos. Si un paso dice "los primeros 5 ingredientes", la lista va numerada. Si una receta no trae pasos, la tarjeta de Buscar lo dice.
-- [ ] **F33** No se muestra "45 min" cuando la receta no trae tiempo de preparación ni de cocción: es el valor de relleno de la API.
-- [ ] **F36, F37, F44, F45** Textos: "mail" en todos lados; "Agregar al lunes, desayuno"; la confirmación de la bienvenida en un renglón propio con ✓; en "Sexo", "La fórmula usa uno de estos dos valores".
+- [x] **Seguridad, primero:** `npm audit fix` por `axios` (gravedad alta, lo usan las funciones de `/api`) y `vite`. Commit propio. Después, `/api/buscar` y `/api/detalle` responden igual que antes.
+- [x] **F16** `api/buscar.js` y `api/_lib/dietas.js` (también cetogénica, y sin lácteos, huevo, maní o frutos secos, como intolerancias): "vegano" y "vegetariano" salen del texto y van como `diet=vegan` o `diet=vegetarian`; "sin TACC" y "sin gluten", como `diet=gluten free`. "Pollo sin gluten" busca pollo con ese filtro. El mock lleva la dieta en el nombre. Prueba de la separación, sin red.
+- [x] **F11** `ModalPeso`: si el peso cambia más de 10 % respecto del registro más cercano en fecha, pregunta "¿Seguro? Son 100 kg más que el 20/12" con "Guardar igual" y "Corregir". Si ya había uno de esa fecha, el aviso dice "Reemplazamos el peso del 28/12" con "Deshacer". Pruebas en `probar-pesos.mjs`.
+- [x] **F17** "Restaurar lista" devuelve lo limpiado a "Ya comprados", que es donde estaba, sin tocar lo demás, y ofrece "Deshacer". `restaurarCompras`, que borra todo, queda solo para vaciar y copiar semanas.
+- [x] **F18** "Deshacer" también al mover una receta, en "Limpiar marcados" y al quitar la ★ desde Buscar.
+- [x] **F41** Al tildar: "Tildaste Aceite", con "Deshacer". Tildar varias seguidas reemplaza el aviso, no los acumula.
+- [x] **F29** "No pudimos cargar la receta", con "Reintentar", que conserva las porciones.
+- [x] **F35** "Agregar al plan" propone la primera comida donde esa receta no está. Las que ya la tienen dicen "Ya está acá".
+- [x] **F9** `paquetes.js` e `ingredientes.js`: la unidad que viene dentro del nombre ("tsp paprika") se usa como unidad; "Necesitás" se redondea a medios; las verduras no se compran en ml. Para pasar de taza a unidades hace falta el peso de cada una: solo las que se confirmen en FoodData Central. Pruebas en `probar-compras.mjs` con "Pimentón", "Cebolla de verdeo", "Pollo" y "Ajo".
+- [x] **F28** `textoReceta.js`: afuera los asteriscos sueltos. Si un paso dice "los primeros 5 ingredientes", la lista va numerada. **Cambio:** la tarjeta de Buscar no avisa si faltan los pasos. Pedir ese dato sumaría cerca de 15 % de cuota a cada búsqueda, y la receta ya lo dice al abrirla.
+- [x] **F33** No se muestra "45 min" cuando la receta no trae tiempo de preparación ni de cocción: es el valor de relleno de la API.
+- [x] **F36, F37, F44, F45** Textos: "mail" en todos lados; "Agregar al lunes, desayuno"; la confirmación de la bienvenida en un renglón propio con ✓; en "Sexo", "La fórmula usa uno de estos dos valores".
 
 # Parte 2. Teclado, lectores de pantalla y ventanas
 

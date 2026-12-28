@@ -4,8 +4,6 @@ import { withMock } from "./mock.js";
 // Spoonacular solo busca en inglés. Las palabras comunes se traducen acá, sin demora;
 // lo demás va a DeepL (si hay DEEPL_KEY). Las claves van en minúscula y sin tildes.
 const FRASES = {
-    "sin gluten": "gluten free",
-    "sin tacc": "gluten free",
     "carne picada": "ground beef",
     "papas fritas": "fries",
 };
@@ -26,7 +24,7 @@ const PALABRAS = {
     galletita: "cookie", galleta: "cookie", postre: "dessert", chocolate: "chocolate",
     manzana: "apple", banana: "banana", platano: "banana", frutilla: "strawberry", fresa: "strawberry",
     limon: "lemon", naranja: "orange",
-    vegano: "vegan", vegetariano: "vegetarian", desayuno: "breakfast", almuerzo: "lunch", cena: "dinner",
+    desayuno: "breakfast", almuerzo: "lunch", cena: "dinner",
     horno: "baked", frito: "fried", asado: "roast", parrilla: "grilled", picante: "spicy", dulce: "sweet",
     salsa: "sauce",
 };
@@ -48,7 +46,7 @@ function buscarPalabra(palabra) {
 // Devuelve { texto, completo }: completo es false si quedó alguna palabra sin traducir
 function traducirConDiccionario(texto) {
     let normalizado = normalizar(texto);
-    // Las frases quedan como una sola palabra ("gluten_free") hasta el final
+    // Las frases quedan como una sola palabra ("ground_beef") hasta el final
     Object.entries(FRASES).forEach(([frase, ingles]) => {
         normalizado = normalizado.replace(new RegExp(`\\b${frase}\\b`, "g"), ingles.replace(/ /g, "_"));
     });

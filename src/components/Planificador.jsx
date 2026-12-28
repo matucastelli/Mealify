@@ -196,7 +196,7 @@ export default function Planificador({ oculto, semana, actual, personas, onCambi
                                     </div>
                                     <button
                                         className={`btn-agregar-franja ${franja.opcional ? "btn-agregar-opcional" : ""}`}
-                                        aria-label={`Agregar a ${describirFranja(dia.valor, franja.valor)}`}
+                                        aria-label={`Agregar al ${describirFranja(dia.valor, franja.valor).toLowerCase().replace(" · ", ", ")}`}
                                         onClick={() => onAbrirAgregar(dia.valor, franja.valor)}
                                     >
                                         <i className="fa-solid fa-plus" aria-hidden="true"></i> {franja.opcional ? "Agregar colación" : "Agregar"}

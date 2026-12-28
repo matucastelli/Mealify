@@ -13,6 +13,7 @@ export default function ModalAsignar({ etiqueta, accion, receta, plan, actual, c
     const dias = fechasDeLaSemana(seleccion.semana);
     const dia = dias.find(d => d.valor === seleccion.dia);
     const franja = FRANJAS.find(f => f.valor === seleccion.franja);
+    const yaEstaEn = (valor) => plan[seleccion.dia][valor].some(item => item.id === String(receta.id));
 
     return (
         <Modal id="modal-asignar" abierto onCerrar={onCerrar} idTitulo="titulo-modal-asignar" idBotonCerrar="btnCerrarAsignar">
@@ -53,7 +54,7 @@ export default function ModalAsignar({ etiqueta, accion, receta, plan, actual, c
                             />
                             <span>
                                 <strong>{f.nombre}</strong>
-                                <span className="opcion-detalle">{plan[seleccion.dia][f.valor].map(nombreDe).join(", ") || "Libre"}</span>
+                                <span className="opcion-detalle">{yaEstaEn(f.valor) ? "Ya está acá" : plan[seleccion.dia][f.valor].map(nombreDe).join(", ") || "Libre"}</span>
                             </span>
                         </label>
                     ))}
