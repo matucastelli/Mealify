@@ -629,20 +629,38 @@ h1 {
     margin-top: 4px;
 }
 
-/* La receta rinde para otra cantidad de personas que la lista de compras */
-.aviso-porciones {
+/* "Ingredientes" y, al lado, para cuántas porciones se ven las cantidades */
+.ingredientes-cabecera {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
     gap: var(--espaciado-chico);
     margin-top: var(--espaciado-medio);
-    padding: var(--espaciado-chico-medio);
-    font-size: 0.9rem;
-    background-color: var(--color-suave);
-    border-radius: var(--radio-borde);
+    margin-bottom: var(--espaciado-chico);
 }
 
-.aviso-porciones i {
-    margin-top: 0.35em;
-    color: var(--color-primario);
+.ingredientes-cabecera .modal-subtitulo {
+    margin: 0;
+}
+
+.ingredientes-porciones {
+    display: flex;
+    align-items: center;
+}
+
+/* El ancho no cambia de 1 a 144: si no, los botones se correrían al tocarlos */
+.ingredientes-porciones > span {
+    min-width: 7.5rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-align: center;
+}
+
+.nota-pasos {
+    margin-bottom: var(--espaciado-chico);
+    color: #595959;
+    font-size: 0.9rem;
 }
 
 /* Macros por porción: calorías arriba y una barra por macro con la parte de las calorías que aporta */

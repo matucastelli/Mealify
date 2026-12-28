@@ -4,12 +4,13 @@ import Modal from "./Modal.jsx";
 import Estrella from "./Estrella.jsx";
 import ImagenReceta from "./ImagenReceta.jsx";
 import BarrasMacros, { NumeroAnimado } from "./BarrasMacros.jsx";
-import { avisoPorciones, textoPorciones } from "../lib/porciones.js";
+import { escalarIngrediente } from "../lib/cantidades.js";
+import { siguienteParaCocinar, textoPorciones } from "../lib/porciones.js";
 import { filasMacros } from "../lib/macros.js";
 import { traducirCategorias } from "../lib/traducciones.js";
 import { textoDesdeHtml } from "../lib/textoHtml.js";
 
-// `porcionesPlan` son las de esa comida para todas las personas, o null si no se abrió desde el plan
+// `porcionesPlan` son las que hay que cocinar para esa comida, o null si no se abrió desde el plan
 export default function ModalReceta({ abierto, receta, porcionesPlan, esFavorito, onToggleFavorito, onAgregarPlan, onCerrar }) {
     const esMovil = useEsMovil();
     const titulo = receta?.title;
@@ -43,15 +44,7 @@ export default function ModalReceta({ abierto, receta, porcionesPlan, esFavorito
                     </span>
                     {!esMovil && acciones}
                 </div>
-                <AvisoPorciones rinde={receta?.servings} necesarias={porcionesPlan} />
-                <h3 className="modal-subtitulo">Ingredientes</h3>
-                <ul>
-                    {receta?.extendedIngredients?.map((ingrediente, i) => (
-                        <li key={i}>{ingrediente.original}</li>
-                    ))}
-                </ul>
-                <h3 className="modal-subtitulo">Preparación</h3>
-                <Preparacion receta={receta} />
+                <Cocina receta={receta} porcionesPlan={porcionesPlan} />
                 {receta?.sourceUrl && (
                     <a className="link-receta-original" href={receta.sourceUrl} target="_blank" rel="noopener noreferrer">
                         Ver receta original{receta.sourceName && ` en ${receta.sourceName}`} <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
@@ -98,14 +91,45 @@ function DatosReceta({ receta }) {
     );
 }
 
-function AvisoPorciones({ rinde, necesarias }) {
-    const aviso = avisoPorciones(rinde, necesarias);
-    if (aviso == null) return null;
+// Ingredientes y pasos. Las porciones empiezan en las del plan o en las que rinde, y cambiarlas no toca el
+// plan ni la lista: es para mirar mientras se cocina. Al abrir la ventana empieza de nuevo
+function Cocina({ receta, porcionesPlan }) {
+    const rinde = receta?.servings > 0 ? receta.servings : null;
+    const [porciones, setPorciones] = useState(porcionesPlan ?? rinde);
+    const factor = rinde == null ? 1 : porciones / rinde;
+    const concordar = receta?.idioma === "es";
+
+    // En los límites los botones no se deshabilitan del todo, así no se pierde el foco del teclado
+    const botonPaso = (paso, simbolo, etiqueta) => {
+        const nuevas = siguienteParaCocinar(porciones, paso);
+        return (
+            <button type="button" className="btn-paso" aria-label={etiqueta} aria-disabled={nuevas == null} onClick={() => { if (nuevas != null) setPorciones(nuevas); }}>
+                {simbolo}
+            </button>
+        );
+    };
+
     return (
-        <p className="aviso-porciones">
-            <i className="fa-solid fa-user-group" aria-hidden="true"></i>
-            <span><strong>{aviso.rinde}</strong> {aviso.lista}</span>
-        </p>
+        <>
+            <div className="ingredientes-cabecera">
+                <h3 className="modal-subtitulo">Ingredientes</h3>
+                {rinde != null && (
+                    <div className="ingredientes-porciones" role="group" aria-label="Porciones para cocinar">
+                        {botonPaso(-1, "−", "Menos porciones")}
+                        <span aria-live="polite">{textoPorciones(porciones)}</span>
+                        {botonPaso(1, "+", "Más porciones")}
+                    </div>
+                )}
+            </div>
+            <ul>
+                {receta?.extendedIngredients?.map((ingrediente, i) => (
+                    <li key={i}>{escalarIngrediente(ingrediente.original, factor, { concordar })}</li>
+                ))}
+            </ul>
+            <h3 className="modal-subtitulo">Preparación</h3>
+            {factor !== 1 && <p className="nota-pasos">Los pasos mencionan las cantidades originales, para {textoPorciones(rinde)}.</p>}
+            <Preparacion receta={receta} />
+        </>
     );
 }
 

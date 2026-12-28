@@ -6,7 +6,8 @@ export function siguientePorcion(porciones, paso) {
     return PASOS_PORCIONES[PASOS_PORCIONES.indexOf(porciones) + paso] ?? null;
 }
 
-const numero = (porciones) => porciones === 0.5 ? "½" : porciones.toLocaleString("es-AR");
+// 0,5 → "½"; 4,5 → "4½"
+const numero = (porciones) => Number.isInteger(porciones) ? String(porciones) : `${Math.floor(porciones) || ""}½`;
 
 export function textoPorciones(porciones) {
     return `${numero(porciones)} ${porciones <= 1 ? "porción" : "porciones"}`;
@@ -27,27 +28,11 @@ export function porcionesACocinar(porciones, personas, calorias) {
     return porciones + (personas - 1) * (esPorcionChica(porciones, calorias) ? porciones : 1);
 }
 
-// Aviso de la receta cuando rinde para otra cantidad que la que se compra
+// Las de la receta abierta, de a una: 12 porciones para 12 personas son 144. null si ya está en el límite.
+// Si empezó en 4½, pasa al entero de al lado
+export const MAX_PARA_COCINAR = 144;
 
-const FRACCIONES = { 2: "usá la mitad", 3: "usá un tercio", 4: "usá un cuarto" };
-const VECES = { 2: "usá el doble", 3: "usá el triple" };
-
-// Qué hacer con las cantidades de la receta, o "" si no da una cuenta redonda
-function proporcion(rinde, necesarias) {
-    const partes = rinde / necesarias;
-    const veces = necesarias / rinde;
-    if (Number.isInteger(partes)) return FRACCIONES[partes] ?? `dividilas por ${partes}`;
-    if (Number.isInteger(veces)) return VECES[veces] ?? `multiplicalas por ${veces}`;
-    return "";
-}
-
-// { rinde, lista } con las dos frases, o null si no hace falta avisar. `necesarias` son
-// las que se compran, o null si la receta no se abrió desde el plan
-export function avisoPorciones(rinde, necesarias) {
-    if (!(rinde > 0) || necesarias == null || rinde === necesarias) return null;
-    const cuenta = proporcion(rinde, necesarias);
-    return {
-        rinde: `Estas cantidades son para ${textoPorciones(rinde)}.`,
-        lista: `Tu lista de compras está calculada para ${numero(necesarias)}${cuenta && `: ${cuenta}`}.`,
-    };
+export function siguienteParaCocinar(porciones, paso) {
+    const nuevas = paso > 0 ? Math.floor(porciones) + 1 : Math.ceil(porciones) - 1;
+    return nuevas < 1 || nuevas > MAX_PARA_COCINAR ? null : nuevas;
 }

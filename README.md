@@ -17,6 +17,7 @@ Aplicación web para buscar recetas, guardar tus favoritas y planificar tus comi
   - Calendario para planificar las semanas que vienen y volver a las anteriores, y copiar una semana ya armada
   - En el celular, un día por vez; en escritorio, los siete, con drag & drop para mover recetas entre franjas y días.
   - Cuántas porciones comés en cada comida, desde media hasta 12: ajustan las calorías del día y la lista de compras.
+  - En cada receta, los ingredientes con las cantidades para las porciones que vas a cocinar.
   - Repetir una receta en otro día y vaciar el plan (pregunta antes), con opción de deshacer.
   - Validación de duplicados (no podés asignar la misma receta dos veces al mismo día/franja).
   - Resaltado visual de la zona de destino mientras arrastrás.

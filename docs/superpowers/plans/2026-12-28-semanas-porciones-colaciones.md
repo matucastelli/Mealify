@@ -214,7 +214,7 @@ assert.deepEqual(diferencias(filas, filasDesdeLocal(localDesdeFilas(filas), fila
 
 **Produce:** `escalarIngrediente(texto, factor)` → texto. Con factor 1 devuelve el mismo texto, sin tocar nada.
 
-- [ ] Pruebas:
+- [x] Pruebas:
 ```js
 const casos = [
     ["2 huevos", 0.5, "1 huevo"],
@@ -232,15 +232,15 @@ const casos = [
 ];
 ```
   Y con todos los ingredientes de `mocks/`, para factores ¼, ½, 1, 2 y 3: ninguno queda con "0", "NaN" ni "1" seguido de una medida en plural.
-- [ ] Verlas fallar, programar, verlas pasar. Leer a ojo la lista completa de `mocks/` a la mitad y al doble, y sumar a las pruebas lo que quede raro.
+- [x] Verlas fallar, programar, verlas pasar. Leer a ojo la lista completa de `mocks/` a la mitad y al doble, y sumar a las pruebas lo que quede raro.
 
 ## 4.2. En la receta
 **Archivos:** `ModalReceta.jsx`, `App.jsx`, `style.css`; se saca `avisoPorciones` de `porciones.js` y sus pruebas.
 
-- [ ] `ModalReceta` recibe `porcionesIniciales`: desde el plan, `porcionesACocinar(…)`; si no, lo que rinde. Cambian de a 1, de 1 a 144; ½ baja o sube a 1. Cada vez que se abre, empieza de nuevo.
-- [ ] − "2 porciones" + al lado de "Ingredientes". Sin `servings`, no aparecen.
-- [ ] Si no es la cantidad original, antes de los pasos: "Los pasos mencionan las cantidades originales, para 4 porciones."
-- [ ] Cierre como en 1.6. Commit `feat: ver la receta con tus cantidades`.
+- [x] `ModalReceta` recibe `porcionesIniciales`: desde el plan, `porcionesACocinar(…)`; si no, lo que rinde. Cambian de a 1, de 1 a 144; ½ baja o sube a 1. Cada vez que se abre, empieza de nuevo.
+- [x] − "2 porciones" + al lado de "Ingredientes". Sin `servings`, no aparecen.
+- [x] Si no es la cantidad original, antes de los pasos: "Los pasos mencionan las cantidades originales, para 4 porciones."
+- [x] Cierre como en 1.6. Commit `feat: ver la receta con tus cantidades`.
 
 ---
 
