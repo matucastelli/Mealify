@@ -45,7 +45,7 @@ Los que más pueden molestar y son fáciles de pasar por alto. Cada uno tiene su
 - `describirDia(semana, dia, actual)` → "Lunes", o "Lunes 4 de enero" si no es la actual
 - `diaDeHoy` y `sugerirFranja` no cambian
 
-- [ ] Pruebas:
+- [x] Pruebas:
 ```js
 assert.equal(claveDeSemana(new Date(2027, 0, 3, 23, 59)), "2026-12-28");   // domingo a la noche
 assert.equal(claveDeSemana(new Date(2027, 0, 4, 0, 1)), "2027-01-04");     // lunes recién empezado
@@ -56,7 +56,7 @@ assert.equal(nombreDeSemana("2026-12-14", "2026-12-28"), "Semana anterior");
 assert.deepEqual(semanasDelMes(2026, 11), ["2026-11-30", "2026-12-07", "2026-12-14", "2026-12-21", "2026-12-28"]);
 ```
   Además, sumar 104 semanas de a una da siempre lunes, corriendo con `TZ=America/New_York` (tiene cambio de hora) y con `TZ=America/Argentina/Buenos_Aires`.
-- [ ] Verlas fallar, programar, verlas pasar.
+- [x] Verlas fallar, programar, verlas pasar.
 
 ## 1.2. Lo guardado en el dispositivo
 **Archivos:** `src/lib/storage.js`, `src/lib/constantes.js`, `scripts/probar-semana.mjs`, `scripts/probar-plan.mjs`.
@@ -72,8 +72,8 @@ assert.deepEqual(semanasDelMes(2026, 11), ["2026-11-30", "2026-12-07", "2026-12-
 
 **Decisiones:** claves nuevas `planes` y `comprasPorSemana`. Al leer se completan las comidas que falten y se corrigen porciones inválidas a 1. `borrarDatosLocales` borra las viejas y las nuevas.
 
-- [ ] Pruebas: un plan viejo `{ lunes: { almuerzo: ["1"] … } }` con `comprasMarcadas: ["chicken"]` queda en la semana de hoy con `porciones: 1`, y no quedan las claves viejas; repetirlo no cambia nada; si ya existe `planes`, un `plan` viejo se ignora; vaciar una semana no toca otra; una receta con `porciones: "abc"` se lee como 1.
-- [ ] Verlas fallar, programar, verlas pasar.
+- [x] Pruebas: un plan viejo `{ lunes: { almuerzo: ["1"] … } }` con `comprasMarcadas: ["chicken"]` queda en la semana de hoy con `porciones: 1`, y no quedan las claves viejas; repetirlo no cambia nada; si ya existe `planes`, un `plan` viejo se ignora; vaciar una semana no toca otra; una receta con `porciones: "abc"` se lee como 1.
+- [x] Verlas fallar, programar, verlas pasar.
 
 ## 1.3. La cuenta
 **Archivos:** nuevo `supabase/migraciones/002_semanas.sql`; `src/lib/datosCuenta.js`, `src/lib/nube.js`, `src/lib/migracion.js`, `src/components/ModalMigracion.jsx`, `supabase/README.md`; pruebas `probar-cuenta`, `probar-nube`, `probar-rls`, `probar-borrar`.
@@ -92,7 +92,7 @@ assert.deepEqual(semanasDelMes(2026, 11), ["2026-11-30", "2026-12-07", "2026-12-
 - `nube.guardar` separa las filas de "poner" por las columnas que traen.
 - `migracion.js`: `compararSemanas(dispositivo, cuenta)` → `{ soloDispositivo: [semana], distintas: [semana] }`. `decidirMigracion` pregunta solo si hay `distintas`. Las de `soloDispositivo` se suman siempre, junto con los favoritos. `describirPlan(filas)` → `{ recetas, dias }` con una semana o `{ recetas, semanas }` con varias; la ventana muestra "23 recetas · 3 semanas".
 
-- [ ] Pruebas sin red (cliente simulado en `probar-cuenta`):
+- [x] Pruebas sin red (cliente simulado en `probar-cuenta`):
 ```js
 // ida y vuelta con dos semanas, porciones y algo simple
 assert.deepEqual(localDesdeFilas(filasDesdeLocal(datos)), datos);
@@ -104,10 +104,10 @@ assert.equal((await nube.traer("ana")).plan.length, 2350);
 assert.deepEqual(diferencias(filas, filasDesdeLocal(localDesdeFilas(filas), filas)), []);
 ```
   Migración: semanas distintas en cada lado → no pregunta y quedan las dos; la misma semana distinta → pregunta, y elegir "dispositivo" no toca las otras semanas de la cuenta.
-- [ ] Verlas fallar, programar, verlas pasar.
-- [ ] Actualizar el servidor simulado local (fuera del repo) para la semana y las columnas nuevas.
-- [ ] **Usuario:** exportar los datos desde el panel, correr `002_semanas.sql` y avisar.
-- [ ] Contra Supabase: `probar-rls`, `probar-nube` y `probar-borrar`, con la semana en sus filas y un caso de más de 1.000 filas.
+- [x] Verlas fallar, programar, verlas pasar.
+- [x] Actualizar el servidor simulado local (fuera del repo) para la semana y las columnas nuevas.
+- [x] **Usuario:** exportar los datos desde el panel, correr `002_semanas.sql` y avisar.
+- [x] Contra Supabase: `probar-rls`, `probar-nube` y `probar-borrar`, con la semana en sus filas y un caso de más de 1.000 filas.
 
 ## 1.4. Elegir la semana
 **Archivos:** nuevos `src/hooks/useSemana.js`, `src/components/SelectorSemana.jsx`, `src/components/ModalCalendario.jsx`; `src/hooks/usePlanSemanal.js`, `src/App.jsx`, `Planificador.jsx`, `ModalAsignar.jsx`, `DestinoElegido.jsx`, `ModalVaciarPlan.jsx`, `InvitacionCuenta.jsx`, `style.css`.
@@ -119,11 +119,11 @@ assert.deepEqual(diferencias(filas, filasDesdeLocal(localDesdeFilas(filas), fila
 - `ModalCalendario({ semana, actual, planes, paraCopiar, onElegir(semana, dia), onCerrar })`, sobre `Modal`.
 - Destinos (`destinoBusqueda`, `seleccionAsignar`, `franjaParaAgregar`) suman `semana`. "Mover" y "Repetir" quedan en la semana que se ve.
 
-- [ ] Prueba: `semanaAlVolver` pasa a la nueva si se veía la actual, y no se mueve si se veía otra.
-- [ ] Plan: selector debajo del título, punto en la tira de días, "Volver a esta semana", "Vaciar esta semana". La etiqueta "Hoy" solo en la semana actual.
-- [ ] Semana vacía: "Copiar la anterior (N recetas)" con `ultimaSemanaConRecetas(planes, semana)` y "Elegir otra semana para copiar". Si no hay ninguna para copiar, queda como hoy. Copiar limpia las compras de la semana de destino; "Deshacer" devuelve plan y compras.
-- [ ] "Agregar al plan": selector sin calendario arriba de los días. "Ver plan" abre esa semana y ese día.
-- [ ] Textos con fecha en los avisos y en "Eligiendo para…" si no es la semana actual (`describirDia`).
+- [x] Prueba: `semanaAlVolver` pasa a la nueva si se veía la actual, y no se mueve si se veía otra.
+- [x] Plan: selector debajo del título, punto en la tira de días, "Volver a esta semana", "Vaciar esta semana". La etiqueta "Hoy" solo en la semana actual.
+- [x] Semana vacía: "Copiar la anterior (N recetas)" con `ultimaSemanaConRecetas(planes, semana)` y "Elegir otra semana para copiar". Si no hay ninguna para copiar, queda como hoy. Copiar limpia las compras de la semana de destino; "Deshacer" devuelve plan y compras.
+- [x] "Agregar al plan": selector sin calendario arriba de los días. "Ver plan" abre esa semana y ese día.
+- [x] Textos con fecha en los avisos y en "Eligiendo para…" si no es la semana actual (`describirDia`).
 
 ## 1.5. Compras por semana
 **Archivos:** `src/hooks/useCompras.js`, `src/lib/listaCompras.js`, `ListaCompras.jsx`, `App.jsx`, `scripts/probar-compras.mjs`.
@@ -134,19 +134,19 @@ assert.deepEqual(diferencias(filas, filasDesdeLocal(localDesdeFilas(filas), fila
 - Se revisa cada vez que cambian los ingredientes de la semana que se ve, con todas sus recetas cargadas y ninguna fallida. Lo tildado que no estaba anotado se anota con la cantidad de ese momento. Se guarda un `comprado` por semana mientras la app está abierta.
 - `volverAMostrarIngredientes` queda solo para cuando se agrega una receta a una semana que no se está viendo.
 
-- [ ] Pruebas:
+- [x] Pruebas:
 ```js
 // 200 g comprados y ahora hacen falta 400 g: falta; de vuelta a 200 g: alcanza
 // 900 g y 1.000 g se compran en el mismo paquete: no falta
 // revisar dos veces seguidas no cambia nada
 // lo tildado en una semana no aparece tildado en otra
 ```
-- [ ] Selector con calendario arriba de la lista. El aviso y "Deshacer" siguen iguales, con un solo aviso aunque se toque varias veces.
+- [x] Selector con calendario arriba de la lista. El aviso y "Deshacer" siguen iguales, con un solo aviso aunque se toque varias veces.
 
 ## 1.6. Cierre de la parte 1
-- [ ] `privacidad.html`: se guardan todas las semanas del plan, sus porciones y las colaciones, hasta que se borren o se elimine la cuenta. Fecha nueva. Ya describe las partes 2 y 3.
-- [ ] `CLAUDE.md` (persistencia, estructura), `README.md`, `docs/PROGRESO.md`.
-- [ ] Pruebas, builds y recorridos de "Reglas para todo". Commit `feat: planificar por semanas con calendario`, push, prueba del usuario y PR.
+- [x] `privacidad.html`: se guardan todas las semanas del plan, sus porciones y las colaciones, hasta que se borren o se elimine la cuenta. Fecha nueva. Ya describe las partes 2 y 3.
+- [x] `CLAUDE.md` (persistencia, estructura), `README.md`, `docs/PROGRESO.md`.
+- [x] Pruebas, builds y recorridos de "Reglas para todo". Commit `feat: planificar por semanas con calendario`, push, prueba del usuario y PR.
 
 ---
 
@@ -165,17 +165,17 @@ assert.deepEqual(diferencias(filas, filasDesdeLocal(localDesdeFilas(filas), fila
 
 **Decisión:** los valores salen de USDA FoodData Central (dominio público) y, para lo argentino, de las tablas de la Universidad de Luján (ArgenFoods). Si un valor no se puede confirmar en una fuente, esa comida no entra.
 
-- [ ] Pruebas: cada simple tiene clave única y válida para la base, fuente, y calorías a no más de 15 % de `4·P + 9·G + 4·C`; buscar "banana" y "BANÁNA" da lo mismo; un día completo sin colaciones da `completo: true`; sin merienda da `vacias: ["merienda"]`; un simple no aparece en la lista de compras.
-- [ ] Verlas fallar, programar, verlas pasar.
+- [x] Pruebas: cada simple tiene clave única y válida para la base, fuente, y calorías a no más de 15 % de `4·P + 9·G + 4·C`; buscar "banana" y "BANÁNA" da lo mismo; un día completo sin colaciones da `completo: true`; sin merienda da `vacias: ["merienda"]`; un simple no aparece en la lista de compras.
+- [x] Verlas fallar, programar, verlas pasar.
 
 ## 2.2. En pantalla
 **Archivos:** nuevo `src/components/ModalSimple.jsx`; `Planificador.jsx`, `ModalElegirReceta.jsx`, `ModalAsignar.jsx`, `App.jsx`, `constantes.js` (se saca `FRANJAS_VISIBLES`), `style.css`.
 
-- [ ] Plan: merienda como las demás comidas; colaciones abajo, sin hueco, con "+ Agregar colación". Tarjeta simple: ícono en lugar de foto, sin botón para abrirla, con Repetir, Mover y Quitar.
-- [ ] `ModalSimple({ destino, onElegir(item), onElegirReceta, onCerrar })`: buscador, lista, "Escribir otra" (formulario en la misma ventana, con los errores al pie de cada campo) y "Elegir una receta". Se abre desde "+ Agregar" de merienda y colaciones, y desde "Cargar algo simple" en las otras comidas.
-- [ ] Si ya está en esa comida: "Banana ya está en Lunes · Merienda." (desde la parte 3 suma "Podés cambiar las porciones.").
-- [ ] Textos: "1 comida sin datos" en lugar de "1 receta sin datos" si es algo simple; "Sin contar proteínas, grasas ni carbohidratos de Medialuna".
-- [ ] Computadora: fila de merienda y fila de colaciones en la grilla, y arrastrar entre todas.
+- [x] Plan: merienda como las demás comidas; colaciones abajo, sin hueco, con "+ Agregar colación". Tarjeta simple: ícono en lugar de foto, sin botón para abrirla, con Repetir, Mover y Quitar.
+- [x] `ModalSimple({ destino, onElegir(item), onElegirReceta, onCerrar })`: buscador, lista, "Escribir otra" (formulario en la misma ventana, con los errores al pie de cada campo) y "Elegir una receta". Se abre desde "+ Agregar" de merienda y colaciones, y desde "Cargar algo simple" en las otras comidas.
+- [x] Si ya está en esa comida: "Banana ya está en Lunes · Merienda." (desde la parte 3 suma "Podés cambiar las porciones.").
+- [x] Textos: "1 comida sin datos" en lugar de "1 receta sin datos" si es algo simple; "Sin contar proteínas, grasas ni carbohidratos de Medialuna".
+- [x] Computadora: fila de merienda y fila de colaciones en la grilla, y arrastrar entre todas.
 - [ ] Cierre como en 1.6. Commit `feat: sumar merienda y colaciones al plan`.
 
 ---

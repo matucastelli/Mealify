@@ -2,10 +2,9 @@ import { claveDeSemana, describirComida } from "../lib/semana.js";
 import ImagenReceta from "./ImagenReceta.jsx";
 import Modal from "./Modal.jsx";
 
-// "+ Agregar" de una franja del plan: elegir entre los favoritos o ir a buscar una receta
-export default function ModalElegirReceta({ destino, favoritos, idsEnFranja, onElegir, onBuscar, onCerrar }) {
-    if (destino == null) return null;
-
+// "+ Agregar" de una franja del plan: elegir entre los favoritos, ir a buscar una receta o cargar algo
+// simple (una banana)
+export default function ModalElegirReceta({ destino, favoritos, idsEnFranja, onElegir, onBuscar, onElegirSimple, onCerrar }) {
     return (
         <Modal id="modal-elegir-receta" abierto onCerrar={onCerrar} idTitulo="titulo-modal-elegir" idBotonCerrar="btnCerrarElegir">
             <h3 id="titulo-modal-elegir">Agregar a {describirComida(destino, claveDeSemana())}</h3>
@@ -33,6 +32,9 @@ export default function ModalElegirReceta({ destino, favoritos, idsEnFranja, onE
             <button className="btn-filtro" id="btnBuscarParaPlan" onClick={onBuscar}>
                 <i className="fa-solid fa-magnifying-glass"></i> Buscar recetas
             </button>
+            <div className="simple-otras">
+                <button className="btn-link" onClick={onElegirSimple}>Cargar algo simple</button>
+            </div>
         </Modal>
     );
 }

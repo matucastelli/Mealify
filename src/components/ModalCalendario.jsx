@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { claveDeSemana, contarRecetas, diaDeHoy, fechasDeLaSemana, MAXIMO_ADELANTE, PRIMERA_SEMANA, semanasDelMes, sumarSemanas } from "../lib/semana.js";
+import { claveDeSemana, contarRecetas, describirCantidad, diaDeHoy, fechasDeLaSemana, MAXIMO_ADELANTE, PRIMERA_SEMANA, semanasDelMes, sumarSemanas } from "../lib/semana.js";
 import { DIAS } from "../lib/constantes.js";
 import Modal from "./Modal.jsx";
 
@@ -56,7 +56,8 @@ export default function ModalCalendario({ semana, dia, actual, planes, paraCopia
                     {semanasDelMes(anio, mes).map(enSemana => (
                         <tr key={enSemana} className={enSemana === semana ? "elegida" : ""}>
                             {fechasDeLaSemana(enSemana).map(({ valor, nombre, fecha }) => {
-                                const recetas = contarRecetas({ [valor]: planes[enSemana]?.[valor] ?? {} });
+                                const delDia = { [valor]: planes[enSemana]?.[valor] ?? {} };
+                                const hayRecetas = contarRecetas(delDia) > 0;
                                 const esHoy = enSemana === actual && valor === diaDeHoy();
                                 return (
                                     <td key={valor} className={`${fecha.getMonth() === mes ? "" : "fuera"} ${esHoy ? "hoy" : ""}`}>
@@ -65,13 +66,13 @@ export default function ModalCalendario({ semana, dia, actual, planes, paraCopia
                                             aria-label={[
                                                 `${nombre} ${fecha.getDate()} de ${fecha.toLocaleDateString("es-AR", { month: "long" })}`,
                                                 esHoy && "hoy",
-                                                recetas > 0 && (recetas === 1 ? "1 receta" : `${recetas} recetas`),
+                                                hayRecetas && describirCantidad(delDia),
                                             ].filter(Boolean).join(", ")}
                                             aria-disabled={enSemana < PRIMERA_SEMANA || enSemana > ultima}
                                             onClick={() => elegir(enSemana, valor)}
                                         >
                                             <span>{fecha.getDate()}</span>
-                                            <PuntoRecetas hay={recetas > 0} />
+                                            <PuntoRecetas hay={hayRecetas} />
                                         </button>
                                     </td>
                                 );

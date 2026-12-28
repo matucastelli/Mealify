@@ -7,8 +7,10 @@ const OPCIONES = [
     { valor: "dispositivo", nombre: "El de este dispositivo", boton: "Usar el de este dispositivo" },
 ];
 
-function describirPlan({ recetas, semanas, dias }) {
-    return `${recetas} ${recetas === 1 ? "receta" : "recetas"} · ${dias || `${semanas} semanas`}`;
+function describirPlan({ recetas, simples, semanas, dias }) {
+    const total = recetas + simples;
+    const nombre = simples > 0 ? "comida" : "receta";
+    return `${total} ${nombre}${total === 1 ? "" : "s"} · ${dias || `${semanas} semanas`}`;
 }
 
 // Al entrar con datos en el dispositivo y en la cuenta. Sin planes para elegir, solo informa qué

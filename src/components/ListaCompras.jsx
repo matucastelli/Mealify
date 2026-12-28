@@ -9,7 +9,7 @@ import SelectorSemana from "./SelectorSemana.jsx";
 // sus ingredientes faltan en la lista, y hay que decirlo.
 // `ingredientes` son todos los del plan. Los limpiados (`ocultas`) no se listan, pero cuentan como
 // comprados: así el avance no se pierde. `faltaMas` son los que se habían comprado y ya no alcanzan
-export default function ListaCompras({ oculto, semana, actual, onCambiarSemana, onAbrirCalendario, onVolver, planVacio, ingredientes: todos, cargando, fallidas, noDisponibles, reintentando, onReintentar, marcadas, ocultas, faltaMas, personas, onCambiarPersonas, onToggleCompra, onLimpiar, onRestaurar, onIrAlPlan }) {
+export default function ListaCompras({ oculto, semana, actual, onCambiarSemana, onAbrirCalendario, onVolver, sinRecetas, planVacio, ingredientes: todos, cargando, fallidas, noDisponibles, reintentando, onReintentar, marcadas, ocultas, faltaMas, personas, onCambiarPersonas, onToggleCompra, onLimpiar, onRestaurar, onIrAlPlan }) {
     const titulo = useRef(null);
     const ingredientes = todos.filter(ingrediente => !ocultas.includes(ingrediente.clave));
     const hayMarcados = ingredientes.some(ingrediente => marcadas.includes(ingrediente.clave));
@@ -57,7 +57,7 @@ export default function ListaCompras({ oculto, semana, actual, onCambiarSemana, 
             <AvisoFaltantes texto={textoFaltantes(noDisponibles, noDisponibles === 1 ? "que ya no está disponible" : "que ya no están disponibles")} />
             {!cargando && ingredientes.length > 0 && <CocinoPara personas={personas} onCambiar={onCambiarPersonas} />}
             <div id="listaCompras">
-                <ContenidoLista planVacio={planVacio} hayFaltantes={fallidas + noDisponibles > 0 || reintentando} ingredientes={ingredientes} cargando={cargando} marcadas={marcadas} faltaMas={faltaMas} onToggleCompra={onToggleCompra} onIrAlPlan={onIrAlPlan} />
+                <ContenidoLista sinRecetas={sinRecetas} planVacio={planVacio} hayFaltantes={fallidas + noDisponibles > 0 || reintentando} ingredientes={ingredientes} cargando={cargando} marcadas={marcadas} faltaMas={faltaMas} onToggleCompra={onToggleCompra} onIrAlPlan={onIrAlPlan} />
             </div>
         </section>
     );
@@ -97,7 +97,15 @@ function CocinoPara({ personas, onCambiar }) {
     );
 }
 
-function ContenidoLista({ planVacio, hayFaltantes, ingredientes, cargando, marcadas, faltaMas, onToggleCompra, onIrAlPlan }) {
+// Lo simple (una banana) no va a la lista: puede haber plan y no haber nada para comprar
+function textoListaVacia(sinRecetas, planVacio) {
+    if (!sinRecetas) return "Ya limpiaste todos los ingredientes de tu plan.";
+    return planVacio
+        ? "Agregá recetas a esta semana para generar su lista de compras."
+        : "La lista se arma con los ingredientes de tus recetas, y esta semana todavía no tiene ninguna.";
+}
+
+function ContenidoLista({ sinRecetas, planVacio, hayFaltantes, ingredientes, cargando, marcadas, faltaMas, onToggleCompra, onIrAlPlan }) {
     if (cargando) {
         return <div className="estado-vacio"><p>Cargando ingredientes...</p></div>;
     }
@@ -108,8 +116,8 @@ function ContenidoLista({ planVacio, hayFaltantes, ingredientes, cargando, marca
         return (
             <div className="estado-vacio">
                 <i className="fa-solid fa-basket-shopping icono-lista-vacia"></i>
-                <p>{planVacio ? "Agregá recetas a esta semana para generar su lista de compras." : "Ya limpiaste todos los ingredientes de tu plan."}</p>
-                {planVacio && <button className="btn-filtro" onClick={onIrAlPlan}>Ir al plan</button>}
+                <p>{textoListaVacia(sinRecetas, planVacio)}</p>
+                {sinRecetas && <button className="btn-filtro" onClick={onIrAlPlan}>Ir al plan</button>}
             </div>
         );
     }

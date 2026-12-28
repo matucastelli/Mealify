@@ -1612,6 +1612,110 @@ button.receta-plan-ver {
     margin-top: 4px;
 }
 
+/* Colaciones es opcional: sin el hueco de las demás comidas, solo el enlace */
+.btn-agregar-opcional {
+    margin-top: 0;
+    border-color: transparent;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.imagen-reemplazo.con-icono {
+    background-color: #FDF4EF;
+    color: var(--color-primario);
+}
+
+/* Cosas simples: buscador, lista con sus calorías y los enlaces de abajo siempre a la vista */
+.simple-buscador {
+    position: relative;
+    margin: var(--espaciado-chico-medio) 0 var(--espaciado-chico);
+}
+
+.simple-buscador i {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #595959;
+    pointer-events: none;
+}
+
+/* 16px: con menos, el celular hace zoom al tocar el campo */
+.simple-buscador input {
+    width: 100%;
+    min-height: 46px;
+    padding: 0 16px 0 42px;
+    font-size: 1rem;
+    background-color: var(--color-fondo);
+    border: 1px solid #8a8a8a;
+    border-radius: 999px;
+}
+
+.lista-simples {
+    max-height: min(35vh, 340px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.modal-contenido .lista-simples li {
+    margin-bottom: 0;
+    border-bottom: 1px solid #ddd;
+}
+
+.lista-simples button {
+    display: flex;
+    align-items: center;
+    gap: var(--espaciado-chico);
+    width: 100%;
+    min-height: 48px;
+    padding: 6px 4px;
+    background: none;
+    border: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.lista-simples button > span:first-child {
+    flex: 1;
+    min-width: 0;
+}
+
+.lista-simples .simple-calorias,
+.lista-simples i {
+    flex-shrink: 0;
+    color: var(--color-primario);
+    font-weight: 600;
+}
+
+/* El contorno del foco, adentro: la lista recorta lo que sobresale */
+.lista-simples button:focus-visible {
+    outline-offset: -2px;
+}
+
+@media (hover: hover) {
+    .lista-simples button:hover {
+        background-color: rgba(217, 108, 44, 0.08);
+    }
+}
+
+.simple-otras {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: var(--espaciado-chico);
+}
+
+#modal-simple .campo-perfil {
+    margin-top: var(--espaciado-chico-medio);
+}
+
+#modal-simple .btn-principal {
+    width: 100%;
+    margin-top: var(--espaciado-medio);
+}
+
 /* Modal "+ Agregar": favoritos para elegir */
 .lista-elegir-receta {
     display: flex;
@@ -1705,7 +1809,7 @@ button.receta-plan-ver {
     @supports (grid-template-rows: subgrid) {
         .dia {
             display: grid;
-            grid-row: span 4;
+            grid-row: span 6;
             grid-template-rows: subgrid;
             grid-template-columns: minmax(0, 1fr);
             row-gap: 0;

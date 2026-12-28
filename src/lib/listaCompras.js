@@ -1,5 +1,6 @@
 import { claveIngrediente, nombreIngrediente, seCompra } from "./ingredientes.js";
 import { aBase, calcularCompra } from "./paquetes.js";
+import { esSimple } from "./simples.js";
 import { PASILLOS, traducir } from "./traducciones.js";
 
 const SIN_PASILLO = "Otros";
@@ -105,7 +106,7 @@ export function agruparPorPasillo(ingredientes) {
 export function vecesEnElPlan(plan) {
     const veces = new Map();
     Object.values(plan).forEach(dia => {
-        Object.values(dia).forEach(franja => franja.forEach(({ id }) => veces.set(id, (veces.get(id) ?? 0) + 1)));
+        Object.values(dia).flat().filter(({ id }) => !esSimple(id)).forEach(({ id }) => veces.set(id, (veces.get(id) ?? 0) + 1));
     });
     return veces;
 }

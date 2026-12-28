@@ -12,7 +12,8 @@ Aplicación web para buscar recetas, guardar tus favoritas y planificar tus comi
 - **Favoritos** — guardá tus recetas preferidas.
 - **Cuentas** — ingreso con Google o con email, y tus datos en todos tus dispositivos (Supabase, con permisos por usuario en la base). `localStorage` queda como copia, para que la app abra al instante. Se puede borrar la cuenta con todos sus datos. Se prenden con una variable de entorno.
 - **Macros y objetivo diario** — calorías, proteínas, grasas y carbohidratos por receta y por día, comparados con tu objetivo, y registro de peso.
-- **Planificador semanal** — organizá desayuno, almuerzo y cena para los 7 días de cada semana, con:
+- **Planificador semanal** — organizá desayuno, almuerzo, merienda, cena y colaciones para los 7 días de cada semana, con:
+  - Lista de comidas sin receta (una banana, un yogur) con sus calorías, que salen de FoodData Central (USDA) y de Open Food Facts (ODbL), o escritas a mano
   - Calendario para planificar las semanas que vienen y volver a las anteriores, y copiar una semana ya armada
   - En el celular, un día por vez; en escritorio, los siete, con drag & drop para mover recetas entre franjas y días.
   - Repetir una receta en otro día y vaciar el plan (pregunta antes), con opción de deshacer.

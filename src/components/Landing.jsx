@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { FRANJAS_VISIBLES } from "../lib/constantes.js";
+import { FRANJAS } from "../lib/constantes.js";
 import { cuentasPrendidas } from "../lib/supabase.js";
 
 // Recetas reales de Spoonacular (las de los mocks), para que el mockup se vea como la app
@@ -18,11 +18,14 @@ const MOCKUP_PLAN = [
     { dia: "Miércoles", desayuno: "manzana", almuerzo: null, cena: "pasta" },
 ];
 
+// El plan de ejemplo muestra las tres comidas principales
+const FRANJAS_MOCKUP = FRANJAS.filter(franja => franja.valor in MOCKUP_PLAN[0]);
+
 const TITULO = "Organizá tu semana, un plato a la vez";
 
 // Orden en que caen las recetas del plan de ejemplo (día por día, de arriba hacia abajo)
 const ORDEN_RECETAS = MOCKUP_PLAN.flatMap(dia =>
-    FRANJAS_VISIBLES.filter(franja => dia[franja.valor]).map(franja => `${dia.dia}-${franja.valor}`)
+    FRANJAS_MOCKUP.filter(franja => dia[franja.valor]).map(franja => `${dia.dia}-${franja.valor}`)
 );
 
 const FEATURES = [
@@ -87,7 +90,7 @@ export default function Landing({ oculto, onEmpezar, onYaTengoCuenta }) {
                             {MOCKUP_PLAN.map(dia => (
                                 <div className="mockup-dia" key={dia.dia}>
                                     <div className="mockup-dia-nombre">{dia.dia}</div>
-                                    {FRANJAS_VISIBLES.map(franja => {
+                                    {FRANJAS_MOCKUP.map(franja => {
                                         const receta = RECETAS_MOCKUP[dia[franja.valor]];
                                         return (
                                             <div className="mockup-franja" key={franja.valor}>

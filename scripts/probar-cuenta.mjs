@@ -477,7 +477,7 @@ await caso("qué hacer según lo que hay de cada lado", () => {
     assert.equal(decidir(completos(), completos()).accion, "cargar");
     assert.deepEqual(decidir(completos(), deLaCuenta()), {
         accion: "preguntar",
-        planes: { cuenta: { recetas: 1, semanas: 1, dias: "martes" }, dispositivo: { recetas: 4, semanas: 1, dias: "lunes y domingo" } },
+        planes: { cuenta: { recetas: 1, simples: 0, semanas: 1, dias: "martes" }, dispositivo: { recetas: 4, simples: 0, semanas: 1, dias: "lunes y domingo" } },
         // Los favoritos se suman: no se pierde ninguno
         perdidas: { pesos: 2, perfil: true, compras: 3 },
     });
@@ -511,7 +511,7 @@ await caso("elegir el plan del dispositivo no toca las semanas que tiene solo la
     const cuenta = crearCuenta({ ...vacios(), planes: { [PASADA]: pasada, [ESTA]: dePlan, [PROXIMA]: dePlan }, compras: { [PASADA]: { marcadas: ["pan"], ocultas: [] }, [ESTA]: { marcadas: ["arroz"], ocultas: [] } } });
     const d = crearDispositivo(cuenta, { ...vacios(), planes: { [ESTA]: deDispositivo, [PROXIMA]: deDispositivo } });
     await d.migrador.empezar("ana");
-    assert.deepEqual(d.pregunta.planes, { cuenta: { recetas: 2, semanas: 2, dias: "" }, dispositivo: { recetas: 4, semanas: 2, dias: "" } });
+    assert.deepEqual(d.pregunta.planes, { cuenta: { recetas: 2, simples: 0, semanas: 2, dias: "" }, dispositivo: { recetas: 4, simples: 0, semanas: 2, dias: "" } });
     await d.migrador.elegir("dispositivo");
     await d.sinc.terminar();
     const esperado = { ...vacios(), planes: { [PASADA]: pasada, [ESTA]: deDispositivo, [PROXIMA]: deDispositivo }, compras: { [PASADA]: { marcadas: ["pan"], ocultas: [] } } };

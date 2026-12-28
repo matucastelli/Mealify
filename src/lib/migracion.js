@@ -3,6 +3,7 @@
 // tiene siempre se suman. Nada del dispositivo se reemplaza hasta que la cuenta confirmó el guardado.
 import { DIAS } from "./constantes.js";
 import { aplicarCambio, diferencias, filasDesdeLocal, localDesdeFilas, tieneDatos } from "./datosCuenta.js";
+import { esSimple } from "./simples.js";
 import { enumerar } from "./textos.js";
 
 // "lunes a jueves", "lunes y martes" o "lunes, miércoles y viernes"
@@ -18,10 +19,12 @@ function describirDias(plan) {
 const semanasDe = (filas) => [...new Set(filas.map(fila => fila.semana))];
 const deSemanas = (filas, semanas) => filas.filter(fila => semanas.includes(fila.semana));
 
-// { recetas, semanas, dias }. Los días solo se dicen si es una semana
+// { recetas, simples, semanas, dias }: cuántas recetas y, aparte, cuántas cosas simples. Los días solo
+// se dicen si es una semana
 function describirPlan(plan) {
     const semanas = semanasDe(plan).length;
-    return { recetas: plan.length, semanas, dias: semanas === 1 ? describirDias(plan) : "" };
+    const simples = plan.filter(fila => esSimple(fila.receta_id)).length;
+    return { recetas: plan.length - simples, simples, semanas, dias: semanas === 1 ? describirDias(plan) : "" };
 }
 
 // `soloDispositivo`: semanas que la cuenta no tiene planificadas. `distintas`: están en los dos con

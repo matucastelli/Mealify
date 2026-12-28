@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
-import { FRANJAS_VISIBLES, describirFranja } from "../lib/constantes.js";
+import { FRANJAS, describirFranja } from "../lib/constantes.js";
 import { useEsMovil } from "../hooks/useEsMovil.js";
-import { contarRecetas, diaDeHoy, fechasDeLaSemana, ultimaSemanaConRecetas } from "../lib/semana.js";
+import { contarRecetas, describirCantidad, diaDeHoy, fechasDeLaSemana, ultimaSemanaConRecetas } from "../lib/semana.js";
+import { esSimple, nombreSimple } from "../lib/simples.js";
 import { enumerar } from "../lib/textos.js";
 import { estadoDelDia, formatearNumero, macrosDelDia, promedioSemanal } from "../lib/macros.js";
 import AvisoFaltantes from "./AvisoFaltantes.jsx";
@@ -35,11 +36,17 @@ export default function Planificador({ oculto, semana, actual, onCambiarSemana, 
     const planVacio = contarRecetas(plan) === 0;
     const seOfreceCopiar = planVacio && Object.keys(planes).length > 0;
 
-    function describirReceta(id) {
+    function describirItem(item) {
+        const { id } = item;
+        if (esSimple(id)) return { estado: "simple", titulo: nombreSimple(item), calorias: item.simple?.calorias };
         if (!recetas.has(id)) return { estado: "cargando" };
         if (!fallidas.has(id)) return { estado: recetas.get(id) == null ? "noExiste" : "lista", receta: recetas.get(id) };
         return { estado: "fallo", titulo: favoritos.find(fav => String(fav.id) === id)?.title };
     }
+
+    const nombreDe = (item) => esSimple(item.id)
+        ? nombreSimple(item)
+        : recetas.get(item.id)?.title ?? favoritos.find(fav => String(fav.id) === item.id)?.title;
 
     // La tarjeta desaparece: el foco pasa a la que quedó en su lugar o, si no hay, a "+ Agregar".
     // Al deshacer, vuelve a la receta. Espera a que se dibuje el cambio
@@ -127,7 +134,7 @@ export default function Planificador({ oculto, semana, actual, onCambiarSemana, 
                 {dias.map((dia, i) => (!esMovil || dia.valor === diaVisible) && (
                     <div className={`dia ${dia.valor === hoy ? "hoy" : ""}`} key={dia.valor}>
                         <TotalesDia nombre={`${dia.nombre} ${dia.fecha.getDate()}`} esHoy={dia.valor === hoy} totales={totalesPorDia[i]} objetivo={objetivo} />
-                        {FRANJAS_VISIBLES.map(franja => {
+                        {FRANJAS.map(franja => {
                             const claveFranja = `${dia.valor}|${franja.valor}`;
                             const items = plan[dia.valor][franja.valor];
 
@@ -146,20 +153,20 @@ export default function Planificador({ oculto, semana, actual, onCambiarSemana, 
                                 >
                                     <p className="franja-titulo"><i className={`fa-solid ${franja.icono}`}></i> {franja.nombre}</p>
                                     <div className="franja-recetas">
-                                        {items.map(({ id }, i) => (
+                                        {items.map((item, i) => (
                                             <RecetaPlanCard
-                                                key={`${id}-${i}`}
-                                                {...describirReceta(id)}
+                                                key={`${item.id}-${i}`}
+                                                {...describirItem(item)}
                                                 onDragStart={() => {
-                                                    recetaArrastrada.current = { id, diaOrigen: dia.valor, franjaOrigen: franja.valor };
+                                                    recetaArrastrada.current = { id: item.id, diaOrigen: dia.valor, franjaOrigen: franja.valor };
                                                 }}
                                                 onDragEnd={() => setFranjaActiva(null)}
-                                                onVer={() => onVerReceta(id)}
-                                                onRepetir={() => onAbrirRepetir(id, dia.valor, franja.valor)}
-                                                onMover={() => onAbrirMover(id, dia.valor, franja.valor)}
+                                                onVer={() => onVerReceta(item.id)}
+                                                onRepetir={() => onAbrirRepetir(item, dia.valor, franja.valor)}
+                                                onMover={() => onAbrirMover(item, dia.valor, franja.valor)}
                                                 onEliminar={(e) => quitar(e, {
-                                                    id,
-                                                    titulo: recetas.get(id)?.title ?? favoritos.find(fav => String(fav.id) === id)?.title,
+                                                    item,
+                                                    titulo: nombreDe(item),
                                                     dia: dia.valor,
                                                     franja: franja.valor,
                                                     indice: i,
@@ -168,11 +175,11 @@ export default function Planificador({ oculto, semana, actual, onCambiarSemana, 
                                         ))}
                                     </div>
                                     <button
-                                        className="btn-agregar-franja"
-                                        aria-label={`Agregar receta a ${describirFranja(dia.valor, franja.valor)}`}
+                                        className={`btn-agregar-franja ${franja.opcional ? "btn-agregar-opcional" : ""}`}
+                                        aria-label={`Agregar a ${describirFranja(dia.valor, franja.valor)}`}
                                         onClick={() => onAbrirAgregar(dia.valor, franja.valor)}
                                     >
-                                        <i className="fa-solid fa-plus"></i> Agregar
+                                        <i className="fa-solid fa-plus" aria-hidden="true"></i> {franja.opcional ? "Agregar colación" : "Agregar"}
                                     </button>
                                 </div>
                             );
@@ -191,14 +198,13 @@ const tieneRecetas = (dia) => Object.values(dia).some(items => items.length > 0)
 // Una semana sin nada, cuando hay otras para copiar
 function SemanaVacia({ semana, actual, planes, onCopiar, onElegirOtra }) {
     const anterior = ultimaSemanaConRecetas(planes, semana);
-    const recetas = contarRecetas(planes[anterior]);
 
     return (
         <div className="semana-vacia">
             <p>{semana < actual ? "Esa semana no planificaste nada." : "Todavía no planificaste esta semana."}</p>
             {anterior && (
                 <button className="btn-principal" onClick={() => onCopiar(anterior)}>
-                    Copiar la anterior ({recetas === 1 ? "1 receta" : `${recetas} recetas`})
+                    Copiar la anterior ({describirCantidad(planes[anterior])})
                 </button>
             )}
             <button className="btn-secundario" onClick={onElegirOtra}>Elegir otra semana para copiar</button>
@@ -220,17 +226,22 @@ function textoFallidas(cantidad, reintentando) {
     return `No pudimos cargar ${cantidad === 1 ? "1 receta" : `${cantidad} recetas`} de tu plan.`;
 }
 
-function RecetaPlanCard({ estado, receta, titulo, onDragStart, onDragEnd, onVer, onRepetir, onMover, onEliminar }) {
+// Con estado "simple" (una banana) lleva un ícono en lugar de la foto, y no se abre
+function RecetaPlanCard({ estado, receta, titulo, calorias, onDragStart, onDragEnd, onVer, onRepetir, onMover, onEliminar }) {
     const nombre = receta?.title ?? titulo ?? "receta sin cargar";
 
     return (
         <div className="receta-plan-card" draggable="true" onDragStart={onDragStart} onDragEnd={onDragEnd}>
             {receta == null ? (
                 <span className="receta-plan-ver">
-                    <ImagenReceta />
+                    <ImagenReceta icono={estado === "simple" ? "fa-apple-whole" : undefined} />
                     <span>
                         {titulo && <span className="receta-plan-titulo">{titulo}</span>}
-                        <span className="receta-plan-estado">{TEXTOS_SIN_RECETA[estado]}</span>
+                        {estado === "simple" ? (
+                            <span className="receta-detallada-categoria">{calorias == null ? "Sin datos" : `${formatearNumero(calorias)} kcal`}</span>
+                        ) : (
+                            <span className="receta-plan-estado">{TEXTOS_SIN_RECETA[estado]}</span>
+                        )}
                     </span>
                 </span>
             ) : (
@@ -266,7 +277,8 @@ function RecetaPlanCard({ estado, receta, titulo, onDragStart, onDragEnd, onVer,
 // Promedio por día de la semana: kcal grandes a la izquierda y una barra por macro contra el objetivo
 function ResumenSemana({ totalesPorDia, planVacio, objetivo, onIrAProgreso }) {
     const promedio = promedioSemanal(totalesPorDia);
-    const sinDatos = totalesPorDia.reduce((suma, total) => suma + total.sinDatos, 0);
+    const sumar = (clave) => totalesPorDia.reduce((suma, total) => suma + total[clave], 0);
+    const sinDatos = sumar("sinDatos");
     const objetivoOBoton = objetivo == null
         ? <button className="btn-secundario" onClick={onIrAProgreso}>Calculá tu objetivo</button>
         : (
@@ -325,7 +337,7 @@ function ResumenSemana({ totalesPorDia, planVacio, objetivo, onIrAProgreso }) {
             <p className="resumen-nota">
                 Promedio de {promedio.dias === 1 ? "1 día" : `${promedio.dias} días`} con recetas
                 {promedio.aMedioArmar > 0 && `, ${promedio.aMedioArmar === promedio.dias ? "" : `${promedio.aMedioArmar} `}a medio armar`}
-                {sinDatos > 0 && ` · ${textoSinDatos(sinDatos)}`}
+                {sinDatos > 0 && ` · ${textoSinDatos(sinDatos, sumar("simplesSinDatos"))}`}
             </p>
         </div>
     );
@@ -361,12 +373,15 @@ function TotalesDia({ nombre, esHoy, totales, objetivo }) {
                     {NOMBRES_MACROS.map(({ clave, nombre: nombreMacro }) => (
                         <p key={clave} className="dia-macro">
                             <span>{nombreMacro}</span>
-                            <span>{formatearNumero(totales[clave])} g</span>
+                            <span>{formatearNumero(Math.round(totales[clave]))} g</span>
                         </p>
                     ))}
                 </div>
             )}
-            {totales.sinDatos > 0 && <p className="dia-sin-datos">{textoSinDatos(totales.sinDatos)}</p>}
+            {totales.sinDatos > 0 && <p className="dia-sin-datos">{textoSinDatos(totales.sinDatos, totales.simplesSinDatos)}</p>}
+            {totales.sinMacros.length > 0 && (
+                <p className="dia-sin-datos">Sin contar proteínas, grasas ni carbohidratos de {enumerar([...new Set(totales.sinMacros)])}</p>
+            )}
         </div>
     );
 }
@@ -374,7 +389,7 @@ function TotalesDia({ nombre, esHoy, totales, objetivo }) {
 // Sin comidas vacías, está incompleto porque falta algún dato: eso ya se dice aparte
 function textoEstado({ estado, diferencia }, vacias) {
     if (estado === "incompleto") {
-        const comidas = FRANJAS_VISIBLES.filter(franja => vacias.includes(franja.valor)).map(franja => franja.conArticulo);
+        const comidas = FRANJAS.filter(franja => vacias.includes(franja.valor)).map(franja => franja.conArticulo);
         return comidas.length > 0 && `Te quedan ${formatearNumero(diferencia)} kcal para ${enumerar(comidas)}`;
     }
     if (estado === "de-mas") return `${formatearNumero(diferencia)} kcal de más`;
@@ -382,6 +397,8 @@ function textoEstado({ estado, diferencia }, vacias) {
     return "En objetivo";
 }
 
-function textoSinDatos(cantidad) {
-    return cantidad === 1 ? "1 receta sin datos" : `${cantidad} recetas sin datos`;
+// `simples` es cuántas de esas no son recetas
+function textoSinDatos(cantidad, simples) {
+    const nombre = simples > 0 ? "comida" : "receta";
+    return `${cantidad} ${nombre}${cantidad === 1 ? "" : "s"} sin datos`;
 }

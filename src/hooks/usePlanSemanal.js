@@ -16,9 +16,9 @@ export function usePlanSemanal(semana) {
         guardarEnCuenta();
     }
 
-    // Los ids se guardan como texto (igual que en la versión vanilla, que los leía de data-id)
-    function asignar(idReceta, comida) {
-        const seAsigno = asignarReceta({ id: String(idReceta), porciones: 1 }, comida.semana, comida.dia, comida.franja);
+    // Devuelve false si ya estaba en esa comida
+    function asignar(item, comida) {
+        const seAsigno = asignarReceta(item, comida.semana, comida.dia, comida.franja);
         actualizar();
         return seAsigno;
     }
