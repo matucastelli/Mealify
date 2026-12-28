@@ -1,7 +1,7 @@
 // Comprueba que al deshacer, el plan y los favoritos vuelvan a quedar como estaban.
 // Uso: node scripts/probar-plan.mjs
 import assert from "node:assert/strict";
-import { agregarFavorito, eliminarReceta, getFavoritos, getPlan, guardarPlan, insertarReceta, moverReceta, toggleFavorito } from "../src/lib/storage.js";
+import { agregarFavorito, cambiarPorciones, eliminarReceta, getFavoritos, getPlan, guardarPlan, insertarReceta, moverReceta, toggleFavorito } from "../src/lib/storage.js";
 
 const guardado = new Map();
 globalThis.localStorage = {
@@ -72,6 +72,29 @@ caso("mover conserva las porciones, y a una comida que ya la tiene no la mueve",
     assert.equal(moverReceta("1", SEMANA, "lunes", "cena", "martes", "almuerzo"), false);
     assert.equal(moverReceta("1", SEMANA, "lunes", "cena", "lunes", "cena", 1), true);
     assert.deepEqual(cena(), ["2", "1"]);
+});
+
+caso("cambiar las porciones de una comida no toca lo demás", () => {
+    planCon(["1", "2"]);
+    insertarReceta(receta("1"), SEMANA, "martes", "cena", 0);
+    insertarReceta(receta("1"), "2027-01-04", "lunes", "cena", 0);
+    cambiarPorciones("1", SEMANA, "lunes", "cena", 6);
+    assert.deepEqual(getPlan(SEMANA).lunes.cena, [receta("1", 6), receta("2")]);
+    assert.deepEqual(getPlan(SEMANA).martes.cena, [receta("1")]);
+    assert.deepEqual(getPlan("2027-01-04").lunes.cena, [receta("1")]);
+    // Lo simple conserva sus valores
+    const banana = { id: "simple:banana", porciones: 1, simple: { nombre: "Banana", calorias: 105 } };
+    insertarReceta(banana, SEMANA, "lunes", "colaciones", 0);
+    cambiarPorciones("simple:banana", SEMANA, "lunes", "colaciones", 0.5);
+    assert.deepEqual(getPlan(SEMANA).lunes.colaciones, [{ ...banana, porciones: 0.5 }]);
+});
+
+caso("cambiar las porciones de algo que ya no está, o a un valor que no va, no hace nada", () => {
+    planCon(["1"]);
+    const antes = localStorage.getItem("planes");
+    cambiarPorciones("9", SEMANA, "lunes", "cena", 2);
+    for (const mal of [0, 1.5, 13, null]) cambiarPorciones("1", SEMANA, "lunes", "cena", mal);
+    assert.equal(localStorage.getItem("planes"), antes);
 });
 
 caso("un favorito que vuelve queda al final", () => {

@@ -55,7 +55,7 @@ export default function ListaCompras({ oculto, semana, actual, onCambiarSemana, 
                 onReintentar={onReintentar}
             />
             <AvisoFaltantes texto={textoFaltantes(noDisponibles, noDisponibles === 1 ? "que ya no está disponible" : "que ya no están disponibles")} />
-            {!cargando && ingredientes.length > 0 && <CocinoPara personas={personas} onCambiar={onCambiarPersonas} />}
+            {!cargando && ingredientes.length > 0 && <ParaCuantos personas={personas} onCambiar={onCambiarPersonas} />}
             <div id="listaCompras">
                 <ContenidoLista sinRecetas={sinRecetas} planVacio={planVacio} hayFaltantes={fallidas + noDisponibles > 0 || reintentando} ingredientes={ingredientes} cargando={cargando} marcadas={marcadas} faltaMas={faltaMas} onToggleCompra={onToggleCompra} onIrAlPlan={onIrAlPlan} />
             </div>
@@ -69,7 +69,7 @@ function textoFaltantes(cantidad, motivo) {
 }
 
 // En los límites los botones no se deshabilitan del todo, así no se pierde el foco del teclado
-function CocinoPara({ personas, onCambiar }) {
+function ParaCuantos({ personas, onCambiar }) {
     const botonPaso = (paso, simbolo, etiqueta) => {
         const nuevas = personas + paso;
         const enElLimite = nuevas < 1 || nuevas > MAX_PERSONAS;
@@ -81,16 +81,18 @@ function CocinoPara({ personas, onCambiar }) {
     };
 
     return (
-        <div className="cocino-para">
+        <div className="para-cuantos" role="group" aria-labelledby="para-cuantos-titulo">
             <div>
-                <p className="cocino-para-titulo" aria-live="polite">
-                    <i className="fa-solid fa-user-group" aria-hidden="true"></i> Cocino para {personas} {personas === 1 ? "persona" : "personas"}
+                <p id="para-cuantos-titulo" className="para-cuantos-titulo">
+                    <i className="fa-solid fa-user-group" aria-hidden="true"></i> ¿Para cuántos comprás?
                 </p>
-                <p className="cocino-para-ayuda">Una porción de cada receta por persona</p>
+                <p className="para-cuantos-ayuda">{personas === 1 ? "Con las porciones de tu plan" : "Vos, lo de tu plan. El resto, una porción común"}</p>
             </div>
-            <div className="cocino-para-pasos">
+            <div className="para-cuantos-pasos">
                 {botonPaso(-1, "−", "Una persona menos")}
-                <span aria-hidden="true">{personas}</span>
+                <span aria-live="polite">
+                    {personas}<span className="sr-only"> {personas === 1 ? "persona" : "personas"}</span>
+                </span>
                 {botonPaso(1, "+", "Una persona más")}
             </div>
         </div>

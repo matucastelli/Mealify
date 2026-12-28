@@ -3,8 +3,8 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { actualizarClaves, claveIngrediente, nombreIngrediente, seCompra } from "../src/lib/ingredientes.js";
-import { avisoPorciones } from "../src/lib/porciones.js";
-import { armarListaCompras, revisarComprados, vecesEnElPlan } from "../src/lib/listaCompras.js";
+import { avisoPorciones, esPorcionChica, PASOS_PORCIONES, porcionesACocinar, siguientePorcion, textoPorciones } from "../src/lib/porciones.js";
+import { armarListaCompras, porcionesEnElPlan, revisarComprados } from "../src/lib/listaCompras.js";
 
 let fallas = 0;
 function caso(nombre, prueba) {
@@ -29,7 +29,65 @@ const plan = {
 const fila = (lista, clave) => lista.find(i => i.clave === clave);
 
 caso("veces de cada receta en la semana", () => {
-    assert.deepEqual([...vecesEnElPlan(plan)], [["1", 2], ["2", 1]]);
+    assert.deepEqual([...porcionesEnElPlan(plan)], [["1", [1, 1]], ["2", [1]]]);
+});
+
+caso("la misma receta con distintas porciones se suma", () => {
+    const enElPlan = porcionesEnElPlan({
+        lunes: { almuerzo: [{ id: "1", porciones: 0.5 }], cena: [] },
+        jueves: { almuerzo: [], cena: [{ id: "1", porciones: 2 }] },
+    });
+    assert.deepEqual([...enElPlan], [["1", [0.5, 2]]]);
+    // 800 g ÷ 4 porciones × 2,5. El "×2" son las veces, no las porciones
+    const pollo = fila(armarListaCompras([guiso], [], { enElPlan }), "chicken");
+    assert.equal(pollo.totales.g, 500);
+    assert.deepEqual(pollo.recetas, ["Guiso ×2"]);
+    // Para 2: ½ + 1 y 2 + 1 son 4,5 porciones
+    assert.equal(fila(armarListaCompras([guiso], [], { enElPlan, personas: 2 }), "chicken").totales.g, 900);
+});
+
+caso("lo que se come de más es solo propio: los demás comen una porción", () => {
+    // Sopa de 150 kcal y pollo de 480; sin calorías no se puede saber si es chica
+    assert.deepEqual([[1, 2, 150], [2, 2, 150], [3, 2, 480], [0.5, 2, 480], [2, 4, 480], [6, 2, null], [6, 2, undefined]].map(caso => porcionesACocinar(...caso)), [2, 3, 4, 1.5, 5, 7, 7]);
+    assert.deepEqual([0.5, 1, 6, 12].map(porciones => porcionesACocinar(porciones, 1, 135)), [0.5, 1, 6, 12]);
+});
+
+caso("si la porción es chica, los demás comen lo mismo", () => {
+    assert.deepEqual([[2, 135], [3, 135], [3, 199], [3, 200], [3, null], [6, 0]].map(caso => esPorcionChica(...caso)), [false, true, true, false, false, true]);
+    assert.deepEqual([porcionesACocinar(6, 2, 135), porcionesACocinar(6, 3, 135)], [12, 18]);
+});
+
+caso("6 porciones para 2 personas de una receta que rinde 4", () => {
+    const enElPlan = porcionesEnElPlan({ lunes: { almuerzo: [{ id: "1", porciones: 6 }] } });
+    const lista = armarListaCompras([guiso], [], { enElPlan, personas: 2 });
+    // 6 + 1 = 7 porciones de 200 g y 1 huevo
+    assert.equal(fila(lista, "chicken").totales.g, 1400);
+    assert.equal(fila(lista, "eggs").totales.u, 7);
+    assert.deepEqual(fila(lista, "chicken").recetas, ["Guiso"]);
+    // Si cada una tiene 135 kcal: 6 + 6 = 12, tres veces la receta
+    const chica = armarListaCompras([{ ...guiso, macros: { calorias: 135 } }], [], { enElPlan, personas: 2 });
+    assert.equal(fila(chica, "chicken").totales.g, 2400);
+});
+
+caso("subir las porciones devuelve a pendientes lo comprado, y bajarlas lo tilda", () => {
+    const lista = porciones => armarListaCompras([guiso], [], { enElPlan: new Map([["1", [porciones]]]) });
+    const { comprado } = revisarComprados({ ingredientes: lista(1), marcadas: ["chicken"], ocultas: [], comprado: new Map() });
+    assert.deepEqual(revisarComprados({ ingredientes: lista(6), marcadas: ["chicken"], ocultas: [], comprado }).faltan, ["chicken"]);
+    const bajar = revisarComprados({ ingredientes: lista(0.5), marcadas: [], ocultas: [], comprado });
+    assert.deepEqual([bajar.faltan, bajar.alcanzan], [[], ["chicken"]]);
+});
+
+caso("pasos de las porciones: media y de 1 a 12", () => {
+    assert.deepEqual(PASOS_PORCIONES, [0.5, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    assert.equal(siguientePorcion(1, -1), 0.5);
+    assert.equal(siguientePorcion(0.5, 1), 1);
+    assert.equal(siguientePorcion(5, 1), 6);
+    assert.equal(siguientePorcion(12, 1), null);
+    assert.equal(siguientePorcion(0.5, -1), null);
+});
+
+caso("texto de las porciones", () => {
+    assert.deepEqual([0.5, 1, 2, 12, 2.5].map(textoPorciones), ["½ porción", "1 porción", "2 porciones", "12 porciones", "2,5 porciones"]);
 });
 
 caso("una porción para una persona", () => {
@@ -39,14 +97,14 @@ caso("una porción para una persona", () => {
 
 caso("receta repetida, sumada con otra", () => {
     // 2 × 200 g de guiso + 100 ÷ 2 = 50 g de ensalada
-    const pollo = fila(armarListaCompras([guiso, ensalada], [], { veces: vecesEnElPlan(plan) }), "chicken");
+    const pollo = fila(armarListaCompras([guiso, ensalada], [], { enElPlan: porcionesEnElPlan(plan) }), "chicken");
     assert.equal(pollo.totales.g, 450);
     assert.deepEqual(pollo.recetas, ["Guiso ×2", "Ensalada"]);
     assert.equal(pollo.comprar, "500 g");
 });
 
 caso("de 1 a 2 personas se duplica", () => {
-    const pollo = fila(armarListaCompras([guiso, ensalada], [], { veces: vecesEnElPlan(plan), personas: 2 }), "chicken");
+    const pollo = fila(armarListaCompras([guiso, ensalada], [], { enElPlan: porcionesEnElPlan(plan), personas: 2 }), "chicken");
     assert.equal(pollo.totales.g, 900);
     assert.equal(pollo.comprar, "1 kg");
 });
@@ -164,7 +222,7 @@ caso("lo comprado que no alcanza vuelve a pendientes, y si vuelve a alcanzar se 
     assert.equal(estado.comprado, antes);
 
     // Otra receta con el mismo ingrediente: 200 g + 50 g entran en el paquete de 250 g, y otra vez no
-    const conEnsalada = (veces) => armarListaCompras([guiso, ensalada], [], { veces: new Map([["1", 1], ["2", veces]]) });
+    const conEnsalada = (veces) => armarListaCompras([guiso, ensalada], [], { enElPlan: new Map([["1", [1]], ["2", Array(veces).fill(1)]]) });
     assert.deepEqual(revisar(conEnsalada(1)), igual);
     assert.deepEqual(revisar(conEnsalada(2)), { faltan: [pollo], alcanzan: [] });
     // Al sacar la receta alcanza de nuevo
@@ -193,6 +251,9 @@ caso("aviso de porciones en la receta", () => {
     assert.equal(avisoPorciones(24, 2).lista, "Tu lista de compras está calculada para 2: dividilas por 12.");
     // 4 a 3 no da una cuenta redonda
     assert.equal(avisoPorciones(4, 3).lista, "Tu lista de compras está calculada para 3.");
+    // Media porción para una persona, o para tres
+    assert.equal(avisoPorciones(2, 0.5).lista, "Tu lista de compras está calculada para ½: usá un cuarto.");
+    assert.equal(avisoPorciones(4, 1.5).lista, "Tu lista de compras está calculada para 1,5.");
 });
 
 console.log(fallas === 0 ? "\nTodo bien" : `\n${fallas} caso(s) con fallas`);

@@ -15,7 +15,7 @@
 - Un PR por parte, desde `mejoras-critica`. El usuario prueba cada una antes de su PR, aprueba crearlo y lo mergea con "Create a merge commit".
 - Cada merge sale a producción con las cuentas apagadas: todo anda con `VITE_CUENTAS` prendida y apagada.
 - Los ids del plan son texto. Las fechas se arman con la hora local, nunca con `toISOString`.
-- Porciones: ½ y de 1 a 12, por persona. Botones de 44 px de alto como mínimo en el celular.
+- Porciones: ½ y de 1 a 12, solo de quien usa la app. Botones de 44 px de alto como mínimo en el celular.
 - Lo que se ve sale de los bocetos elegidos: `docs/bocetos/prototipo-semanas-porciones.html`, 16 A, 17 A y 19 A.
 - Los mocks nuevos no se suben. `.env` y claves, nunca.
 - **Antes de cada commit:** todas las `scripts/probar-*.mjs` sin red (en paralelo), `npm run build` con y sin cuentas, y recorrido en 320, 390 y 1280 px, con teclado y con Atrás.
@@ -176,7 +176,7 @@ assert.deepEqual(diferencias(filas, filasDesdeLocal(localDesdeFilas(filas), fila
 - [x] Si ya está en esa comida: "Banana ya está en Lunes · Merienda." (desde la parte 3 suma "Podés cambiar las porciones.").
 - [x] Textos: "1 comida sin datos" en lugar de "1 receta sin datos" si es algo simple; "Sin contar proteínas, grasas ni carbohidratos de Medialuna".
 - [x] Computadora: fila de merienda y fila de colaciones en la grilla, y arrastrar entre todas.
-- [ ] Cierre como en 1.6. Commit `feat: sumar merienda y colaciones al plan`.
+- [x] Cierre como en 1.6. Commit `feat: sumar merienda y colaciones al plan`.
 
 ---
 
@@ -189,19 +189,20 @@ assert.deepEqual(diferencias(filas, filasDesdeLocal(localDesdeFilas(filas), fila
 - `PASOS_PORCIONES` = `[0.5, 1, 2, …, 12]`; `siguientePorcion(porciones, paso)` → número o `null` en los límites; `textoPorciones(porciones)` → "½ porción" | "1 porción" | "6 porciones".
 - `cambiarPorciones(id, semana, dia, franja, porciones)` en `storage.js` y en `usePlanSemanal`.
 - `macrosDelDia` multiplica por las porciones y redondea al final, no en cada comida.
-- `porcionesEnElPlan(plan)` → `Map` de id → `{ veces, porciones }`; `armarListaCompras` usa las porciones para las cantidades y las veces para el "×2" del texto.
+- `porcionesEnElPlan(plan)` → `Map` de id → las porciones de cada comida, `[1, 2]`; `armarListaCompras` usa cuántas son para el "×2" del texto.
+- `porcionesACocinar(porciones, personas, calorias)` → lo propio más 1 por cada uno de los demás, o lo mismo para todos si `esPorcionChica(porciones, calorias)` (3 o más, de menos de 200 kcal).
 
-- [ ] Pruebas: 6 porciones de 135 kcal dan 810; `6 × 2 personas ÷ rinde 4` = 3 veces los ingredientes; la misma receta con ½ el lunes y 2 el jueves suma 2,5; mover y repetir conservan las porciones; `siguientePorcion(12, 1)` y `siguientePorcion(0.5, -1)` dan `null`.
-- [ ] Verlas fallar, programar, verlas pasar.
+- [x] Pruebas: 6 porciones de 135 kcal dan 810; 6 porciones para 2 personas son 7, o 12 si son chicas; la misma receta con ½ el lunes y 2 el jueves suma 2,5; mover y repetir conservan las porciones; `siguientePorcion(12, 1)` y `siguientePorcion(0.5, -1)` dan `null`.
+- [x] Verlas fallar, programar, verlas pasar.
 
 ## 3.2. En pantalla
 **Archivos:** nuevo `src/components/PorcionesPlan.jsx`; `Planificador.jsx`, `ListaCompras.jsx`, `App.jsx`, `style.css`.
 
-- [ ] `PorcionesPlan({ porciones, nombre, abierto, onAbrir, onCerrar, onCambiar })`: la etiqueta y, abierta, "Porciones por persona" con − y +. Una sola abierta a la vez. Se cierra al tocar afuera o con Escape, y el foco vuelve a la etiqueta. El número se anuncia a los lectores de pantalla. En los límites, el botón queda `aria-disabled`.
-- [ ] Tocar la etiqueta o los botones no empieza un arrastre.
-- [ ] Hasta la parte 4, el aviso provisorio de la receta (`avisoPorciones`) recibe `porciones × personas`, para no contradecir a la lista.
-- [ ] "Una porción de cada receta por persona" en la lista pasa a "Con las porciones de tu plan".
-- [ ] Recorrido: subir de 1 a 6 con los ingredientes tildados muestra un solo aviso; "Deshacer" vuelve a tildarlos; bajar a 1 los tilda solo.
+- [x] `PorcionesPlan({ porciones, nombre, abierto, onAbrir, onCerrar, onCambiar })`: la etiqueta y, abierta, "¿Cuánto comés vos?" con − y +, y abajo el aviso de porción chica. Una sola abierta a la vez. Se cierra al tocar afuera o con Escape, y el foco vuelve a la etiqueta. El número se anuncia a los lectores de pantalla. En los límites, el botón queda `aria-disabled`.
+- [x] Tocar la etiqueta o los botones no empieza un arrastre.
+- [x] Hasta la parte 4, el aviso provisorio de la receta (`avisoPorciones`) recibe `porcionesACocinar(…)`, para no contradecir a la lista.
+- [x] "Una porción de cada receta por persona" en la lista pasa a "Con las porciones de tu plan" y, con más de una persona, "Vos, lo de tu plan. El resto, una porción común".
+- [x] Recorrido: subir de 1 a 6 con los ingredientes tildados muestra un solo aviso; "Deshacer" vuelve a tildarlos; bajar a 1 los tilda solo.
 - [ ] Cierre como en 1.6. Commit `feat: elegir las porciones de cada comida`.
 
 ---
@@ -236,7 +237,7 @@ const casos = [
 ## 4.2. En la receta
 **Archivos:** `ModalReceta.jsx`, `App.jsx`, `style.css`; se saca `avisoPorciones` de `porciones.js` y sus pruebas.
 
-- [ ] `ModalReceta` recibe `porcionesIniciales`: desde el plan, `porciones × personas`; si no, lo que rinde. Cambian de a 1, de 1 a 144; ½ baja o sube a 1. Cada vez que se abre, empieza de nuevo.
+- [ ] `ModalReceta` recibe `porcionesIniciales`: desde el plan, `porcionesACocinar(…)`; si no, lo que rinde. Cambian de a 1, de 1 a 144; ½ baja o sube a 1. Cada vez que se abre, empieza de nuevo.
 - [ ] − "2 porciones" + al lado de "Ingredientes". Sin `servings`, no aparecen.
 - [ ] Si no es la cantidad original, antes de los pasos: "Los pasos mencionan las cantidades originales, para 4 porciones."
 - [ ] Cierre como en 1.6. Commit `feat: ver la receta con tus cantidades`.

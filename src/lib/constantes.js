@@ -24,5 +24,5 @@ export function describirFranja(dia, franja) {
     return `${nombreDia} · ${nombreFranja}`;
 }
 
-// Máximo de "Cocino para N personas" en la lista de compras
+// Máximo de "¿Para cuántos comprás?" en la lista de compras
 export const MAX_PERSONAS = 12;

@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { SIMPLES, buscarSimples, crearSimple, crearSimpleEscrito, esSimple, nombreSimple, validarSimple } from "../src/lib/simples.js";
 import { macrosDelDia } from "../src/lib/macros.js";
-import { vecesEnElPlan } from "../src/lib/listaCompras.js";
+import { porcionesEnElPlan } from "../src/lib/listaCompras.js";
 import { describirCantidad } from "../src/lib/semana.js";
 import { diferencias, filasDesdeLocal, localDesdeFilas } from "../src/lib/datosCuenta.js";
 
@@ -103,8 +103,14 @@ caso("escrito sin calorías: falta el dato. Sin macros: suman las calorías y se
     assert.equal(macrosDelDia(dia({ merienda: [receta("simple:x")] }), recetas).sinDatos, 1);
 });
 
+caso("las porciones de lo simple multiplican sus calorías", () => {
+    const total = macrosDelDia(dia({ colaciones: [{ ...banana, porciones: 2 }] }), new Map());
+    assert.equal(total.calorias, 210);
+    assert.equal(total.carbohidratos, 54);
+});
+
 caso("lo simple no se pide como receta ni va a la lista de compras", () => {
-    assert.deepEqual([...vecesEnElPlan({ lunes: dia({ almuerzo: [receta("1")], colaciones: [banana] }) })], [["1", 1]]);
+    assert.deepEqual([...porcionesEnElPlan({ lunes: dia({ almuerzo: [receta("1")], colaciones: [banana] }) })], [["1", [1]]]);
 });
 
 caso("con algo simple se cuentan comidas, no recetas", () => {

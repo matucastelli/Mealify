@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { getPlanes, asignarReceta, crearPlanVacio, eliminarReceta, guardarPlan, insertarReceta, moverReceta } from "../lib/storage.js";
+import { getPlanes, asignarReceta, cambiarPorciones, crearPlanVacio, eliminarReceta, guardarPlan, insertarReceta, moverReceta } from "../lib/storage.js";
 import { guardarEnCuenta, useDatosTraidos } from "./useSincronizacion.js";
 
 const VACIO = crearPlanVacio();
@@ -41,10 +41,15 @@ export function usePlanSemanal(semana) {
         return seMovio;
     }
 
+    function elegirPorciones(id, { semana, dia, franja }, porciones) {
+        cambiarPorciones(id, semana, dia, franja, porciones);
+        actualizar();
+    }
+
     function reemplazar(enSemana, nuevoPlan) {
         guardarPlan(enSemana, nuevoPlan);
         actualizar();
     }
 
-    return { planes, plan: planes[semana] ?? VACIO, asignar, eliminar, restaurar, mover, reemplazar };
+    return { planes, plan: planes[semana] ?? VACIO, asignar, eliminar, restaurar, mover, elegirPorciones, reemplazar };
 }
