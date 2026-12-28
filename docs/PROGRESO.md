@@ -94,6 +94,12 @@ Al terminar las etapas A y B, prender las cuentas para todos siguiendo "Lanzamie
 - 2026-10-15: la lista de compras tiene una fila por ingrediente (la clave guardada pasó de `nombre|unidad` a `nombre`, con migración automática en `storage.js`). Todo se suma en g, ml o unidades y se muestra el paquete a comprar (aproximado: tabla chica de ingredientes comunes en `src/lib/paquetes.js` y tamaños genéricos para el resto; especias, "1 paquete"). En chico va "Necesitás ~X" y las recetas de origen. Al pasar a español (commit 7), nada de cucharadas ni cucharaditas como medida de compra.
 - 2026-10-12: los commits se hacen en el orden del plan; aunque aparezca algo de un commit posterior (por ejemplo la grilla de favoritos, del 9), no se adelanta.
 
+## Legal, antes del lanzamiento (revisado el 2026-12-28; no reemplaza a un abogado)
+- **Privacidad:** falta el texto que exige la Resolución AAIP 14/2018 (art. 3), quién es el responsable y su domicilio, qué datos son opcionales y qué pasa si no se cargan.
+- **Registro Nacional de Bases de Datos Personales (AAIP):** por cómo define la AAIP "destinada a dar informes", la base de Mealify parece alcanzada. El trámite lo hace el usuario por TAD; conviene consultarlo antes.
+- **Términos de uso:** no hay. Página corta: valores nutricionales estimados, alergias, no reemplaza a un profesional, recetas de terceros, edad mínima.
+- **Spoonacular** ([términos](https://spoonacular.com/food-api/terms)): el plan gratis exige un link a su página, que falta. Solo deja guardar las recetas 1 hora y con permiso escrito; id, título e imagen, sin límite. Hoy se guardan 30 días en la CDN (`api/_lib/traducirRespuesta.js`), hasta 50 en cada dispositivo (`src/lib/cacheRecetas.js`) y en `mocks/`, que es público en GitHub. Sin esa copia se gasta más cuota: decidir con el usuario, empezando por pedirles permiso.
+
 ## Pendientes para la otra compu
 - En DESKTOP-PA57B7I quedaron dos mocks sin subir, a propósito (el usuario decidió no subirlos): `mocks/detalle_n_633548.json` y `mocks/detalle_es_n_633548.json`. No commitearlos.
 - En LAPTOP-2UJ4PI2A, agregar al `.env` las tres claves de Supabase: `VITE_SUPABASE_URL`, `VITE_SUPABASE_CLAVE_PUBLICABLE` y `SUPABASE_CLAVE_SECRETA` (están en el panel de Supabase). En DESKTOP-PA57B7I y en Vercel ya están.
@@ -113,6 +119,7 @@ Al terminar las etapas A y B, prender las cuentas para todos siguiendo "Lanzamie
 
 ## Bitácora
 ### 2026-12-28
+- Privacidad: edad mínima de 15 años, y permiso de un adulto para menores de 18 (pedido del usuario). Falta el PR.
 - PR #34 (B3) mergeado y revisado en producción. Terminó la etapa B del plan de la crítica.
 - B3: × para limpiar la búsqueda, filtros siempre a la vista, cantidad de recetas, la búsqueda vacía no hace nada, mensajes distintos sin conexión y con falla del servidor, y avisos para lectores de pantalla.
 - PR #33 (B2) mergeado y revisado en producción.
