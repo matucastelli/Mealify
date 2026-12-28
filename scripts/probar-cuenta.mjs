@@ -5,6 +5,8 @@ import assert from "node:assert/strict";
 import { aplicarCambio, asignarOrdenes, diferencias, filasDesdeCuenta, filasDesdeLocal, limpiezaDeCompras, localDesdeFilas, tieneDatos } from "../src/lib/datosCuenta.js";
 import { crearSincronizador } from "../src/lib/sincronizar.js";
 import { crearMigrador, decidirMigracion, describirGuardado, describirPerdidas } from "../src/lib/migracion.js";
+import { crearNube } from "../src/lib/nube.js";
+import { crearPlanVacio } from "../src/lib/storage.js";
 
 let fallas = 0;
 async function caso(nombre, prueba) {
@@ -19,17 +21,27 @@ async function caso(nombre, prueba) {
 
 const clonar = (valor) => JSON.parse(JSON.stringify(valor));
 const receta = (id) => ({ id, title: `Receta ${id}`, image: `https://img/${id}.jpg`, imageType: "jpg", dishTypes: ["dinner"] });
-const DIAS = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"];
-const planVacio = () => Object.fromEntries(DIAS.map(dia => [dia, { desayuno: [], almuerzo: [], cena: [] }]));
-const vacios = () => ({ favoritos: [], plan: planVacio(), marcadas: [], ocultas: [], personas: 1, perfil: null, perfilOmitido: false, pesos: [] });
+const PASADA = "2026-12-21";
+const ESTA = "2026-12-28";
+const PROXIMA = "2027-01-04";
+const item = (id, porciones = 1) => ({ id, porciones });
+const banana = { id: "simple:banana", porciones: 2, simple: { nombre: "Banana", calorias: 105, proteinas: 1.3, grasas: 0.4, carbohidratos: 27 } };
+const vacios = () => ({ favoritos: [], planes: {}, compras: {}, personas: 1, perfil: null, perfilOmitido: false, pesos: [] });
+
+// Un plan con esas recetas: { lunes: { cena: ["10"] } }
+function planCon(comidas) {
+    const plan = crearPlanVacio();
+    for (const [dia, franjas] of Object.entries(comidas)) {
+        for (const [franja, ids] of Object.entries(franjas)) plan[dia][franja] = ids.map(id => typeof id === "string" ? item(id) : id);
+    }
+    return plan;
+}
 
 function completos() {
     const datos = vacios();
     datos.favoritos = [receta(30), receta(10), receta(20)];
-    datos.plan.lunes.cena = ["10", "30", "20"];
-    datos.plan.domingo.desayuno = ["10"];
-    datos.marcadas = ["huevo", "pollo, sin piel"];
-    datos.ocultas = ["sal \"fina\""];
+    datos.planes[ESTA] = planCon({ lunes: { cena: ["10", item("30", 2), "20"] }, domingo: { desayuno: ["10"] } });
+    datos.compras[ESTA] = { marcadas: ["huevo", "pollo, sin piel"], ocultas: ["sal \"fina\""] };
     datos.personas = 3;
     datos.pesos = [{ fecha: "2026-10-01", kg: 80 }, { fecha: "2026-11-01", kg: 78.5 }];
     datos.perfil = { sexo: "mujer", edad: 30, altura: 165, peso: 78.5, actividad: "ligera", meta: "bajar", reparto: { proteinaPorKg: 2, grasasPct: 30 } };
@@ -44,8 +56,8 @@ await caso("ida y vuelta de cada dato, sin cambiar la forma de localStorage", ()
 });
 
 await caso("ids: string en el plan y número en favoritos", () => {
-    const { plan, favoritos } = localDesdeFilas(filasDesdeLocal(completos()));
-    assert.equal(typeof plan.lunes.cena[0], "string");
+    const { planes, favoritos } = localDesdeFilas(filasDesdeLocal(completos()));
+    assert.equal(typeof planes[ESTA].lunes.cena[0].id, "string");
     assert.equal(typeof favoritos[0].id, "number");
 });
 
@@ -69,18 +81,22 @@ await caso("compras guardadas con nombres de antes: se juntan y en la cuenta no 
     const tablas = {
         ...filasDesdeLocal(vacios()),
         compras: [
-            { clave: "catsup", estado: "marcada" },
-            { clave: "extra virgin olive oil", estado: "oculta" },
-            { clave: "huevo", estado: "marcada" },
-            { clave: "olive oil", estado: "marcada" },
+            { semana: ESTA, clave: "catsup", estado: "marcada" },
+            { semana: ESTA, clave: "extra virgin olive oil", estado: "oculta" },
+            { semana: ESTA, clave: "huevo", estado: "marcada" },
+            { semana: ESTA, clave: "olive oil", estado: "marcada" },
+            { semana: PROXIMA, clave: "olive oil", estado: "marcada" },
         ],
     };
     const filas = filasDesdeCuenta(tablas);
-    const { marcadas, ocultas } = localDesdeFilas(filas);
-    assert.deepEqual({ marcadas, ocultas }, { marcadas: ["huevo", "ketchup"], ocultas: ["olive oil"] });
+    assert.deepEqual(localDesdeFilas(filas).compras, {
+        [ESTA]: { marcadas: ["huevo", "ketchup"], ocultas: ["olive oil"] },
+        // La misma compra en otra semana es otra
+        [PROXIMA]: { marcadas: ["olive oil"], ocultas: [] },
+    });
 
     const guardadas = limpiezaDeCompras(tablas).reduce(aplicarCambio, tablas).compras;
-    const ordenadas = (compras) => [...compras].sort((a, b) => a.clave.localeCompare(b.clave));
+    const ordenadas = (compras) => [...compras].sort((a, b) => (a.semana + a.clave).localeCompare(b.semana + b.clave));
     assert.deepEqual(ordenadas(guardadas), ordenadas(filas.compras));
     assert.deepEqual(limpiezaDeCompras({ ...tablas, compras: guardadas }), []);
 });
@@ -118,9 +134,9 @@ await caso("aplicar las diferencias lleva de unas filas a las otras", () => {
     const antes = filasDesdeLocal(completos());
     const datos = completos();
     datos.favoritos.splice(1, 1);
-    datos.plan.martes.cena = [datos.plan.lunes.cena.shift()];
-    datos.marcadas = [];
-    datos.ocultas.unshift("huevo");
+    datos.planes[ESTA].martes.cena = [datos.planes[ESTA].lunes.cena.shift()];
+    datos.planes[PROXIMA] = planCon({ jueves: { colaciones: [banana] } });
+    datos.compras[ESTA] = { marcadas: [], ocultas: ["huevo", ...datos.compras[ESTA].ocultas] };
     datos.perfil.meta = "subir";
     const despues = filasDesdeLocal(datos, antes);
     const cambios = diferencias(antes, despues);
@@ -132,7 +148,84 @@ await caso("aplicar las diferencias lleva de unas filas a las otras", () => {
 
 await caso("personas y \"Ahora no\" no cuentan como datos", () => {
     assert.equal(tieneDatos(filasDesdeLocal({ ...vacios(), personas: 4, perfilOmitido: true })), false);
-    assert.equal(tieneDatos(filasDesdeLocal({ ...vacios(), marcadas: ["huevo"] })), true);
+    assert.equal(tieneDatos(filasDesdeLocal({ ...vacios(), compras: { [ESTA]: { marcadas: ["huevo"], ocultas: [] } } })), true);
+});
+
+await caso("varias semanas, porciones y cosas simples: ida y vuelta", () => {
+    const datos = completos();
+    datos.planes = {
+        [PASADA]: planCon({ lunes: { cena: ["10"] } }),
+        [ESTA]: datos.planes[ESTA],
+        [PROXIMA]: planCon({ lunes: { merienda: [item("7", 0.5)], colaciones: [banana] } }),
+    };
+    datos.compras[PROXIMA] = { marcadas: ["huevo"], ocultas: [] };
+    const filas = filasDesdeLocal(datos);
+    assert.deepEqual(localDesdeFilas(filas), datos);
+    // jsonb devuelve las propiedades en otro orden
+    const desordenadas = clonar(filas);
+    desordenadas.plan.forEach(fila => { if (fila.simple) fila.simple = Object.fromEntries(Object.entries(fila.simple).reverse()); });
+    assert.deepEqual(diferencias(filasDesdeCuenta(desordenadas), filas), []);
+});
+
+await caso("una comida que esta versión no conoce no se muestra ni se borra de la cuenta", () => {
+    const filas = filasDesdeLocal(completos());
+    filas.plan.push({ semana: ESTA, dia: "lunes", franja: "sobremesa", receta_id: "5", orden: 0, porciones: 1, simple: null });
+    const datos = localDesdeFilas(filas);
+    assert.deepEqual(datos, completos());
+    assert.deepEqual(diferencias(filas, filasDesdeLocal(datos, filas)), []);
+});
+
+await caso("dos años de semanas se comparan rápido", () => {
+    const datos = vacios();
+    let ids = 0;
+    for (let i = 0; i < 104; i++) {
+        const semana = new Date(Date.UTC(2026, 0, 5 + i * 7)).toISOString().slice(0, 10);
+        datos.planes[semana] = planCon(Object.fromEntries(["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"]
+            .map(dia => [dia, { desayuno: [String(++ids)], almuerzo: [String(++ids)], cena: [String(++ids)] }])));
+    }
+    const filas = filasDesdeLocal(datos);
+    const inicio = performance.now();
+    assert.deepEqual(diferencias(filas, filasDesdeLocal(datos, filas)), []);
+    assert.ok(performance.now() - inicio < 250, `tardó ${Math.round(performance.now() - inicio)} ms`);
+});
+
+// ---------- Pedidos a Supabase ----------
+
+// Cliente simulado con el límite de 1.000 filas por pedido
+function crearCliente(tablas = {}) {
+    const pedidos = [];
+    function desde(tabla) {
+        const consulta = { rango: [0, 999] };
+        const respuesta = () => ({ data: consulta.datos ?? (tablas[tabla] ?? []).slice(consulta.rango[0], Math.min(consulta.rango[1], consulta.rango[0] + 999) + 1), error: null });
+        Object.assign(consulta, {
+            select: () => consulta, eq: () => consulta, order: () => consulta, retry: () => consulta, abortSignal: () => Promise.resolve(respuesta()),
+            range(a, b) { consulta.rango = [a, b]; pedidos.push([tabla, a]); return consulta; },
+            upsert(filas) { consulta.datos = []; pedidos.push(filas); return consulta; },
+        });
+        return consulta;
+    }
+    return { pedidos, from: desde };
+}
+
+await caso("más de 1.000 filas llegan todas", async () => {
+    const plan = Array.from({ length: 2350 }, (_, i) => ({ semana: ESTA, dia: "lunes", franja: "cena", receta_id: String(i), orden: i, porciones: 1, simple: null }));
+    const cliente = crearCliente({ plan });
+    const filas = await crearNube(cliente).traer("ana");
+    assert.equal(filas.plan.length, 2350);
+    assert.deepEqual(cliente.pedidos.filter(([tabla]) => tabla === "plan").map(([, a]) => a), [0, 1000, 2000]);
+});
+
+await caso("agregar una receta y mover otra a la vez no le borra las porciones a la que se movió", async () => {
+    const antes = filasDesdeLocal(completos());
+    const datos = completos();
+    const cena = datos.planes[ESTA].lunes.cena;
+    cena.unshift(cena.pop());
+    datos.planes[ESTA].martes.cena.push(item("99", 3));
+    const cliente = crearCliente();
+    for (const cambio of diferencias(antes, filasDesdeLocal(datos, antes))) await crearNube(cliente).guardar("ana", cambio);
+    assert.equal(cliente.pedidos.length, 2);
+    assert.deepEqual(cliente.pedidos.map(filas => "porciones" in filas[0]).sort(), [false, true]);
+    cliente.pedidos.forEach(filas => assert.equal(new Set(filas.map(fila => Object.keys(fila).sort().join())).size, 1));
 });
 
 // ---------- Sincronización ----------
@@ -166,7 +259,10 @@ function crearCuenta(datos = vacios()) {
         async reemplazarPlan(plan, compras) {
             await cuenta.paso();
             cuenta.guardados.push("reemplazarPlan");
-            cuenta.filas = { ...cuenta.filas, plan: clonar(plan), compras: clonar(compras) };
+            // Como la función de la base: solo las semanas que vienen en el plan
+            const semanas = plan.map(fila => fila.semana);
+            const demas = (filas) => filas.filter(fila => !semanas.includes(fila.semana));
+            cuenta.filas = { ...cuenta.filas, plan: [...demas(cuenta.filas.plan), ...clonar(plan)], compras: [...demas(cuenta.filas.compras), ...clonar(compras)] };
         },
         datos: () => localDesdeFilas(cuenta.filas),
     };
@@ -235,7 +331,7 @@ await caso("muchos cambios seguidos llegan completos y en orden", async () => {
     d.sinc.conectar("ana");
     await d.sinc.terminar();
     for (let i = 0; i < 20; i++) {
-        d.cambiar(datos => { datos.plan.lunes.cena.push(String(100 + i)); datos.plan.lunes.cena.sort(() => (i % 2 ? 1 : -1)); });
+        d.cambiar(({ planes }) => { planes[ESTA].lunes.cena.push(item(String(100 + i))); planes[ESTA].lunes.cena.sort(() => (i % 2 ? 1 : -1)); });
         if (i % 4 === 0) await esperar();
     }
     await d.sinc.terminar();
@@ -279,11 +375,11 @@ await caso("si se guarda solo una parte, queda como la cuenta", async () => {
     d.sinc.conectar("ana");
     await d.sinc.terminar();
     cuenta.rechazar = "plan";
-    d.cambiar(datos => { datos.favoritos.push(receta(40)); datos.plan.lunes.almuerzo.push("40"); });
+    d.cambiar(datos => { datos.favoritos.push(receta(40)); datos.planes[ESTA].lunes.almuerzo.push(item("40")); });
     await d.sinc.terminar();
     assert.deepEqual(d.datos, cuenta.datos());
     assert.equal(d.datos.favoritos.length, 4);
-    assert.deepEqual(d.datos.plan.lunes.almuerzo, []);
+    assert.deepEqual(d.datos.planes[ESTA].lunes.almuerzo, []);
 });
 
 await caso("una copia borrada por otra pestaña no vacía la cuenta", async () => {
@@ -319,18 +415,18 @@ await caso("si otra pestaña entró con otra cuenta, no se mezclan los datos", a
     const d = crearDispositivo(cuenta);
     d.sinc.conectar("ana");
     await d.sinc.terminar();
-    d.datos = { ...vacios(), marcadas: ["de beto"] };
+    d.datos = { ...vacios(), compras: { [ESTA]: { marcadas: ["de beto"], ocultas: [] } } };
     d.dueno = "beto";
     d.sinc.refrescar();
-    d.cambiar(datos => datos.marcadas.push("otra de beto"));
+    d.cambiar(datos => datos.compras[ESTA].marcadas.push("otra de beto"));
     await d.sinc.terminar();
     assert.deepEqual(cuenta.datos(), completos());
-    assert.deepEqual(d.datos.marcadas, ["de beto", "otra de beto"]);
+    assert.deepEqual(d.datos.compras[ESTA].marcadas, ["de beto", "otra de beto"]);
 });
 
 await caso("cambiar de cuenta con un pedido en curso descarta la respuesta vieja", async () => {
     const deAna = crearCuenta(completos());
-    const deBeto = crearCuenta({ ...vacios(), marcadas: ["pan"] });
+    const deBeto = crearCuenta({ ...vacios(), compras: { [ESTA]: { marcadas: ["pan"], ocultas: [] } } });
     let soltar;
     deAna.demora = new Promise(resolver => { soltar = resolver; });
     const cuentas = { ana: deAna, beto: deBeto };
@@ -342,7 +438,7 @@ await caso("cambiar de cuenta con un pedido en curso descarta la respuesta vieja
     soltar();
     await d.sinc.terminar();
     await esperar();
-    assert.deepEqual(d.datos, { ...vacios(), marcadas: ["pan"] });
+    assert.deepEqual(d.datos, { ...vacios(), compras: { [ESTA]: { marcadas: ["pan"], ocultas: [] } } });
     assert.equal(d.dueno, "beto");
 });
 
@@ -362,8 +458,8 @@ await caso("si no cambió nada no se vuelve a dibujar", async () => {
 function deLaCuenta() {
     const datos = vacios();
     datos.favoritos = [receta(30), receta(70)];
-    datos.plan.martes.almuerzo = ["70"];
-    datos.marcadas = ["arroz"];
+    datos.planes[ESTA] = planCon({ martes: { almuerzo: ["70"] } });
+    datos.compras[ESTA] = { marcadas: ["arroz"], ocultas: [] };
     datos.pesos = [{ fecha: "2026-10-01", kg: 82 }];
     datos.perfil = { ...completos().perfil, peso: 82, reparto: null };
     return datos;
@@ -381,8 +477,7 @@ await caso("qué hacer según lo que hay de cada lado", () => {
     assert.equal(decidir(completos(), completos()).accion, "cargar");
     assert.deepEqual(decidir(completos(), deLaCuenta()), {
         accion: "preguntar",
-        planes: { cuenta: { recetas: 1, dias: "martes" }, dispositivo: { recetas: 4, dias: "lunes y domingo" } },
-        marcado: "cuenta",
+        planes: { cuenta: { recetas: 1, semanas: 1, dias: "martes" }, dispositivo: { recetas: 4, semanas: 1, dias: "lunes y domingo" } },
         // Los favoritos se suman: no se pierde ninguno
         perdidas: { pesos: 2, perfil: true, compras: 3 },
     });
@@ -390,19 +485,43 @@ await caso("qué hacer según lo que hay de cada lado", () => {
     assert.equal(decidir(conOtrosFavoritos, completos()).accion, "cargar");
 });
 
-await caso("sin planes para elegir solo informa; con el de la cuenta vacío, viene marcado el del dispositivo", () => {
-    assert.equal(decidir({ ...completos(), plan: planVacio() }, deLaCuenta()).planes, null);
-    assert.equal(decidir({ ...completos(), plan: deLaCuenta().plan }, deLaCuenta()).planes, null);
-    const conCuentaSinPlan = decidir(completos(), { ...deLaCuenta(), plan: planVacio() });
-    assert.equal(conCuentaSinPlan.marcado, "dispositivo");
-    assert.deepEqual(conCuentaSinPlan.planes.cuenta, { recetas: 0, dias: "" });
+await caso("sin semanas distintas no hay plan para elegir: solo informa", () => {
+    assert.equal(decidir({ ...completos(), planes: {} }, deLaCuenta()).planes, null);
+    assert.equal(decidir({ ...completos(), planes: deLaCuenta().planes }, deLaCuenta()).planes, null);
+    // La cuenta no tiene plan esa semana: el del dispositivo se suma, con lo tildado
+    const conCuentaSinPlan = decidir(completos(), { ...deLaCuenta(), planes: {}, compras: {} });
+    assert.equal(conCuentaSinPlan.planes, null);
+    assert.equal(conCuentaSinPlan.perdidas.compras, 0);
+});
+
+await caso("semanas que están en un solo lado: se suman sin preguntar", async () => {
+    const enCuenta = { ...vacios(), planes: { [PASADA]: planCon({ lunes: { cena: ["1"] } }) }, compras: { [PASADA]: { marcadas: ["pan"], ocultas: [] } } };
+    const enDispositivo = { ...vacios(), planes: { [PROXIMA]: planCon({ martes: { cena: ["2"] } }) }, compras: { [PROXIMA]: { marcadas: ["arroz"], ocultas: [] } } };
+    const cuenta = crearCuenta(enCuenta);
+    const d = crearDispositivo(cuenta, enDispositivo);
+    await d.migrador.empezar("ana");
+    await d.sinc.terminar();
+    const esperado = { ...vacios(), planes: { ...enCuenta.planes, ...enDispositivo.planes }, compras: { ...enCuenta.compras, ...enDispositivo.compras } };
+    assert.deepEqual([d.pregunta, d.subidas, d.datos, cuenta.datos()], [null, 1, esperado, esperado]);
+});
+
+await caso("elegir el plan del dispositivo no toca las semanas que tiene solo la cuenta", async () => {
+    const pasada = planCon({ lunes: { cena: ["1"] } });
+    const [dePlan, deDispositivo] = [planCon({ lunes: { cena: ["2"] } }), planCon({ lunes: { cena: ["3"] }, martes: { cena: ["3"] } })];
+    const cuenta = crearCuenta({ ...vacios(), planes: { [PASADA]: pasada, [ESTA]: dePlan, [PROXIMA]: dePlan }, compras: { [PASADA]: { marcadas: ["pan"], ocultas: [] }, [ESTA]: { marcadas: ["arroz"], ocultas: [] } } });
+    const d = crearDispositivo(cuenta, { ...vacios(), planes: { [ESTA]: deDispositivo, [PROXIMA]: deDispositivo } });
+    await d.migrador.empezar("ana");
+    assert.deepEqual(d.pregunta.planes, { cuenta: { recetas: 2, semanas: 2, dias: "" }, dispositivo: { recetas: 4, semanas: 2, dias: "" } });
+    await d.migrador.elegir("dispositivo");
+    await d.sinc.terminar();
+    const esperado = { ...vacios(), planes: { [PASADA]: pasada, [ESTA]: deDispositivo, [PROXIMA]: deDispositivo }, compras: { [PASADA]: { marcadas: ["pan"], ocultas: [] } } };
+    assert.deepEqual([d.datos, cuenta.datos()], [esperado, esperado]);
 });
 
 await caso("días y pérdidas en palabras", () => {
     const dias = (...lista) => {
         const datos = completos();
-        datos.plan = planVacio();
-        lista.forEach(dia => datos.plan[dia].cena.push("1"));
+        datos.planes[ESTA] = planCon(Object.fromEntries(lista.map(dia => [dia, { cena: ["1"] }])));
         return decidir(datos, deLaCuenta()).planes.dispositivo.dias;
     };
     assert.equal(dias("lunes", "martes", "miercoles", "jueves"), "lunes a jueves");
@@ -420,7 +539,7 @@ await caso("lo guardado en el dispositivo, en palabras", () => {
     const siYaTiene = " Si ya tiene datos, te avisamos antes de borrar algo.";
     assert.equal(describirGuardado(vacios()), "");
     assert.equal(describirGuardado(completos()), `Tenés 3 favoritos, un plan, 2 registros de peso y tu perfil guardados acá. Entrá y los pasamos a tu cuenta.${siYaTiene}`);
-    assert.equal(describirGuardado({ ...vacios(), plan: completos().plan }), `Tenés un plan guardado acá. Entrá y lo pasamos a tu cuenta.${siYaTiene}`);
+    assert.equal(describirGuardado({ ...vacios(), planes: completos().planes }), `Tenés un plan guardado acá. Entrá y lo pasamos a tu cuenta.${siYaTiene}`);
     assert.equal(describirGuardado({ ...vacios(), favoritos: [receta(1)] }), "Tenés 1 favorito guardado acá. Entrá y lo pasamos a tu cuenta.");
     assert.equal(describirGuardado({ ...vacios(), favoritos: [receta(1), receta(2)] }), "Tenés 2 favoritos guardados acá. Entrá y los pasamos a tu cuenta.");
 });
@@ -512,8 +631,8 @@ await caso("seguir con el plan del dispositivo: viaja con sus compras y el resto
     await d.migrador.empezar("ana");
     await d.migrador.elegir("dispositivo");
     await d.sinc.terminar();
-    const { plan, marcadas, ocultas } = completos();
-    const esperado = { ...deLaCuenta(), favoritos: sumados(), plan, marcadas, ocultas };
+    const { planes, compras } = completos();
+    const esperado = { ...deLaCuenta(), favoritos: sumados(), planes, compras };
     assert.deepEqual([d.datos, cuenta.datos()], [esperado, esperado]);
     assert.deepEqual(cuenta.guardados, ["poner favoritos", "reemplazarPlan"]);
 });

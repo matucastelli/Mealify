@@ -41,12 +41,15 @@ const ERROR_DE_FUNCION = "P0001";
 
 const receta = (id) => ({ id, title: "Pollo Turbo", image: "https://img.spoonacular.com/recipes/663971-312x231.jpg", imageType: "jpg" });
 
+const PASADA = "2026-12-21";
+const ESTA = "2026-12-28";
+
 // Una fila de cada tabla, un cambio válido y la columna que identifica la fila
 const TABLAS = {
     perfiles: { fila: { sexo: "mujer", edad: 30, altura: 165, actividad: "ligera", meta: "mantener" }, cambio: { edad: 31 } },
     favoritos: { fila: { receta_id: "663971", receta: receta(663971) }, cambio: { creado: "2026-01-01T00:00:00Z" } },
-    plan: { fila: { dia: "lunes", franja: "cena", receta_id: "663971", orden: 0 }, cambio: { orden: 5 } },
-    compras: { fila: { clave: "chicken", estado: "marcada" }, cambio: { estado: "oculta" } },
+    plan: { fila: { semana: ESTA, dia: "lunes", franja: "cena", receta_id: "663971", orden: 0 }, cambio: { orden: 5, porciones: 2 } },
+    compras: { fila: { semana: ESTA, clave: "chicken", estado: "marcada" }, cambio: { estado: "oculta" } },
     pesos: { fila: { fecha: "2026-12-01", kg: 60.5 }, cambio: { kg: 61 } },
 };
 
@@ -107,10 +110,26 @@ try {
         await rechazado(cliente.from("perfiles").insert({ personas: 13 }), VALIDACION);
         await rechazado(cliente.from("perfiles").insert({ reparto: { proteinaPorKg: 9, grasasPct: 25 } }), VALIDACION);
         await rechazado(cliente.from("perfiles").insert({ reparto: {} }), VALIDACION);
-        await rechazado(cliente.from("plan").insert({ dia: "feriado", franja: "cena", receta_id: "1" }), VALIDACION);
-        await rechazado(cliente.from("plan").insert({ dia: "lunes", franja: "cena", receta_id: "<script>" }), VALIDACION);
+        const comida = { semana: ESTA, dia: "lunes", franja: "cena", receta_id: "1" };
+        const invalidas = [
+            { dia: "feriado" }, { franja: "sobremesa" }, { receta_id: "<script>" }, { receta_id: "simple:Con Mayúscula" },
+            // Un martes, y porciones que la app no ofrece
+            { semana: "2026-12-29" }, { porciones: 0 }, { porciones: 1.5 }, { porciones: 13 }, { simple: { nombre: "x".repeat(600) } },
+        ];
+        for (const invalida of invalidas) await rechazado(cliente.from("plan").insert({ ...comida, ...invalida }), VALIDACION);
+        await rechazado(cliente.from("compras").insert({ semana: "2026-12-29", clave: "x", estado: "marcada" }), VALIDACION);
         await rechazado(cliente.from("favoritos").insert({ receta_id: "1", receta: receta(2) }), VALIDACION);
         await rechazado(cliente.from("pesos").insert({ fecha: "2026-12-01", kg: 5 }), VALIDACION);
+    });
+
+    await caso("merienda, colaciones y cosas simples se aceptan, y cambiar solo las porciones no las borra", async () => {
+        const banana = { nombre: "Banana", calorias: 105, proteinas: 1.3, grasas: 0.4, carbohidratos: 27 };
+        const clave = { semana: ESTA, dia: "lunes", franja: "colaciones", receta_id: "simple:banana" };
+        await bien(ana.cliente.from("plan").insert([{ ...clave, porciones: 0.5, simple: banana }, { ...clave, franja: "merienda", porciones: 12, simple: banana }]));
+        await bien(ana.cliente.from("plan").upsert([{ ...clave, usuario_id: ana.id, porciones: 3 }], { onConflict: "usuario_id,semana,dia,franja,receta_id" }));
+        const [fila] = await bien(ana.cliente.from("plan").select("porciones, simple").eq("franja", "colaciones"));
+        assert.deepEqual(fila, { porciones: 3, simple: banana });
+        await bien(ana.cliente.from("plan").delete().eq("usuario_id", ana.id));
     });
 
     const datos = {
@@ -119,10 +138,10 @@ try {
         perfil_omitido: false,
         favoritos: [receta(663971), receta(716429)],
         plan: [
-            { dia: "lunes", franja: "cena", receta_id: "663971", orden: 0 },
-            { dia: "lunes", franja: "cena", receta_id: "716429", orden: 1 },
+            { semana: PASADA, dia: "lunes", franja: "cena", receta_id: "663971", orden: 0, porciones: 1, simple: null },
+            { semana: ESTA, dia: "lunes", franja: "cena", receta_id: "716429", orden: 1, porciones: 2, simple: null },
         ],
-        compras: [{ clave: "garlic", estado: "marcada" }],
+        compras: [{ semana: PASADA, clave: "garlic", estado: "marcada" }, { semana: ESTA, clave: "garlic", estado: "marcada" }],
         pesos: [{ fecha: "2026-12-01", kg: 79.4 }, { fecha: "2026-12-20", kg: 78.5 }],
     };
     const contar = async (cliente) => {
@@ -131,7 +150,7 @@ try {
         return cuentas;
     };
     const VACIA = { perfiles: 0, favoritos: 0, plan: 0, compras: 0, pesos: 0 };
-    const LLENA = { perfiles: 1, favoritos: 2, plan: 2, compras: 1, pesos: 2 };
+    const LLENA = { perfiles: 1, favoritos: 2, plan: 2, compras: 2, pesos: 2 };
 
     await caso("importar_datos con un dato inválido al final no deja nada a medias", async () => {
         await rechazado(ana.cliente.rpc("importar_datos", { datos: { ...datos, pesos: [{ fecha: "2026-12-01", kg: 5 }] } }), VALIDACION);
@@ -153,17 +172,17 @@ try {
     });
     await caso("reemplazar_plan con un dato inválido o sin lista deja el plan como estaba", async () => {
         const { cliente } = ana;
-        await rechazado(cliente.rpc("reemplazar_plan", { nuevo_plan: [{ dia: "feriado", franja: "cena", receta_id: "1", orden: 0 }], nuevas_compras: [] }), VALIDACION);
+        await rechazado(cliente.rpc("reemplazar_plan", { nuevo_plan: [{ semana: ESTA, dia: "feriado", franja: "cena", receta_id: "1", orden: 0 }], nuevas_compras: [] }), VALIDACION);
         await rechazado(cliente.rpc("reemplazar_plan", { nuevo_plan: null, nuevas_compras: [] }), ERROR_DE_FUNCION);
         assert.deepEqual(await contar(cliente), LLENA);
     });
-    await caso("reemplazar_plan cambia solo el plan y las compras propias", async () => {
-        await bien(beto.cliente.from("plan").insert({ dia: "martes", franja: "almuerzo", receta_id: "665781" }));
-        const nuevo = [{ dia: "domingo", franja: "almuerzo", receta_id: "638693", orden: 0 }];
+    await caso("reemplazar_plan cambia solo las semanas que recibe, y solo las propias", async () => {
+        await bien(beto.cliente.from("plan").insert({ semana: ESTA, dia: "martes", franja: "almuerzo", receta_id: "665781" }));
+        const nuevo = [{ semana: ESTA, dia: "domingo", franja: "almuerzo", receta_id: "638693", orden: 0, porciones: 0.5, simple: null }];
         await bien(ana.cliente.rpc("reemplazar_plan", { nuevo_plan: nuevo, nuevas_compras: [] }));
-        const plan = await bien(ana.cliente.from("plan").select("dia, franja, receta_id, orden"));
-        assert.deepEqual(plan, nuevo);
-        assert.deepEqual(await contar(ana.cliente), { ...LLENA, plan: 1, compras: 0 });
+        const plan = await bien(ana.cliente.from("plan").select("semana, dia, franja, receta_id, orden, porciones, simple").order("semana"));
+        assert.deepEqual(plan, [datos.plan[0], ...nuevo]);
+        assert.deepEqual(await bien(ana.cliente.from("compras").select("semana, clave, estado")), [datos.compras[0]]);
         assert.equal((await contar(beto.cliente)).plan, 1);
     });
     await caso("sin sesión no se usan las funciones", async () => {

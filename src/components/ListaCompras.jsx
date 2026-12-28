@@ -2,12 +2,14 @@ import { useRef } from "react";
 import { agruparPorPasillo } from "../lib/listaCompras.js";
 import { MAX_PERSONAS } from "../lib/constantes.js";
 import AvisoFaltantes from "./AvisoFaltantes.jsx";
+import SelectorSemana from "./SelectorSemana.jsx";
 
+// Es la de la semana que se ve, la misma que en el plan.
 // `fallidas` son las recetas del plan que no se pudieron traer y `noDisponibles` las que ya no existen:
 // sus ingredientes faltan en la lista, y hay que decirlo.
 // `ingredientes` son todos los del plan. Los limpiados (`ocultas`) no se listan, pero cuentan como
 // comprados: así el avance no se pierde. `faltaMas` son los que se habían comprado y ya no alcanzan
-export default function ListaCompras({ oculto, planVacio, ingredientes: todos, cargando, fallidas, noDisponibles, reintentando, onReintentar, marcadas, ocultas, faltaMas, personas, onCambiarPersonas, onToggleCompra, onLimpiar, onRestaurar, onIrAlPlan }) {
+export default function ListaCompras({ oculto, semana, actual, onCambiarSemana, onAbrirCalendario, onVolver, planVacio, ingredientes: todos, cargando, fallidas, noDisponibles, reintentando, onReintentar, marcadas, ocultas, faltaMas, personas, onCambiarPersonas, onToggleCompra, onLimpiar, onRestaurar, onIrAlPlan }) {
     const titulo = useRef(null);
     const ingredientes = todos.filter(ingrediente => !ocultas.includes(ingrediente.clave));
     const hayMarcados = ingredientes.some(ingrediente => marcadas.includes(ingrediente.clave));
@@ -41,6 +43,7 @@ export default function ListaCompras({ oculto, planVacio, ingredientes: todos, c
                     </div>
                 )}
             </div>
+            <SelectorSemana semana={semana} actual={actual} onCambiar={onCambiarSemana} onAbrirCalendario={onAbrirCalendario} onVolver={onVolver} />
             {!cargando && todos.length > 0 && (
                 <div className="compras-avance" aria-hidden="true">
                     <div style={{ width: `${(comprados / todos.length) * 100}%` }}></div>
@@ -105,7 +108,7 @@ function ContenidoLista({ planVacio, hayFaltantes, ingredientes, cargando, marca
         return (
             <div className="estado-vacio">
                 <i className="fa-solid fa-basket-shopping icono-lista-vacia"></i>
-                <p>{planVacio ? "Agregá recetas al plan para generar tu lista de compras." : "Ya limpiaste todos los ingredientes de tu plan."}</p>
+                <p>{planVacio ? "Agregá recetas a esta semana para generar su lista de compras." : "Ya limpiaste todos los ingredientes de tu plan."}</p>
                 {planVacio && <button className="btn-filtro" onClick={onIrAlPlan}>Ir al plan</button>}
             </div>
         );

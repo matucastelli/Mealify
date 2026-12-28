@@ -5,6 +5,8 @@ import { TABLAS, filasDesdeCuenta, limpiezaDeCompras } from "./datosCuenta.js";
 const ESPERA_MAXIMA = 15000;
 // Las claves de "sacar" viajan en la dirección del pedido, que tiene un largo máximo
 const MAXIMO_POR_PEDIDO = 50;
+// Supabase no devuelve más filas que estas por pedido, y no avisa si quedaron otras
+const FILAS_POR_PARTE = 1000;
 
 // Supabase devuelve los errores en lugar de lanzarlos
 async function pedir(consulta) {
@@ -20,14 +22,34 @@ function armarLista(valores) {
     return `(${valores.map(valor => `"${String(valor).replace(/[\\"]/g, "\\$&")}"`).join(",")})`;
 }
 
+// La librería completa con vacío las columnas que a una fila le faltan y otra trae: mover una receta
+// y agregar otra a la vez le borraría las porciones a la primera. Van juntas solo las que traen lo mismo
+function agruparPorColumnas(filas) {
+    const grupos = new Map();
+    for (const fila of filas) {
+        const columnas = Object.keys(fila).sort().join();
+        grupos.set(columnas, [...(grupos.get(columnas) ?? []), fila]);
+    }
+    return [...grupos.values()];
+}
+
 export function crearNube(cliente) {
-    async function traer(usuarioId) {
-        const tablas = Object.fromEntries(await Promise.all(Object.entries(TABLAS).map(async ([tabla, { columnas, orden }]) => {
+    async function traerTabla(usuarioId, tabla) {
+        const { columnas, orden } = TABLAS[tabla];
+        const filas = [];
+        let parte;
+        do {
             let consulta = cliente.from(tabla).select(columnas.join(",")).eq("usuario_id", usuarioId);
             for (const columna of orden) consulta = consulta.order(columna);
             // Sin reintentos: si no hay conexión, se sabe enseguida
-            return [tabla, await pedir(consulta.retry(false))];
-        })));
+            parte = await pedir(consulta.range(filas.length, filas.length + FILAS_POR_PARTE - 1).retry(false));
+            filas.push(...parte);
+        } while (parte.length === FILAS_POR_PARTE);
+        return filas;
+    }
+
+    async function traer(usuarioId) {
+        const tablas = Object.fromEntries(await Promise.all(Object.keys(TABLAS).map(async tabla => [tabla, await traerTabla(usuarioId, tabla)])));
         try {
             for (const cambio of limpiezaDeCompras(tablas)) await guardar(usuarioId, cambio);
         } catch {
@@ -58,7 +80,7 @@ export function crearNube(cliente) {
         if (accion === "sacar") return sacar(usuarioId, tabla, filas);
         // Los favoritos se ordenan por la hora que les pone la base: en un mismo pedido sería igual para
         // todos y volverían en cualquier orden. Casi siempre es uno solo
-        const tandas = tabla === "favoritos" ? filas.map(fila => [fila]) : [filas];
+        const tandas = tabla === "favoritos" ? filas.map(fila => [fila]) : agruparPorColumnas(filas);
         for (const tanda of tandas) {
             await pedir(cliente.from(tabla).upsert(
                 tanda.map(fila => ({ usuario_id: usuarioId, ...fila })),
@@ -82,6 +104,7 @@ export function crearNube(cliente) {
         }));
     }
 
+    // Cambia solo las semanas que están en `plan`
     async function reemplazarPlan(plan, compras) {
         await pedir(cliente.rpc("reemplazar_plan", { nuevo_plan: plan, nuevas_compras: compras }));
     }

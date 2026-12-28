@@ -1,5 +1,6 @@
 // Compara src/lib/macros.js con cuentas hechas a mano. Uso: node scripts/probar-macros.mjs
 import assert from "node:assert/strict";
+const comidas = (dia) => Object.fromEntries(Object.entries(dia).map(([franja, ids]) => [franja, ids.map(id => ({ id, porciones: 1 }))]));
 import { actualizarSinTocar, calcularObjetivo, estadoDelDia, macrosDelDia, metaPara, metasPara, promedioSemanal, validarPerfil, valoresIniciales } from "../src/lib/macros.js";
 
 let fallas = 0;
@@ -120,17 +121,17 @@ const recetas = new Map([
 caso("macros de un día", () => {
     // "1" dos veces (almuerzo y cena) + "2": 726·2 + 543 = 1.995 kcal; P 131, G 102, C 132.
     // "3" no tiene macros y "4" falló: sin datos. "5" todavía carga: no cuenta
-    const dia = { desayuno: ["2", "3"], almuerzo: ["1", "4"], cena: ["1", "5"] };
+    const dia = comidas({ desayuno: ["2", "3"], almuerzo: ["1", "4"], cena: ["1", "5"] });
     assert.deepEqual(macrosDelDia(dia, recetas), { calorias: 1995, proteinas: 131, grasas: 102, carbohidratos: 132, conDatos: 3, sinDatos: 2, vacias: [], completo: false });
-    assert.deepEqual(macrosDelDia({ desayuno: [], almuerzo: [], cena: [] }, recetas), { calorias: 0, proteinas: 0, grasas: 0, carbohidratos: 0, conDatos: 0, sinDatos: 0, vacias: ["desayuno", "almuerzo", "cena"], completo: false });
+    assert.deepEqual(macrosDelDia(comidas({ desayuno: [], almuerzo: [], cena: [] }), recetas), { calorias: 0, proteinas: 0, grasas: 0, carbohidratos: 0, conDatos: 0, sinDatos: 0, vacias: ["desayuno", "almuerzo", "cena"], completo: false });
 });
 
 caso("un día está completo con recetas con datos en todas las comidas", () => {
-    assert.equal(macrosDelDia({ desayuno: ["1"], almuerzo: ["2"], cena: ["1", "2"] }, recetas).completo, true);
-    assert.deepEqual(macrosDelDia({ desayuno: [], almuerzo: ["2"], cena: ["1"] }, recetas).vacias, ["desayuno"]);
+    assert.equal(macrosDelDia(comidas({ desayuno: ["1"], almuerzo: ["2"], cena: ["1", "2"] }), recetas).completo, true);
+    assert.deepEqual(macrosDelDia(comidas({ desayuno: [], almuerzo: ["2"], cena: ["1"] }), recetas).vacias, ["desayuno"]);
     // Falta un dato, o todavía carga
-    assert.equal(macrosDelDia({ desayuno: ["1"], almuerzo: ["3"], cena: ["1"] }, recetas).completo, false);
-    assert.equal(macrosDelDia({ desayuno: ["1"], almuerzo: ["5"], cena: ["1"] }, recetas).completo, false);
+    assert.equal(macrosDelDia(comidas({ desayuno: ["1"], almuerzo: ["3"], cena: ["1"] }), recetas).completo, false);
+    assert.equal(macrosDelDia(comidas({ desayuno: ["1"], almuerzo: ["5"], cena: ["1"] }), recetas).completo, false);
 });
 
 caso("promedio semanal solo con los días que tienen datos", () => {

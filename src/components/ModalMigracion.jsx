@@ -7,15 +7,14 @@ const OPCIONES = [
     { valor: "dispositivo", nombre: "El de este dispositivo", boton: "Usar el de este dispositivo" },
 ];
 
-function describirPlan({ recetas, dias }) {
-    if (recetas === 0) return "Está vacío";
-    return `${recetas} ${recetas === 1 ? "receta" : "recetas"} · ${dias}`;
+function describirPlan({ recetas, semanas, dias }) {
+    return `${recetas} ${recetas === 1 ? "receta" : "recetas"} · ${dias || `${semanas} semanas`}`;
 }
 
 // Al entrar con datos en el dispositivo y en la cuenta. Sin planes para elegir, solo informa qué
 // se borra. Cerrarla cancela el ingreso: no se borra nada
-export default function ModalMigracion({ planes, marcado, perdidas, onElegir, onCancelar }) {
-    const [elegido, setElegido] = useState(marcado);
+export default function ModalMigracion({ planes, perdidas, onElegir, onCancelar }) {
+    const [elegido, setElegido] = useState("cuenta");
     const [error, setError] = useState();
     const [guardando, setGuardando] = useState(false);
     const textoBoton = planes ? OPCIONES.find(opcion => opcion.valor === elegido).boton : "Usar los datos de mi cuenta";
@@ -38,7 +37,9 @@ export default function ModalMigracion({ planes, marcado, perdidas, onElegir, on
         // Mientras se guarda no se puede cancelar: no se sabría con qué plan quedó la cuenta
         <Modal id="modal-migracion" abierto onCerrar={() => { if (!guardando) onCancelar(); }} idTitulo="titulo-migracion" idBotonCerrar="btnCerrarMigracion">
             <h3 id="titulo-migracion">{planes ? "¿Con qué plan seguimos?" : "Ya tenés datos en tu cuenta"}</h3>
-            <p className="ingreso-texto">{planes ? "Tu cuenta y este dispositivo tienen planes distintos." : "Vamos a seguir con lo que tenés guardado ahí."}</p>
+            <p className="ingreso-texto">{planes ? planes.cuenta.semanas === 1
+                ? "Tu cuenta y este dispositivo tienen planes distintos para la misma semana."
+                : "Tu cuenta y este dispositivo tienen planes distintos para las mismas semanas." : "Vamos a seguir con lo que tenés guardado ahí."}</p>
             <form onSubmit={enviar}>
                 {planes && (
                     <fieldset className="opciones-lista">

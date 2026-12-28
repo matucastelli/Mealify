@@ -9,14 +9,14 @@ Deploy: Vercel (push a main = deploy automático a producción).
 - Íconos: Font Awesome (CDN). Tipografía: Poppins en toda la app (los controles la heredan con `font-family: inherit`)
 - Estilos: style.css global (se importa en src/main.jsx); los componentes usan las mismas clases/IDs que la versión vanilla
 - Cuentas: Supabase (`@supabase/supabase-js`), con Google o email. Se prenden con `VITE_CUENTAS=si`; apagadas, la app guarda todo solo en el dispositivo
-- Persistencia: la cuenta (tablas en `supabase/migraciones/`) y localStorage, que es una copia (favoritos, plan, comprasMarcadas, comprasOcultas, personas, perfil, perfilOmitido, pesos, cuentaLocal = dueño de la copia, sesionCuenta = sesión); sessionStorage (cache recetas iniciales, pendiente)
+- Persistencia: la cuenta (tablas en `supabase/migraciones/`) y localStorage, que es una copia (favoritos, planes y comprasPorSemana por semana, personas, perfil, perfilOmitido, pesos, cuentaLocal = dueño de la copia, sesionCuenta = sesión); sessionStorage (cache recetas iniciales, pendiente)
 
 ## Estructura
 - src/App.jsx: estado de la app (sección activa, búsqueda, modales) y conexión entre componentes
 - src/components/: Landing, Header, Buscar, RecetaCard, Favoritos, Planificador (drag & drop nativo), ListaCompras, modales, ImagenReceta (foto con recuadro de reemplazo si no carga), Estrella (★ vacía o llena), DestinoElegido ("Eligiendo para…", en Buscar y Favoritos)
 - src/hooks/: useFavoritos, usePlanSemanal, useCompras (envuelven storage.js), useRecetasDetalle (cache compartido de detalles), useNavegacion (sección en la dirección y botón Atrás, con la History API), useEsMovil (menos de 768px)
 - Header.jsx: en el celular las secciones van en una barra fija abajo; en escritorio, arriba. Nombres cortos e íconos en ruta.js
-- src/lib/semana.js: fechas de la semana en curso (el plan no guarda fechas) y comida que se propone para cada receta
+- src/lib/semana.js: las semanas contra el calendario y comida que se propone para cada receta. Una semana se nombra con la fecha local de su lunes ("AAAA-MM-DD", nunca con toISOString) y una comida es { semana, dia, franja }. src/hooks/useSemana.js: la que se ve, en el plan y en las compras; SelectorSemana y ModalCalendario la cambian
 - docs/bocetos/: opciones de diseño de la etapa C y cuál se eligió, por si se quiere cambiar
 - Cuentas: src/hooks/useSesion.js y useSincronizacion.js; src/lib/supabase.js, cuenta.js (ingreso), datosCuenta.js (localStorage ↔ tablas), nube.js (pedidos), sincronizar.js y migracion.js (datos de antes de la cuenta)
 - src/lib/: api.js (llamadas a /api/*), storage.js (localStorage), listaCompras.js (agrupa ingredientes), ingredientes.js (limpia y traduce sus nombres, junta sinónimos), textoReceta.js (gramos, palabras de Argentina y voseo en las recetas), paquetes.js (cantidad → paquete a comprar), porciones.js (aviso si la receta rinde para otra cantidad que la lista), traducciones.js (pasillos y categorías en español), constantes.js (días/franjas), ruta.js (dirección y título de cada sección), pendiente.js (lo que se quiso hacer sin cuenta, para retomarlo al entrar), errores.js (lleva el foco al primer campo con error), textos.js ("a, b y c"), ventanas.js (las ventanas abiertas, para que Atrás las cierre y la página de atrás no se mueva)
@@ -45,7 +45,7 @@ El estado del trabajo (qué está hecho, qué sigue, decisiones) vive en `docs/P
 ## Reglas
 - Commits y PRs sin atribución a Claude: nada de `Co-Authored-By: Claude` ni "Generated with Claude Code"
 - Nunca exponer la API key en código del cliente ni commitearla. La única clave que puede ir al cliente es la publicable de Supabase; la secreta nunca lleva `VITE_`
-- El plan guarda IDs como string; no cambiar las claves ni la forma de los datos en localStorage sin migrarlos
+- El plan guarda { id, porciones } con el id como string; no cambiar las claves ni la forma de los datos en localStorage sin migrarlos
 - No usar `vercel dev` (crashea en Windows, bug conocido de la herramienta)
 - Nombres de variables y funciones en español, camelCase
 - No agregar librerías ni frameworks sin preguntar

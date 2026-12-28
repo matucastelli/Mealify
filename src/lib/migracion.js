@@ -1,8 +1,8 @@
 // Al entrar en un dispositivo que ya tenía datos de antes de la cuenta: se suben, se pregunta
-// con qué plan seguir, o se cargan los de la cuenta. Los favoritos siempre se suman. Nada del dispositivo se reemplaza hasta
-// que la cuenta confirmó el guardado.
+// con qué plan seguir, o se cargan los de la cuenta. Los favoritos y las semanas que la cuenta no
+// tiene siempre se suman. Nada del dispositivo se reemplaza hasta que la cuenta confirmó el guardado.
 import { DIAS } from "./constantes.js";
-import { diferencias, filasDesdeLocal, localDesdeFilas, tieneDatos } from "./datosCuenta.js";
+import { aplicarCambio, diferencias, filasDesdeLocal, localDesdeFilas, tieneDatos } from "./datosCuenta.js";
 import { enumerar } from "./textos.js";
 
 // "lunes a jueves", "lunes y martes" o "lunes, miércoles y viernes"
@@ -15,8 +15,36 @@ function describirDias(plan) {
     return enumerar(nombres);
 }
 
-const describirPlan = (plan) => ({ recetas: plan.length, dias: describirDias(plan) });
-const mismoPlan = (a, b) => JSON.stringify(localDesdeFilas(a).plan) === JSON.stringify(localDesdeFilas(b).plan);
+const semanasDe = (filas) => [...new Set(filas.map(fila => fila.semana))];
+const deSemanas = (filas, semanas) => filas.filter(fila => semanas.includes(fila.semana));
+
+// { recetas, semanas, dias }. Los días solo se dicen si es una semana
+function describirPlan(plan) {
+    const semanas = semanasDe(plan).length;
+    return { recetas: plan.length, semanas, dias: semanas === 1 ? describirDias(plan) : "" };
+}
+
+// `soloDispositivo`: semanas que la cuenta no tiene planificadas. `distintas`: están en los dos con
+// otro contenido
+function compararSemanas(dispositivo, cuenta) {
+    const enLaCuenta = semanasDe(cuenta.plan);
+    const [planesDispositivo, planesCuenta] = [localDesdeFilas(dispositivo).planes, localDesdeFilas(cuenta).planes];
+    return {
+        soloDispositivo: semanasDe([...dispositivo.plan, ...dispositivo.compras]).filter(semana => !enLaCuenta.includes(semana)),
+        distintas: semanasDe(dispositivo.plan).filter(semana => enLaCuenta.includes(semana)
+            && JSON.stringify(planesDispositivo[semana]) !== JSON.stringify(planesCuenta[semana])),
+    };
+}
+
+// Lo que está solo en el dispositivo y no pisa nada de la cuenta
+function cambiosQueSuman(dispositivo, cuenta) {
+    const { soloDispositivo } = compararSemanas(dispositivo, cuenta);
+    return [
+        { tabla: "favoritos", filas: favoritosNuevos(dispositivo, cuenta) },
+        { tabla: "plan", filas: deSemanas(dispositivo.plan, soloDispositivo) },
+        { tabla: "compras", filas: deSemanas(dispositivo.compras, soloDispositivo) },
+    ].filter(({ filas }) => filas.length > 0).map(cambio => ({ ...cambio, accion: "poner" }));
+}
 
 // Los que están solo en el dispositivo
 function favoritosNuevos(dispositivo, cuenta) {
@@ -26,7 +54,7 @@ function favoritosNuevos(dispositivo, cuenta) {
 
 const conFavoritos = (filas, nuevos) => ({ ...filas, favoritos: [...filas.favoritos, ...nuevos] });
 
-// Lo que está solo en el dispositivo y se pierde al quedarse con la cuenta
+// Lo que está solo en el dispositivo y se pierde al quedarse con la cuenta (`cuenta` ya con lo que se suma)
 function contarPerdidas(dispositivo, cuenta) {
     const cambios = diferencias(cuenta, dispositivo).filter(cambio => cambio.accion === "poner");
     const filasDe = (tabla) => cambios.find(cambio => cambio.tabla === tabla)?.filas ?? [];
@@ -39,19 +67,22 @@ function contarPerdidas(dispositivo, cuenta) {
     };
 }
 
-// { accion: "subir" } | { accion: "cargar" } | { accion: "preguntar", planes, marcado, perdidas }.
-// `planes` es null cuando no hay nada que elegir: la ventana solo informa qué se borra
+// { accion: "subir" } | { accion: "cargar" } | { accion: "preguntar", planes, perdidas }.
+// `planes` es null cuando no hay nada que elegir: la ventana solo informa qué se borra. Se elige una
+// sola vez para todas las semanas distintas
 export function decidirMigracion(dispositivo, cuenta) {
     if (!tieneDatos(dispositivo)) return { accion: "cargar" };
     if (!tieneDatos(cuenta)) return { accion: "subir" };
 
-    const seElige = dispositivo.plan.length > 0 && !mismoPlan(dispositivo, cuenta);
-    const perdidas = contarPerdidas(dispositivo, cuenta);
+    const { distintas } = compararSemanas(dispositivo, cuenta);
+    const seElige = distintas.length > 0;
+    const perdidas = contarPerdidas(dispositivo, cambiosQueSuman(dispositivo, cuenta).reduce(aplicarCambio, cuenta));
     if (!seElige && Object.values(perdidas).every(cantidad => !cantidad)) return { accion: "cargar" };
     return {
         accion: "preguntar",
-        planes: seElige ? { cuenta: describirPlan(cuenta.plan), dispositivo: describirPlan(dispositivo.plan) } : null,
-        marcado: seElige && cuenta.plan.length === 0 ? "dispositivo" : "cuenta",
+        planes: seElige
+            ? { cuenta: describirPlan(deSemanas(cuenta.plan, distintas)), dispositivo: describirPlan(deSemanas(dispositivo.plan, distintas)) }
+            : null,
         perdidas,
     };
 }
@@ -63,8 +94,8 @@ function contar(cantidad, singular, plural) {
 const contarPesos = (cantidad) => contar(cantidad, "registro de peso", "registros de peso");
 
 // "Tenés 5 favoritos y un plan guardados acá. Entrá y los pasamos a tu cuenta.", o "" si no hay nada
-export function describirGuardado({ favoritos, plan, pesos, perfil }) {
-    const conPlan = Object.values(plan).some(franjas => Object.values(franjas).some(ids => ids.length > 0));
+export function describirGuardado({ favoritos, planes, pesos, perfil }) {
+    const conPlan = Object.keys(planes).length > 0;
     const partes = [
         ...contar(favoritos.length, "favorito", "favoritos"),
         ...(conPlan ? ["un plan"] : []),
@@ -113,10 +144,10 @@ export function crearMigrador({ nube, copia, sincronizador, alTraer, alCambiar, 
     }
 
     // Devuelve lo que queda en la cuenta. Si se corta en el medio, repetirlo no duplica nada
-    async function sumarFavoritos(m, cuenta, dispositivo) {
-        const filas = favoritosNuevos(dispositivo, cuenta);
-        if (filas.length > 0) await nube.guardar(m.usuarioId, { tabla: "favoritos", accion: "poner", filas });
-        return conFavoritos(cuenta, filas);
+    async function sumar(m, cuenta, dispositivo) {
+        const cambios = cambiosQueSuman(dispositivo, cuenta);
+        for (const cambio of cambios) await nube.guardar(m.usuarioId, cambio);
+        return cambios.reduce(aplicarCambio, cuenta);
     }
 
     // Otra pestaña pudo resolverlo, o pudo cerrarse la sesión
@@ -139,10 +170,10 @@ export function crearMigrador({ nube, copia, sincronizador, alTraer, alCambiar, 
             const dispositivo = filasDesdeLocal(copia.leer());
             const decision = decidirMigracion(dispositivo, cuenta);
             if (decision.accion === "cargar") {
-                const sumada = await sumarFavoritos(m, cuenta, dispositivo);
+                const sumada = await sumar(m, cuenta, dispositivo);
                 if (!sigueVigente(m)) return;
                 reemplazarCopia(m, sumada);
-                if (sumada.favoritos.length > cuenta.favoritos.length) alSubir();
+                if (sumada !== cuenta) alSubir();
             } else if (decision.accion === "preguntar") {
                 m.cuenta = cuenta;
                 alCambiar(decision);
@@ -180,15 +211,23 @@ export function crearMigrador({ nube, copia, sincronizador, alTraer, alCambiar, 
         const m = enCurso;
         if (m?.cuenta == null || !sigueVigente(m)) return;
         const dispositivo = filasDesdeLocal(copia.leer());
-        const sumada = await sumarFavoritos(m, m.cuenta, dispositivo);
+        const sumada = await sumar(m, m.cuenta, dispositivo);
         if (!sigueVigente(m)) return;
         if (plan === "cuenta") {
             reemplazarCopia(m, sumada);
             return;
         }
-        await nube.reemplazarPlan(dispositivo.plan, dispositivo.compras);
+        // Las semanas del dispositivo, con sus compras. Las que tiene solo la cuenta no se tocan
+        const semanas = semanasDe(dispositivo.plan);
+        const compras = deSemanas(dispositivo.compras, semanas);
+        await nube.reemplazarPlan(dispositivo.plan, compras);
         if (!sigueVigente(m)) return;
-        reemplazarCopia(m, { ...sumada, plan: dispositivo.plan, compras: dispositivo.compras });
+        const deLasDemas = (filas) => filas.filter(fila => !semanas.includes(fila.semana));
+        reemplazarCopia(m, {
+            ...sumada,
+            plan: [...deLasDemas(sumada.plan), ...dispositivo.plan],
+            compras: [...deLasDemas(sumada.compras), ...compras],
+        });
     }
 
     function cancelar() {

@@ -41,8 +41,8 @@ async function crearUsuario() {
         datos: {
             perfil: null, personas: 2, perfil_omitido: true,
             favoritos: [{ id: 1, title: "Prueba", image: "https://img.spoonacular.com/recipes/1-556x370.jpg", imageType: "jpg" }],
-            plan: [{ dia: "lunes", franja: "cena", receta_id: "1", orden: 0 }],
-            compras: [{ clave: "sal", estado: "marcada" }],
+            plan: [{ semana: "2026-12-28", dia: "lunes", franja: "cena", receta_id: "1", orden: 0 }],
+            compras: [{ semana: "2026-12-28", clave: "sal", estado: "marcada" }],
             pesos: [{ fecha: "2026-12-27", kg: 70 }],
         },
     }));

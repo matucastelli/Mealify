@@ -27,3 +27,15 @@ Salen de la crítica que dio 26/40.
 | 12. Porciones en la receta | A: recuadro antes de los ingredientes, si la receta está en el plan |
 | 13. Lo tildado cuando hace falta más | B: vuelve a pendientes, con aviso y marca |
 | 14. Comida elegida, al pasar a Favoritos | A: sigue a la vista |
+
+## Segunda tanda: semanas, porciones y colaciones (2026-12-28)
+
+La 15 y la 18 se eligieron con `prototipo-semanas-porciones.html`. El diseño completo está en `docs/superpowers/specs/2026-12-28-semanas-porciones-colaciones-design.md`.
+
+| Boceto | Elegido |
+|---|---|
+| 15. Pasar a la semana que viene | C (nueva): flechas y, al tocar la fecha, un calendario del mes |
+| 16. Merienda y colaciones | A: merienda fija; las colaciones se suman si se quiere |
+| 17. Cargar una colación simple | A: lista de cosas comunes, y si no está se escribe |
+| 18. Porciones de cada comida | C (nueva): la etiqueta se despliega ahí mismo con − y + |
+| 19. La receta con tus cantidades | A: − y + al lado de "Ingredientes" |

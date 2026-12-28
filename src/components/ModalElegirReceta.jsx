@@ -1,4 +1,4 @@
-import { describirFranja } from "../lib/constantes.js";
+import { claveDeSemana, describirComida } from "../lib/semana.js";
 import ImagenReceta from "./ImagenReceta.jsx";
 import Modal from "./Modal.jsx";
 
@@ -8,7 +8,7 @@ export default function ModalElegirReceta({ destino, favoritos, idsEnFranja, onE
 
     return (
         <Modal id="modal-elegir-receta" abierto onCerrar={onCerrar} idTitulo="titulo-modal-elegir" idBotonCerrar="btnCerrarElegir">
-            <h3 id="titulo-modal-elegir">Agregar a {describirFranja(destino.dia, destino.franja)}</h3>
+            <h3 id="titulo-modal-elegir">Agregar a {describirComida(destino, claveDeSemana())}</h3>
             {favoritos.length === 0 ? (
                 <p className="modal-vacio">Todavía no guardaste favoritos. Buscá una receta para agregarla.</p>
             ) : (

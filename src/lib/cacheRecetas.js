@@ -7,7 +7,8 @@ import { adaptarReceta } from "./textoReceta.js";
 // los caches viejos se descartan y las recetas se vuelven a pedir
 const CLAVE_STORAGE = "cacheRecetasEs3";
 const CLAVES_VIEJAS = ["cacheRecetas", "cacheRecetasEs", "cacheRecetasEs2"];
-const MAXIMO_GUARDADAS = 50;
+// Alcanza para pasar de una semana a otra sin volver a pedirlas
+const MAXIMO_GUARDADAS = 150;
 
 try {
     CLAVES_VIEJAS.forEach(clave => localStorage.removeItem(clave));
