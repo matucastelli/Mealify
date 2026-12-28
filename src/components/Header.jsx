@@ -1,21 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { useEsMovil } from "../hooks/useEsMovil.js";
 import { SECCIONES } from "../lib/ruta.js";
 import { registrarVentana } from "../lib/ventanas.js";
 import MenuCuenta, { CuentaMovil } from "./MenuCuenta.jsx";
-
-// Mismo corte que el CSS: por debajo de 768px el nav es un menú lateral
-const CONSULTA_MOVIL = "(max-width: 767px)";
-
-function useEsMovil() {
-    const [esMovil, setEsMovil] = useState(() => window.matchMedia(CONSULTA_MOVIL).matches);
-    useEffect(() => {
-        const consulta = window.matchMedia(CONSULTA_MOVIL);
-        const alCambiar = (e) => setEsMovil(e.matches);
-        consulta.addEventListener("change", alCambiar);
-        return () => consulta.removeEventListener("change", alCambiar);
-    }, []);
-    return esMovil;
-}
 
 // `cuenta` es null con las cuentas apagadas; si no, { estado, usuario, onEntrar, onCambiarContrasena, onSalir, onBorrar }
 export default function Header({ seccionActiva, onCambiarSeccion, onClickMarca, cuenta }) {

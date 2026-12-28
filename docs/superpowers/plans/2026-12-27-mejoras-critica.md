@@ -129,13 +129,13 @@ assert.equal(seCompra("water chestnuts"), true);
 - [x] En el navegador: recargar en cada sección; Atrás con cada ventana; dos ventanas seguidas; Adelante después de Atrás; un enlace directo a `#/compras` sin cuenta muestra la invitación.
 
 ## A5. Ventana de receta y ★ (F6, F7, F31, F49)
-**Bocetos:** receta en el celular (pantalla completa con "Agregar al plan" fijo abajo, u otras) y ★ vacía y llena.
+**Elegido (2026-12-28):** en el celular, la receta es una hoja que sube desde abajo (B), con ★ y "Agregar al plan" fijos al pie; ★ vacía y llena (1). En escritorio sigue siendo una ventana, con la × fija.
 **Archivos:** `Modal.jsx`, `ModalReceta.jsx`, `RecetaCard.jsx`, `style.css`.
 
-- [ ] La × queda siempre a la vista al bajar, en todas las ventanas (`position: sticky`). Se mide con la receta más larga: después de bajar todo, la × está dentro de la pantalla.
-- [ ] Con una ventana abierta, el fondo no se desplaza, y al cerrarla la página está donde estaba.
-- [ ] ★ con `aria-pressed` y `aria-label="Guardar {título} en favoritos"`; el nombre no cambia al marcarla, cambia el estado.
-- [ ] El título de cada tarjeta y el del detalle son encabezados; "Ver receta" y "Agregar al plan" llevan `aria-describedby` al título.
+- [x] La × queda siempre a la vista al bajar, en todas las ventanas (`position: sticky`). Se mide con la receta más larga: después de bajar todo, la × está dentro de la pantalla.
+- [x] Con una ventana abierta, el fondo no se desplaza, y al cerrarla la página está donde estaba.
+- [x] ★ con `aria-pressed` y `aria-label="Guardar {título} en favoritos"`; el nombre no cambia al marcarla, cambia el estado.
+- [x] El título de cada tarjeta y el del detalle son encabezados; "Ver receta" y "Agregar al plan" llevan `aria-describedby` al título.
 
 ## A6. Crear la cuenta sin perder lo que hacías (F3, F21, F40)
 **Archivos:** nuevo `src/lib/pendiente.js`; `App.jsx`, `ModalIngreso.jsx`, `Bienvenida.jsx`, `RecetaCard.jsx`; prueba nueva `scripts/probar-pendiente.mjs`.
