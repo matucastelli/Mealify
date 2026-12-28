@@ -1,7 +1,13 @@
 // Si falla la red o el servidor, las funciones lanzan un error; así quien llama puede
-// distinguir "no hubo respuesta" de "la respuesta vino vacía".
+// distinguir "no hubo respuesta" de "la respuesta vino vacía". `sinConexion` en el error: el
+// pedido no llegó al servidor.
 async function pedirJson(url) {
-    const respuesta = await fetch(url);
+    let respuesta;
+    try {
+        respuesta = await fetch(url);
+    } catch (causa) {
+        throw Object.assign(new Error(`Sin conexión al pedir ${url}`, { cause: causa }), { sinConexion: true });
+    }
     if (!respuesta.ok) {
         throw new Error(`Error ${respuesta.status} al pedir ${url}`);
     }

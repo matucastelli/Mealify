@@ -179,6 +179,8 @@ assert.equal(seCompra("water chestnuts"), true);
 - **F33:** "1,65" en altura se entiende como 165 cm. Prueba con "1,65", "1.65" y "165".
 
 ## B3. Buscar (F8, F15, F16)
+**Hecho el 2026-12-28.** Elegido: B (filtros en una fila que se desliza). El texto de la falla del servidor cambió a pedido del usuario.
+
 **Boceto:** buscador con × para limpiar y filtros siempre visibles.
 - **F8:** campo con etiqueta, dentro de un `<form role="search">`; un `role="status"` anuncia "Buscando", la cantidad de resultados, vacío y error.
 - **F15:** sin conexión: "Revisá tu conexión". Con error del servidor: "Algo falló de nuestro lado. Probá en un rato."

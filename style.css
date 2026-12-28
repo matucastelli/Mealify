@@ -187,9 +187,35 @@ h1 {
     min-height: 44px;
     border-radius: 999px;
     border: 1px solid #ccc;
-    padding: 6px 10px;
-    padding-left: var(--espaciado-grande);
+    padding: 6px 48px 6px var(--espaciado-grande);
     font-size: 1rem;
+    /* Sin esto, Safari le pone su propia forma */
+    appearance: none;
+}
+
+/* La × es la nuestra (.btn-limpiar-busqueda): vuelve también a las recetas del principio */
+#buscador::-webkit-search-cancel-button {
+    display: none;
+}
+
+.btn-limpiar-busqueda {
+    position: absolute;
+    right: calc(var(--espaciado-chico) + 2px);
+    top: var(--espaciado-chico);
+    width: 44px;
+    height: 44px;
+    font-size: 1rem;
+    color: #555;
+    background: none;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.cantidad-resultados {
+    padding: var(--espaciado-chico) var(--espaciado-medio) 0;
+    font-size: 0.9rem;
+    text-align: center;
 }
 
 /*-------- Queries Header --------*/
@@ -1697,14 +1723,41 @@ footer {
     margin-bottom: var(--espaciado-medio);
 }
 
+.pregunta-inicio {
+    margin: var(--espaciado-chico) var(--espaciado-medio) 0;
+    font-size: 1.1rem;
+    text-align: center;
+    opacity: 0.8;
+}
+
+/* Una sola fila: centrada si entra y, si no (en celular), se desliza de costado. El padding deja
+   ver el contorno de foco, que si no queda cortado */
 .filtros-rapidos {
     display: flex;
-    justify-content: center;
     gap: var(--espaciado-chico);
-    flex-wrap: wrap; 
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto;
+    padding: var(--espaciado-chico);
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.filtros-rapidos::-webkit-scrollbar {
+    display: none;
+}
+
+.filtros-rapidos .btn-filtro {
+    flex-shrink: 0;
+}
+
+.btn-reintentar-busqueda {
+    display: block;
+    margin: 0 auto var(--espaciado-medio);
 }
 
 .btn-filtro {
+    min-height: 44px;
     padding: 8px 18px;
     background-color: transparent;
     color: var(--color-primario);
@@ -1716,10 +1769,18 @@ footer {
     transition: all 0.2s ease;
 }
 
-.btn-filtro:hover {
+.btn-filtro.elegido {
     background-color: var(--color-primario);
     color: var(--color-fondo);
-    transform: translateY(-2px);
+}
+
+/* Solo con mouse: al tocar queda pegado, y parecería el elegido */
+@media (hover: hover) {
+    .btn-filtro:hover {
+        background-color: var(--color-primario);
+        color: var(--color-fondo);
+        transform: translateY(-2px);
+    }
 }
 
 /*-------- Estado Vacio & Filtros ENDS  --------*/
@@ -1958,7 +2019,8 @@ footer {
     }
 
     /* En celular el título de Buscar va a la izquierda, como en las demás secciones */
-    #buscar .seccion-cabecera {
+    #buscar .seccion-cabecera,
+    .cantidad-resultados {
         text-align: left;
     }
 }
