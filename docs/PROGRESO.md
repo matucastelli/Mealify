@@ -8,7 +8,7 @@ El 2026-10-21 se armó el plan **Mealify fitness**, que suma recetas propias y m
 ## Próximo paso
 Revisión de detalles con el usuario, que quiere revisar **toda** la app:
 1. Contraseñas: listo y mergeado (PR #24). Falta que el usuario ponga la misma regla en el panel de Supabase (Sign In / Providers > Email > Password requirements, la opción con minúsculas, mayúsculas, números y símbolos).
-2. El resto de las pantallas: la crítica de Impeccable dio 22/40 con 50 hallazgos (`.impeccable/critique/2026-12-27T17-41-48Z__index-html.md`). El plan para los 50 está en `docs/superpowers/plans/2026-12-27-mejoras-critica.md`: 18 PRs en tres etapas. El **A1** (las recetas del plan no desaparecen) está mergeado (PR #25). El **A2** (ingredientes con nombres de verdad) está mergeado (PR #26) y publicado. El **A3** (deshacer en el plan y en favoritos) está mergeado (PR #27) y publicado. El **A4** (Atrás, recargar y enlaces) está hecho y probado en `mejoras-critica`: falta el PR. Después sigue el **A5**: ventana de receta y ★, que pide bocetos.
+2. El resto de las pantallas: la crítica de Impeccable dio 22/40 con 50 hallazgos (`.impeccable/critique/2026-12-27T17-41-48Z__index-html.md`). El plan para los 50 está en `docs/superpowers/plans/2026-12-27-mejoras-critica.md`: 18 PRs en tres etapas. El **A1** (las recetas del plan no desaparecen) está mergeado (PR #25). El **A2** (ingredientes con nombres de verdad) está mergeado (PR #26) y publicado. El **A3** (deshacer en el plan y en favoritos) está mergeado (PR #27) y publicado. El **A4** (Atrás, recargar y enlaces) está hecho y probado (también en un iPhone 13): PR creado, falta mergearlo. Después sigue el **A5**: ventana de receta y ★, que pide bocetos.
 
 Al terminar las etapas A y B, prender las cuentas para todos siguiendo "Lanzamiento" en `supabase/README.md`.
 
@@ -110,7 +110,7 @@ Al terminar las etapas A y B, prender las cuentas para todos siguiendo "Lanzamie
 
 ## Bitácora
 ### 2026-12-28
-- El usuario repasó el A4 en el iPhone 13, incluido el ingreso con Google: anduvo todo menos el pie del menú, que se movía al deslizar porque se desplazaba la página de atrás. Ahora queda quieta con el menú o cualquier ventana abierta (`src/lib/ventanas.js`). Falta que lo confirme en el iPhone.
+- El usuario repasó el A4 en el iPhone 13, incluido el ingreso con Google: anduvo todo menos el pie del menú, que se movía al deslizar porque se desplazaba la página de atrás. Ahora queda quieta con el menú o cualquier ventana abierta (`src/lib/ventanas.js`). Confirmado en el iPhone.
 
 ### 2026-12-27
 - El usuario probó el A4 en un iPhone 13: "Entrar" quedaba debajo de la barra de Safari y no se podía tocar. El menú ahora termina donde termina la parte visible y se desplaza si no entra. Visto de paso, sin tocar: en escritorio "Lista de compras" y "Mi progreso" salen en dos renglones en el encabezado.
