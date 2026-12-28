@@ -15,3 +15,15 @@ Las opciones que se mostraron el 2026-12-28, guardadas por si después se quiere
 | 9. Terminaciones | A: título de Favoritos alineado con las recetas |
 
 Para pasar el planificador a la opción A: en `src/components/Planificador.jsx`, mostrar siempre los siete días y sacar la tira de días (`plan-tira`).
+
+## Primera tanda de arreglos (2026-12-28)
+
+Salen de la crítica que dio 26/40. Falta elegir.
+
+| Boceto | Elegido |
+|---|---|
+| 10. Vaciar el plan | Sin elegir |
+| 11. Calorías de un día a medio armar | Sin elegir |
+| 12. Porciones en la receta | Sin elegir |
+| 13. Lo tildado cuando hace falta más | Sin elegir |
+| 14. Comida elegida, al pasar a Favoritos | Sin elegir |
