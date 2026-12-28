@@ -22,23 +22,7 @@ function OpcionesCuenta({ usuario, onCambiarContrasena, onSalir, onBorrar }) {
     );
 }
 
-// Celular: al pie del menú lateral, con todo a la vista
-export function CuentaMovil({ usuario, onEntrar, onCambiarContrasena, onSalir, onBorrar }) {
-    return (
-        <div className="cuenta-movil">
-            {usuario == null ? (
-                <button className="btn-entrar" onClick={onEntrar}>Entrar</button>
-            ) : (
-                <>
-                    <p className="cuenta-datos"><Inicial usuario={usuario} /><span className="cuenta-email">{usuario.email}</span></p>
-                    <OpcionesCuenta usuario={usuario} onCambiarContrasena={onCambiarContrasena} onSalir={onSalir} onBorrar={onBorrar} />
-                </>
-            )}
-        </div>
-    );
-}
-
-// Escritorio: "Entrar", o el círculo con la inicial y su menú
+// "Entrar", o el círculo con la inicial y su menú
 export default function MenuCuenta({ usuario, onEntrar, onCambiarContrasena, onSalir, onBorrar }) {
     const [abierto, setAbierto] = useState(false);
     const contenedor = useRef(null);

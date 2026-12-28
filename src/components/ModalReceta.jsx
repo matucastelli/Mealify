@@ -51,7 +51,7 @@ export default function ModalReceta({ abierto, receta, esFavorito, onToggleFavor
                 <Preparacion receta={receta} />
                 {receta?.sourceUrl && (
                     <a className="link-receta-original" href={receta.sourceUrl} target="_blank" rel="noopener noreferrer">
-                        Ver receta original <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                        Ver receta original{receta.sourceName && ` en ${receta.sourceName}`} <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
                     </a>
                 )}
                 {esMovil && acciones}

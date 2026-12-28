@@ -193,11 +193,13 @@ Repasar juntos el texto de privacidad y seguir "Lanzamiento" en `supabase/README
 
 # Etapa C: pantalla por pantalla
 
+Hecha el 2026-12-28 (C3 aparte; C1, C2 y C4 a C9 en un solo commit, porque comparten archivos). Los bocetos y lo elegido están en `docs/bocetos/`.
+
 | PR | Qué incluye | Hallazgos | Boceto |
 |---|---|---|---|
 | C1. Agregar al plan | La ventana nombra la receta y muestra qué hay en cada comida; al buscar desde una comida queda a la vista "Eligiendo para Lunes · Desayuno"; botón igual a los demás | F12, F13, F25 | sí |
 | C2. Resultados | Tiempo y kcal en lugar de "Sin categoría", y "Ver más" | F14 | sí |
-| C3. Texto de la receta | Cantidades en gramos y ml, y vocabulario rioplatense con el diccionario de A2 | F10 | no |
+| C3. Texto de la receta (hecho el 2026-12-28) | Cantidades en gramos y ml, y vocabulario rioplatense con el diccionario de A2 | F10 | no |
 | C4. Planificador | Marcar hoy, empezar semana nueva (con deshacer), repetir una receta en otro día, comidas alineadas entre días | F11, F36 | sí |
 | C5. Lista de compras | Filas compactas, pasillos que se pliegan, tildados al final, avance que no se pierde; "Limpiar marcados" solo si hay | F19, F34 | sí |
 | C6. Mi progreso | Peso y objetivo arriba, "Tus datos" plegado | F20 | sí |

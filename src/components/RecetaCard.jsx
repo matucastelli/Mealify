@@ -1,16 +1,37 @@
 import { useId } from "react";
+import { leerReceta } from "../lib/cacheRecetas.js";
+import { formatearNumero } from "../lib/macros.js";
 import { traducirCategorias } from "../lib/traducciones.js";
 import Estrella from "./Estrella.jsx";
 import ImagenReceta from "./ImagenReceta.jsx";
 
+// "45 min" y "512 kcal". Los favoritos no los guardan: salen del detalle, si ya se vio
+function datosDe(receta) {
+    const { readyInMinutes, macros } = receta.macros ? receta : { ...receta, ...leerReceta(receta.id) };
+    return [
+        readyInMinutes > 0 && { icono: "fa-regular fa-clock", texto: `${readyInMinutes} min` },
+        macros && { icono: "fa-solid fa-fire", texto: `${formatearNumero(macros.calorias)} kcal`, detalle: "por porción" },
+    ].filter(Boolean);
+}
+
 export default function RecetaCard({ receta, esFavorito, cargandoDetalle, onToggleFavorito, onVerReceta, onAgregarPlan }) {
     const idTitulo = useId();
+    const datos = datosDe(receta);
     return (
         <div className="receta-card">
             <ImagenReceta src={receta.image} alt={receta.title} />
             <div className="receta-info">
                 <h3 id={idTitulo}>{receta.title}</h3>
-                <p>{traducirCategorias(receta.dishTypes)}</p>
+                {datos.length > 0 ? (
+                    <ul className="receta-datos">
+                        {datos.map(({ icono, texto, detalle }) => (
+                            <li key={texto}>
+                                <i className={icono} aria-hidden="true"></i> {texto}
+                                {detalle && <span className="sr-only"> {detalle}</span>}
+                            </li>
+                        ))}
+                    </ul>
+                ) : receta.dishTypes?.length > 0 && <p>{traducirCategorias(receta.dishTypes)}</p>}
             </div>
             <button
                 className={`btn-favorito ${esFavorito ? "activo" : ""}`}

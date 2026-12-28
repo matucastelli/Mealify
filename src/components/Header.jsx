@@ -1,99 +1,39 @@
-import { useEffect, useRef, useState } from "react";
 import { useEsMovil } from "../hooks/useEsMovil.js";
 import { SECCIONES } from "../lib/ruta.js";
-import { registrarVentana } from "../lib/ventanas.js";
-import MenuCuenta, { CuentaMovil } from "./MenuCuenta.jsx";
+import MenuCuenta from "./MenuCuenta.jsx";
 
+// Las secciones van arriba en escritorio y en una barra fija abajo en el celular.
 // `cuenta` es null con las cuentas apagadas; si no, { estado, usuario, onEntrar, onCambiarContrasena, onSalir, onBorrar }
 export default function Header({ seccionActiva, onCambiarSeccion, onClickMarca, cuenta }) {
-    const [menuAbierto, setMenuAbierto] = useState(false);
     const esMovil = useEsMovil();
-    const btnMenu = useRef(null);
-    const btnCerrar = useRef(null);
-    const claseMenu = menuAbierto ? "" : "oculto";
-
-    function cerrarMenu() {
-        setMenuAbierto(false);
-    }
-
-    // Menú abierto: el foco entra al menú y Escape o Atrás lo cierran. Al cerrarse, el foco vuelve a la hamburguesa.
-    useEffect(() => {
-        if (!menuAbierto) return;
-        btnCerrar.current?.focus();
-        const alPresionarTecla = (e) => { if (e.key === "Escape") cerrarMenu(); };
-        document.addEventListener("keydown", alPresionarTecla);
-        const quitarVentana = registrarVentana(cerrarMenu);
-        return () => {
-            quitarVentana();
-            document.removeEventListener("keydown", alPresionarTecla);
-            btnMenu.current?.focus();
-        };
-    }, [menuAbierto]);
-
-    function elegirSeccion(seccion) {
-        cerrarMenu();
-        onCambiarSeccion(seccion);
-    }
-
-    // En el celular, las acciones de la cuenta primero cierran el menú lateral
-    function alCerrarMenu(accion) {
-        return () => {
-            cerrarMenu();
-            accion();
-        };
-    }
-
     // Mientras se lee la sesión no se muestra nada: "Entrar" aparecería un instante de más
     const mostrarCuenta = cuenta != null && cuenta.estado !== "cargando";
 
     return (
-        <header id="header-principal" className={cuenta ? "con-cuenta" : ""}>
+        <header id="header-principal">
             <h1 className="marca">
-                <button className="btn-marca" aria-label="Mealify: volver al inicio" onClick={() => { cerrarMenu(); onClickMarca(); }}>
-                    <img src="/logo.png" alt="" id="logo" />
+                <button className="btn-marca" aria-label="Mealify: volver al inicio" onClick={onClickMarca}>
+                    <img src="/logo.svg" alt="" id="logo" />
                     <span>Mealify</span>
                 </button>
             </h1>
-            <button
-                id="btnMenu"
-                ref={btnMenu}
-                aria-label="Abrir menú"
-                aria-expanded={menuAbierto}
-                aria-controls="nav-principal"
-                onClick={() => setMenuAbierto(abierto => !abierto)}
-            >
-                <span className="barra"></span>
-                <span className="barra"></span>
-                <span className="barra"></span>
-            </button>
-
-            {/* En el celular, con el menú cerrado, inert saca los links del orden de foco */}
-            <nav id="nav-principal" className={claseMenu} aria-label="Secciones" inert={esMovil && !menuAbierto}>
-                <button id="btnCerrarTab" ref={btnCerrar} aria-label="Cerrar menú" onClick={cerrarMenu}>×</button>
-                {SECCIONES.map(tab => {
-                    const activo = tab.seccion === seccionActiva;
+            <nav id="nav-principal" aria-label="Secciones">
+                {SECCIONES.map(({ seccion, nombre, corto, icono }) => {
+                    const activo = seccion === seccionActiva;
                     return (
                         <button
-                            key={tab.seccion}
+                            key={seccion}
                             className={`tab ${activo ? "activo" : ""}`}
                             aria-current={activo ? "page" : undefined}
-                            onClick={() => elegirSeccion(tab.seccion)}
+                            onClick={() => onCambiarSeccion(seccion)}
                         >
-                            {tab.nombre}
+                            {esMovil && <i className={`fa-solid ${icono}`} aria-hidden="true"></i>}
+                            {esMovil ? corto : nombre}
                         </button>
                     );
                 })}
-                {mostrarCuenta && esMovil && (
-                    <CuentaMovil
-                        usuario={cuenta.usuario}
-                        onEntrar={alCerrarMenu(cuenta.onEntrar)}
-                        onCambiarContrasena={alCerrarMenu(cuenta.onCambiarContrasena)}
-                        onSalir={alCerrarMenu(cuenta.onSalir)}
-                        onBorrar={alCerrarMenu(cuenta.onBorrar)}
-                    />
-                )}
             </nav>
-            {mostrarCuenta && !esMovil && (
+            {mostrarCuenta && (
                 <MenuCuenta
                     usuario={cuenta.usuario}
                     onEntrar={cuenta.onEntrar}
@@ -102,7 +42,6 @@ export default function Header({ seccionActiva, onCambiarSeccion, onClickMarca, 
                     onBorrar={cuenta.onBorrar}
                 />
             )}
-            <div id="menu-backdrop" className={claseMenu} onClick={cerrarMenu}></div>
         </header>
     );
 }

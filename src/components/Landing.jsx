@@ -37,7 +37,7 @@ const PASOS = [
     { titulo: "Cociná", texto: "Seguí la receta paso a paso y comprá solo lo que necesitás." },
 ];
 
-export default function Landing({ oculto, onEmpezar }) {
+export default function Landing({ oculto, onEmpezar, onYaTengoCuenta }) {
     const contenedor = useRef(null);
 
     // Animación de entrada al hacer scroll (antes JS/landing.js)
@@ -68,10 +68,15 @@ export default function Landing({ oculto, onEmpezar }) {
                                 </span>
                             ))}
                         </h1>
-                        <p>Buscá recetas, guardá tus favoritas y armá tu planificador semanal de comidas en minutos.</p>
+                        <p>
+                            {cuentasPrendidas
+                                ? "Buscá recetas sin crear una cuenta. Con una cuenta gratis guardás favoritas, armás tu plan y seguís tu objetivo y tu peso."
+                                : "Buscá recetas, guardá favoritas, armá tu plan de la semana y seguí tu objetivo y tu peso."}
+                        </p>
                         <button id="btnEmpezar" className="btn-pill" onClick={onEmpezar}>
                             Empezar ahora <i className="fa-solid fa-arrow-right" aria-hidden="true"></i>
                         </button>
+                        {cuentasPrendidas && <button className="btn-link btn-ya-cuenta" onClick={onYaTengoCuenta}>Ya tengo cuenta</button>}
                     </div>
                     {/* Decorativo: un plan de ejemplo con el mismo aspecto que el planificador */}
                     <div className="hero-mockup" aria-hidden="true">
@@ -143,6 +148,13 @@ export default function Landing({ oculto, onEmpezar }) {
                             <i className="fa-solid fa-shield-halved" aria-hidden="true"></i> Privacidad
                         </a>
                     )}
+                    <a href="/terminos.html">
+                        <i className="fa-solid fa-file-lines" aria-hidden="true"></i> Términos
+                    </a>
+                    {/* El plan gratis de Spoonacular exige este link: no sacarlo */}
+                    <a href="https://spoonacular.com/food-api" target="_blank" rel="noopener noreferrer">
+                        <i className="fa-solid fa-utensils" aria-hidden="true"></i> Recetas de spoonacular
+                    </a>
                 </div>
             </footer>
         </div>

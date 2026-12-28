@@ -28,7 +28,9 @@ await caso("sin conexión y falla del servidor no son lo mismo", async () => {
     globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError("Unexpected token"); } });
     await assert.rejects(buscarRecetas("pollo"), error => !error.sinConexion);
     contestar(200, { results: [] });
-    assert.deepEqual(await buscarRecetas("pollo"), []);
+    assert.deepEqual(await buscarRecetas("pollo"), { recetas: [], total: 0 });
+    contestar(200, { results: [{ id: 1 }], totalResults: 618 });
+    assert.deepEqual(await buscarRecetas("pollo", 10), { recetas: [{ id: 1 }], total: 618 });
 });
 
 await caso("sin pedirla, todavía está cargando", () => {

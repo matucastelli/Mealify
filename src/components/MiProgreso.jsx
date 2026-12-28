@@ -4,24 +4,35 @@ import CampoPerfil, { CampoNumero } from "./CamposPerfil.jsx";
 import BarrasMacros, { NumeroAnimado } from "./BarrasMacros.jsx";
 import TarjetaPeso from "./TarjetaPeso.jsx";
 import { enfocarError, mostrarErrores } from "../lib/errores.js";
-import { actualizarSinTocar, calcularObjetivo, filasMacros, formatearNumero, validarPerfil, valoresIniciales, REPARTO_RECOMENDADO, RANGOS } from "../lib/macros.js";
+import { actualizarSinTocar, calcularObjetivo, filasMacros, formatearNumero, metaPara, nombreDe, validarPerfil, valoresIniciales, ACTIVIDADES, METAS, REPARTO_RECOMENDADO, RANGOS } from "../lib/macros.js";
 
 const CAMPOS = ["sexo", "edad", "altura", "peso", "actividad", "meta"];
 
+// Primero el peso y el objetivo, con "Tus datos" plegado al final. Sin perfil todavía no hay nada que
+// mostrar: el formulario va primero
 export default function MiProgreso({ oculto, perfil, objetivo, pesos, onGuardar, onCargarPeso, onBorrarPeso, onAviso }) {
+    // El formulario se pliega y cambia de lugar: el foco pasa al objetivo recién calculado
+    function guardarPrimeros(valores) {
+        onGuardar(valores);
+        requestAnimationFrame(() => document.getElementById("titulo-objetivo")?.focus());
+    }
+
+    const datos = <TarjetaDatos perfil={perfil} onGuardar={perfil == null ? guardarPrimeros : onGuardar} onAviso={onAviso} />;
+    const peso = <TarjetaPeso perfil={perfil} pesos={pesos} onCargarPeso={onCargarPeso} onBorrarPeso={onBorrarPeso} onAviso={onAviso} />;
+
     return (
         <section id="progreso" className={`seccion ${oculto ? "oculto" : ""}`}>
             <div className="seccion-cabecera">
                 <div>
                     <h2>Mi progreso</h2>
-                    <p>Tus datos y el objetivo de cada día que calculamos con ellos.</p>
+                    <p>Tu peso y tu objetivo de cada día.</p>
                 </div>
             </div>
             <div className="progreso-grilla">
-                <TarjetaDatos perfil={perfil} onGuardar={onGuardar} onAviso={onAviso} />
+                {perfil == null ? datos : peso}
                 {/* Al volver a la sección, las barras y los números se animan de nuevo */}
                 <TarjetaObjetivo key={oculto ? "oculta" : "visible"} perfil={perfil} objetivo={objetivo} onGuardar={onGuardar} onAviso={onAviso} />
-                <TarjetaPeso perfil={perfil} pesos={pesos} onCargarPeso={onCargarPeso} onBorrarPeso={onBorrarPeso} onAviso={onAviso} />
+                {perfil == null ? peso : datos}
             </div>
         </section>
     );
@@ -31,6 +42,9 @@ function TarjetaDatos({ perfil, onGuardar, onAviso }) {
     const [valores, setValores] = useState(() => valoresIniciales(perfil));
     const [errores, setErrores] = useState({});
     const [perfilAnterior, setPerfilAnterior] = useState(perfil);
+    const [editando, setEditando] = useState(false);
+    const formulario = useRef(null);
+    const botonEditar = useRef(null);
 
     // El perfil cambió desde afuera (un peso nuevo, la bienvenida, los datos de la cuenta)
     if (perfil !== perfilAnterior) {
@@ -55,20 +69,66 @@ function TarjetaDatos({ perfil, onGuardar, onAviso }) {
         setValores(valoresIniciales(resultado.valores));
         onGuardar(resultado.valores);
         onAviso({ texto: perfil == null ? "Listo: ya calculamos tu objetivo" : "Guardamos tus datos" });
+        if (perfil != null) cerrar();
+    }
+
+    function editar() {
+        setEditando(true);
+        requestAnimationFrame(() => formulario.current?.querySelector("input:checked, input")?.focus());
+    }
+
+    function cerrar() {
+        setEditando(false);
+        requestAnimationFrame(() => botonEditar.current?.focus());
+    }
+
+    function cancelar() {
+        setValores(valoresIniciales(perfil));
+        setErrores({});
+        cerrar();
+    }
+
+    if (perfil != null && !editando) {
+        return (
+            <div className="tarjeta-progreso tarjeta-datos-plegada">
+                <div>
+                    <h3>Tus datos</h3>
+                    <p>{resumirPerfil(perfil)}</p>
+                </div>
+                <button ref={botonEditar} type="button" className="btn-link" aria-label="Editar tus datos" onClick={editar}>Editar</button>
+            </div>
+        );
     }
 
     return (
-        <form id="form-datos" className="tarjeta-progreso" onSubmit={guardar} noValidate>
+        <form id="form-datos" ref={formulario} className="tarjeta-progreso" onSubmit={guardar} noValidate>
             <h3>Tus datos</h3>
-            <p className="datos-intro">Con ellos estimamos cuántas calorías necesitás por día y cómo repartirlas en macros: proteínas, grasas y carbohidratos.</p>
+            <p className="datos-intro">Con ellos estimamos cuántas calorías necesitás por día y cómo repartirlas en macros: proteínas, grasas y carbohidratos. Son opcionales: al guardarlos aceptás que los usemos para esto.</p>
             <div className="campos-perfil">
                 {CAMPOS.map(campo => (
                     <CampoPerfil key={campo} campo={campo} idFormulario="datos" valores={valores} errores={errores} onCambiar={cambiar} />
                 ))}
             </div>
-            <button type="submit" className="btn-principal">{perfil == null ? "Calcular mi objetivo" : "Guardar"}</button>
+            {perfil == null ? (
+                <button type="submit" className="btn-principal">Calcular mi objetivo</button>
+            ) : (
+                <div className="editor-reparto-acciones">
+                    <button type="submit" className="btn-principal">Guardar</button>
+                    <button type="button" className="btn-secundario" onClick={cancelar}>Cancelar</button>
+                </div>
+            )}
         </form>
     );
+}
+
+// "30 años · 165 cm · Ligera · Bajar"
+function resumirPerfil(perfil) {
+    return [
+        `${perfil.edad} años`,
+        `${formatearNumero(perfil.altura)} cm`,
+        nombreDe(ACTIVIDADES, perfil.actividad),
+        nombreDe(METAS, metaPara(perfil)),
+    ].join(" · ");
 }
 
 function TarjetaObjetivo({ perfil, objetivo, onGuardar, onAviso }) {
@@ -91,7 +151,7 @@ function TarjetaObjetivo({ perfil, objetivo, onGuardar, onAviso }) {
 
     return (
         <div className="tarjeta-progreso">
-            <h3>Tu objetivo diario</h3>
+            <h3 id="titulo-objetivo" tabIndex={-1}>Tu objetivo diario</h3>
             <p className="objetivo-calorias"><NumeroAnimado valor={objetivo.calorias} /> kcal</p>
             <p className="objetivo-explicacion">{explicarCalorias(objetivo)}</p>
             {objetivo.minimoAplicado && (

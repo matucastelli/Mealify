@@ -3,6 +3,8 @@ import { buscarRecetas, obtenerRecetasRandom } from "./lib/api.js";
 import { obtenerRecetaCacheada } from "./lib/cacheRecetas.js";
 import { armarListaCompras, vecesEnElPlan } from "./lib/listaCompras.js";
 import { describirFranja } from "./lib/constantes.js";
+import { crearPlanVacio } from "./lib/storage.js";
+import { diaDeHoy, diaSiguiente, sugerirFranja } from "./lib/semana.js";
 import { CLAVE_SESION, cuentasPrendidas } from "./lib/supabase.js";
 import { borrarCuenta, cerrarSesion, PARAMETRO_VUELTA } from "./lib/cuenta.js";
 import { AVISO_CUENTA_CREADA } from "./lib/ingreso.js";
@@ -77,15 +79,23 @@ export default function App() {
     const [mostrarSugerencias, setMostrarSugerencias] = useState(true);
     const [estadoBusqueda, setEstadoBusqueda] = useState("inicial");
     const [terminoBuscado, setTerminoBuscado] = useState("");
+    // Cuántas recetas hay en total para lo que se buscó
+    const [totalBusqueda, setTotalBusqueda] = useState(0);
+    const [cargandoMas, setCargandoMas] = useState(false);
+    // Comida para la que se busca, si se llegó desde "+ Agregar" del plan: { dia, franja } o null
+    const [destinoBusqueda, setDestinoBusqueda] = useState(null);
     const ultimaBusqueda = useRef(0);
 
     const [recetaDetalle, setRecetaDetalle] = useState(null);
     const [modalRecetaAbierto, setModalRecetaAbierto] = useState(false);
-    // Receta de "Agregar al plan", o null. `retomada` si se eligió antes de entrar a la cuenta
+    // Receta de "Agregar al plan", o null
     const [recetaParaAsignar, setRecetaParaAsignar] = useState(null);
     // Día y comida de "Agregar al plan": se recuerdan entre aperturas
-    const [seleccionAsignar, setSeleccionAsignar] = useState({ dia: "lunes", franja: "desayuno" });
-    // { id, origen: { dia, franja }, destino: { dia, franja } } mientras está abierto "Mover receta"
+    const [seleccionAsignar, setSeleccionAsignar] = useState(() => ({ dia: diaDeHoy(), franja: "almuerzo" }));
+    // Día que muestra el planificador en el celular
+    const [diaPlan, setDiaPlan] = useState(() => diaDeHoy());
+    // { id, origen: { dia, franja }, destino: { dia, franja }, repetir } mientras está abierto "Mover
+    // receta" o "Repetir receta"
     const [movimiento, setMovimiento] = useState(null);
     // { dia, franja } mientras está abierto "+ Agregar" de una franja
     const [franjaParaAgregar, setFranjaParaAgregar] = useState(null);
@@ -111,8 +121,8 @@ export default function App() {
     const faltaAvisarVuelta = useRef(vuelveDeGoogle);
 
     const { favoritos, alternarFavorito, restaurarFavorito } = useFavoritos();
-    const { plan, asignar, eliminar, restaurar: restaurarEnPlan, mover } = usePlanSemanal();
-    const { marcadas, ocultas, personas, alternarCompra, limpiarMarcadas, mostrar, restaurar, cambiarPersonas } = useCompras();
+    const { plan, asignar, eliminar, restaurar: restaurarEnPlan, mover, reemplazar: reemplazarPlan } = usePlanSemanal();
+    const { marcadas, ocultas, personas, alternarCompra, limpiarMarcadas, mostrar, restaurar, reponer, cambiarPersonas } = useCompras();
     const { perfil, objetivo, pesos, omitido, guardar: guardarPerfil, cargarPeso, borrarPeso, omitir: omitirPerfil } = usePerfil();
 
     const veces = vecesEnElPlan(plan);
@@ -120,7 +130,7 @@ export default function App() {
     const idsPlan = sinCuenta ? [] : [...veces.keys()];
     const { recetas: recetasPlan, fallidas, cargando: cargandoPlan, reintentando, reintentar } = useRecetasDetalle(idsPlan);
     const noDisponibles = idsPlan.filter(id => recetasPlan.get(id) === null && !fallidas.has(id)).length;
-    const ingredientes = armarListaCompras(idsPlan.map(id => recetasPlan.get(id)), ocultas, { veces, personas });
+    const ingredientes = armarListaCompras(idsPlan.map(id => recetasPlan.get(id)), [], { veces, personas });
 
     async function mostrarRecetasIniciales() {
         const idBusqueda = ++ultimaBusqueda.current;
@@ -172,7 +182,7 @@ export default function App() {
         const retomada = tomarPendiente();
         if (retomada?.tipo === "plan") {
             // Al cerrarse esa ventana se vuelve a pasar por acá
-            setRecetaParaAsignar({ ...retomada.receta, retomada: true });
+            abrirAsignar(retomada.receta);
             return;
         }
         const avisoFavorito = retomada && guardarFavoritoPendiente(retomada.receta);
@@ -204,6 +214,7 @@ export default function App() {
         setRecetaParaAsignar(null);
         setMovimiento(null);
         setFranjaParaAgregar(null);
+        setDestinoBusqueda(null);
         // Un "Deshacer" de antes escribiría en el dispositivo datos de la cuenta que se cerró
         setAviso(actual => actual?.accion ? null : actual);
     }, [sinCuenta]);
@@ -217,15 +228,37 @@ export default function App() {
         setTerminoBuscado(termino);
         setEstadoBusqueda("buscando");
         try {
-            const resultados = await buscarRecetas(termino);
+            const resultado = await buscarRecetas(termino);
             if (idBusqueda !== ultimaBusqueda.current) return;
-            setRecetas(resultados);
+            setRecetas(resultado.recetas);
+            setTotalBusqueda(resultado.total);
             setEstadoBusqueda("listo");
         } catch (error) {
             // Error de red o del servidor: no es lo mismo que "no hay resultados"
             if (idBusqueda !== ultimaBusqueda.current) return;
             setRecetas([]);
             setEstadoBusqueda(error.sinConexion ? "sinConexion" : "error");
+        }
+    }
+
+    // Devuelve true si llegaron más. Una receta puede venir repetida si cambió el orden
+    async function verMasRecetas() {
+        if (cargandoMas) return false;
+        const idBusqueda = ultimaBusqueda.current;
+        setCargandoMas(true);
+        try {
+            const resultado = await buscarRecetas(terminoBuscado, recetas.length);
+            if (idBusqueda !== ultimaBusqueda.current) return false;
+            const nuevas = resultado.recetas.filter(({ id }) => !recetas.some(receta => receta.id === id));
+            setRecetas([...recetas, ...nuevas]);
+            // Si no vino ninguna nueva, no quedan más: el botón se va
+            setTotalBusqueda(nuevas.length > 0 ? resultado.total : recetas.length);
+            return nuevas.length > 0;
+        } catch {
+            if (idBusqueda === ultimaBusqueda.current) setAviso({ texto: "No pudimos cargar más recetas. Probá de nuevo." });
+            return false;
+        } finally {
+            setCargandoMas(false);
         }
     }
 
@@ -262,6 +295,8 @@ export default function App() {
     function agregarAlPlan(idReceta, dia, franja) {
         if (!asignar(idReceta, dia, franja)) return false;
 
+        // Desde otra sección, "Ver plan" abre ese día
+        if (seccionActiva !== "planificador") setDiaPlan(dia);
         setAviso({
             texto: `Agregada al plan: ${describirFranja(dia, franja)}`,
             // Desde el planificador no hace falta ofrecer ir al plan
@@ -277,6 +312,32 @@ export default function App() {
     async function volverAMostrarIngredientes(idReceta) {
         const receta = await obtenerRecetaCacheada(idReceta).catch(() => null);
         if (receta) mostrar(armarListaCompras([receta], []).map(ingrediente => ingrediente.clave));
+    }
+
+    // Si se estaba eligiendo para una comida del plan va directo; si no, pregunta día y comida
+    function pedirAsignar(receta) {
+        if (destinoBusqueda == null) {
+            abrirAsignar(receta);
+            return;
+        }
+        const { dia, franja } = destinoBusqueda;
+        if (agregarAlPlan(receta.id, dia, franja)) setDestinoBusqueda(null);
+        else setAviso({ texto: `Esa receta ya está en ${describirFranja(dia, franja)}. Elegí otra.` });
+    }
+
+    // Se recuerda el último día elegido, y la comida sale del tipo de receta
+    function abrirAsignar(receta) {
+        const { dia, franja } = seleccionAsignar;
+        setSeleccionAsignar({ dia, franja: sugerirFranja(receta.dishTypes, plan[dia]) ?? franja });
+        setRecetaParaAsignar(receta);
+    }
+
+    function nombreEnPlan(id) {
+        return recetasPlan.get(id)?.title ?? favoritos.find(fav => String(fav.id) === id)?.title ?? "Receta sin cargar";
+    }
+
+    function fotoEnPlan(id) {
+        return recetasPlan.get(id)?.image ?? favoritos.find(fav => String(fav.id) === id)?.image;
     }
 
     function confirmarAsignacion() {
@@ -297,8 +358,18 @@ export default function App() {
         setMovimiento({ id, origen: { dia, franja }, destino: { dia, franja } });
     }
 
+    // Propone la misma comida del día siguiente
+    function abrirRepetir(id, dia, franja) {
+        setMovimiento({ id, origen: { dia, franja }, destino: { dia: diaSiguiente(dia), franja }, repetir: true });
+    }
+
     function confirmarMovimiento() {
-        const { id, origen, destino } = movimiento;
+        const { id, origen, destino, repetir } = movimiento;
+        if (repetir) {
+            if (agregarAlPlan(id, destino.dia, destino.franja)) cerrarModalMover();
+            else setErrorAsignar("Esa receta ya está en ese día y comida.");
+            return;
+        }
         if (origen.dia === destino.dia && origen.franja === destino.franja) {
             cerrarModalMover();
             return;
@@ -332,7 +403,18 @@ export default function App() {
 
     function quitarDelPlan({ id, titulo, dia, franja, indice }, alDeshacer) {
         eliminar(id, dia, franja);
-        avisarQuitada(titulo, () => restaurarEnPlan(id, dia, franja, indice), alDeshacer);
+        avisarQuitada(titulo, () => { setDiaPlan(dia); restaurarEnPlan(id, dia, franja, indice); }, alDeshacer);
+    }
+
+    // Vacía el plan y lo tildado en la lista de compras, que era de esas recetas
+    function empezarSemanaNueva(alDeshacer) {
+        const anterior = { plan, marcadas, ocultas };
+        reemplazarPlan(crearPlanVacio());
+        restaurar();
+        setAviso({
+            texto: "Vaciamos tu plan y tu lista de compras",
+            accion: { texto: "Deshacer", onClick: () => { reemplazarPlan(anterior.plan); reponer(anterior); alDeshacer(); } },
+        });
     }
 
     function quitarDeFavoritos(receta, alDeshacer) {
@@ -345,17 +427,18 @@ export default function App() {
         setFranjaParaAgregar(null);
     }
 
-    // Deja la franja preelegida en "Agregar al plan" y lleva a buscar
+    // Lleva a buscar, y arriba queda a la vista para qué comida se está eligiendo
     function buscarParaFranja() {
-        const { dia, franja } = franjaParaAgregar;
-        setSeleccionAsignar({ dia, franja });
+        setDestinoBusqueda(franjaParaAgregar);
         setFranjaParaAgregar(null);
         irA("buscar");
-        setAviso({ texto: `Elegí una receta para ${describirFranja(dia, franja)}` });
     }
 
-    // "Empezar ahora" solo arranca la cortina; el cambio a la app se hace cuando tapa todo
-    function empezar() {
+    // "Empezar ahora" solo arranca la cortina; el cambio a la app se hace cuando tapa todo. Con
+    // "Ya tengo cuenta", al terminar se abre el ingreso
+    const ingresarAlLlegar = useRef(false);
+    function empezar(ingresar) {
+        ingresarAlLlegar.current = ingresar;
         if (faseCortina == null) setFaseCortina("cubriendo");
     }
 
@@ -367,7 +450,9 @@ export default function App() {
         }
         setFaseCortina(null);
         // Recién ahora, así no queda debajo de la cortina. Con Atrás se pudo volver a la portada
-        if (mostrarApp) ofrecerPrimerosDatos();
+        if (!mostrarApp) return;
+        if (ingresarAlLlegar.current && sinCuenta) pedirIngreso();
+        else ofrecerPrimerosDatos();
     }
 
     // La bienvenida no se cierra: pasa a mostrar el objetivo calculado
@@ -402,7 +487,7 @@ export default function App() {
     // apilados y, al terminar, el foco vuelve al botón que abrió el detalle
     function agregarAlPlanDesdeDetalle() {
         setModalRecetaAbierto(false);
-        setRecetaParaAsignar(recetaDetalle);
+        pedirAsignar(recetaDetalle);
     }
 
     // `queda` es lo que se retoma al entrar. Si está abierto el detalle, se cierra antes: así no
@@ -469,12 +554,12 @@ export default function App() {
     const accionesReceta = {
         onToggleFavorito: sinCuenta ? pedirIngresoPara("favorito") : alternarFavorito,
         onVerReceta: abrirDetalleReceta,
-        onAgregarPlan: sinCuenta ? pedirIngresoPara("plan") : setRecetaParaAsignar,
+        onAgregarPlan: sinCuenta ? pedirIngresoPara("plan") : pedirAsignar,
     };
 
     return (
         <>
-            <Landing oculto={mostrarApp} onEmpezar={empezar} />
+            <Landing oculto={mostrarApp} onEmpezar={() => empezar(false)} onYaTengoCuenta={() => empezar(true)} />
 
             <div id="app" className={mostrarApp ? "" : "oculto"}>
                 <Header seccionActiva={seccionActiva} onCambiarSeccion={irA} onClickMarca={volverAlInicio} cuenta={cuenta} />
@@ -488,6 +573,11 @@ export default function App() {
                     recetas={recetas}
                     estadoBusqueda={estadoBusqueda}
                     terminoBuscado={terminoBuscado}
+                    total={totalBusqueda}
+                    cargandoMas={cargandoMas}
+                    onVerMas={verMasRecetas}
+                    destino={destinoBusqueda}
+                    onCancelarDestino={() => setDestinoBusqueda(null)}
                     onReintentar={reintentarBusqueda}
                     favoritos={favoritos}
                     idCargandoDetalle={idCargandoDetalle}
@@ -521,6 +611,10 @@ export default function App() {
                             onEliminar={quitarDelPlan}
                             onSoltar={soltarEnPlan}
                             onAbrirMover={abrirMover}
+                            onAbrirRepetir={abrirRepetir}
+                            diaVisible={diaPlan}
+                            onCambiarDia={setDiaPlan}
+                            onSemanaNueva={empezarSemanaNueva}
                             onAbrirAgregar={(dia, franja) => setFranjaParaAgregar({ dia, franja })}
                         />
                         <ListaCompras
@@ -533,12 +627,13 @@ export default function App() {
                             reintentando={reintentando}
                             onReintentar={reintentar}
                             marcadas={marcadas}
+                            ocultas={ocultas}
                             personas={personas}
                             onCambiarPersonas={cambiarPersonas}
                             onToggleCompra={alternarCompra}
-                            hayOcultas={ocultas.length > 0}
                             onLimpiar={limpiarMarcadas}
                             onRestaurar={restaurar}
+                            onIrAlPlan={() => irA("planificador")}
                         />
                         <MiProgreso
                             oculto={seccionActiva !== "progreso"}
@@ -562,19 +657,27 @@ export default function App() {
                 onAgregarPlan={sinCuenta ? () => pedirIngresoPara("plan")(recetaDetalle) : agregarAlPlanDesdeDetalle}
                 onCerrar={() => setModalRecetaAbierto(false)}
             />
-            <ModalAsignar
-                abierto={recetaParaAsignar != null}
-                titulo={recetaParaAsignar?.retomada ? `Agregar ${recetaParaAsignar.title} al plan` : "Agregar al plan"}
-                seleccion={seleccionAsignar}
-                error={errorAsignar}
-                onCambiarSeleccion={(seleccion) => { setSeleccionAsignar(seleccion); setErrorAsignar(""); }}
-                onConfirmar={confirmarAsignacion}
-                onCerrar={cerrarModalAsignar}
-            />
+            {recetaParaAsignar && (
+                <ModalAsignar
+                    etiqueta="Agregar al plan"
+                    accion="Agregar al"
+                    receta={recetaParaAsignar}
+                    plan={plan}
+                    nombreDe={nombreEnPlan}
+                    seleccion={seleccionAsignar}
+                    error={errorAsignar}
+                    onCambiarSeleccion={(seleccion) => { setSeleccionAsignar(seleccion); setErrorAsignar(""); }}
+                    onConfirmar={confirmarAsignacion}
+                    onCerrar={cerrarModalAsignar}
+                />
+            )}
             {movimiento && (
                 <ModalAsignar
-                    abierto
-                    titulo="Mover receta"
+                    etiqueta={movimiento.repetir ? "Repetir receta" : "Mover receta"}
+                    accion={movimiento.repetir ? "Repetir el" : "Mover al"}
+                    receta={{ title: nombreEnPlan(movimiento.id), image: fotoEnPlan(movimiento.id) }}
+                    plan={plan}
+                    nombreDe={nombreEnPlan}
                     seleccion={movimiento.destino}
                     error={errorAsignar}
                     onCambiarSeleccion={(destino) => { setMovimiento({ ...movimiento, destino }); setErrorAsignar(""); }}

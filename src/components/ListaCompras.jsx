@@ -1,29 +1,51 @@
+import { useRef } from "react";
 import { agruparPorPasillo } from "../lib/listaCompras.js";
 import { MAX_PERSONAS } from "../lib/constantes.js";
 import AvisoFaltantes from "./AvisoFaltantes.jsx";
 
 // `fallidas` son las recetas del plan que no se pudieron traer y `noDisponibles` las que ya no existen:
-// sus ingredientes faltan en la lista, y hay que decirlo
-export default function ListaCompras({ oculto, planVacio, ingredientes, cargando, fallidas, noDisponibles, reintentando, onReintentar, marcadas, personas, hayOcultas, onCambiarPersonas, onToggleCompra, onLimpiar, onRestaurar }) {
-    const comprados = ingredientes.filter(ingrediente => marcadas.includes(ingrediente.clave)).length;
+// sus ingredientes faltan en la lista, y hay que decirlo.
+// `ingredientes` son todos los del plan. Los limpiados (`ocultas`) no se listan, pero cuentan como
+// comprados: así el avance no se pierde
+export default function ListaCompras({ oculto, planVacio, ingredientes: todos, cargando, fallidas, noDisponibles, reintentando, onReintentar, marcadas, ocultas, personas, onCambiarPersonas, onToggleCompra, onLimpiar, onRestaurar, onIrAlPlan }) {
+    const titulo = useRef(null);
+    const ingredientes = todos.filter(ingrediente => !ocultas.includes(ingrediente.clave));
+    const hayMarcados = ingredientes.some(ingrediente => marcadas.includes(ingrediente.clave));
+    const hayOcultos = ingredientes.length < todos.length;
+    const comprados = todos.length - ingredientes.filter(ingrediente => !marcadas.includes(ingrediente.clave)).length;
+
+    // El botón que se tocó desaparece: el foco pasa al título
+    function usar(accion) {
+        accion();
+        titulo.current.focus();
+    }
 
     return (
         <section id="compras" className={`seccion ${oculto ? "oculto" : ""}`}>
             <div className="seccion-cabecera">
                 <div>
-                    <h2 tabIndex={-1}>Lista de compras</h2>
+                    <h2 ref={titulo} tabIndex={-1}>Lista de compras</h2>
                     <p>Ingredientes de las recetas de tu plan semanal.</p>
-                    {!cargando && ingredientes.length > 0 && (
-                        <p className="compras-contador">{comprados} de {ingredientes.length} comprados</p>
-                    )}
+                    <p className="compras-contador" role="status">
+                        {!cargando && todos.length > 0 && `${comprados} de ${todos.length} comprados`}
+                    </p>
                 </div>
-                <div className="compras-acciones">
-                    {hayOcultas && (
-                        <button id="btnRestaurarCompras" className="btn-limpiar-compras" onClick={onRestaurar}>Restaurar lista</button>
-                    )}
-                    <button id="btnLimpiarCompras" className="btn-limpiar-compras" onClick={onLimpiar}>Limpiar marcados</button>
-                </div>
+                {(hayOcultos || hayMarcados) && (
+                    <div className="compras-acciones">
+                        {hayOcultos && (
+                            <button id="btnRestaurarCompras" className="btn-limpiar-compras" onClick={() => usar(onRestaurar)}>Restaurar lista</button>
+                        )}
+                        {hayMarcados && (
+                            <button id="btnLimpiarCompras" className="btn-limpiar-compras" onClick={() => usar(onLimpiar)}>Limpiar marcados</button>
+                        )}
+                    </div>
+                )}
             </div>
+            {!cargando && todos.length > 0 && (
+                <div className="compras-avance" aria-hidden="true">
+                    <div style={{ width: `${(comprados / todos.length) * 100}%` }}></div>
+                </div>
+            )}
             <AvisoFaltantes
                 texto={reintentando ? "Volviendo a cargar tus recetas…" : textoFaltantes(fallidas, "que no pudimos cargar")}
                 reintentando={reintentando}
@@ -32,7 +54,7 @@ export default function ListaCompras({ oculto, planVacio, ingredientes, cargando
             <AvisoFaltantes texto={textoFaltantes(noDisponibles, noDisponibles === 1 ? "que ya no está disponible" : "que ya no están disponibles")} />
             {!cargando && ingredientes.length > 0 && <CocinoPara personas={personas} onCambiar={onCambiarPersonas} />}
             <div id="listaCompras">
-                <ContenidoLista planVacio={planVacio} hayFaltantes={fallidas + noDisponibles > 0 || reintentando} ingredientes={ingredientes} cargando={cargando} marcadas={marcadas} onToggleCompra={onToggleCompra} />
+                <ContenidoLista planVacio={planVacio} hayFaltantes={fallidas + noDisponibles > 0 || reintentando} ingredientes={ingredientes} cargando={cargando} marcadas={marcadas} onToggleCompra={onToggleCompra} onIrAlPlan={onIrAlPlan} />
             </div>
         </section>
     );
@@ -72,7 +94,7 @@ function CocinoPara({ personas, onCambiar }) {
     );
 }
 
-function ContenidoLista({ planVacio, hayFaltantes, ingredientes, cargando, marcadas, onToggleCompra }) {
+function ContenidoLista({ planVacio, hayFaltantes, ingredientes, cargando, marcadas, onToggleCompra, onIrAlPlan }) {
     if (cargando) {
         return <div className="estado-vacio"><p>Cargando ingredientes...</p></div>;
     }
@@ -84,36 +106,63 @@ function ContenidoLista({ planVacio, hayFaltantes, ingredientes, cargando, marca
             <div className="estado-vacio">
                 <i className="fa-solid fa-basket-shopping icono-lista-vacia"></i>
                 <p>{planVacio ? "Agregá recetas al plan para generar tu lista de compras." : "Ya limpiaste todos los ingredientes de tu plan."}</p>
+                {planVacio && <button className="btn-filtro" onClick={onIrAlPlan}>Ir al plan</button>}
             </div>
         );
     }
 
+    // El ingrediente cambia de grupo: el foco pasa al que quedó al lado, para seguir con el teclado
+    function alternar(e, clave) {
+        const item = e.currentTarget.closest(".item-compra");
+        const vecino = item.nextElementSibling ?? item.previousElementSibling;
+        onToggleCompra(clave);
+        requestAnimationFrame(() => {
+            if (document.activeElement !== document.body) return;
+            const campo = vecino?.isConnected ? vecino.querySelector("input") : document.querySelector(".lista-compras summary");
+            campo?.focus({ preventScroll: true });
+        });
+    }
+
+    const estaMarcado = ingrediente => marcadas.includes(ingrediente.clave);
+    const lista = (items) => items.map(ingrediente => (
+        <ItemCompra key={ingrediente.clave} ingrediente={ingrediente} marcado={estaMarcado(ingrediente)} onAlternar={alternar} />
+    ));
+    const comprados = ingredientes.filter(estaMarcado);
+
     return (
         <div className="lista-compras">
             {agruparPorPasillo(ingredientes).map(grupo => {
-                const compradosGrupo = grupo.ingredientes.filter(ingrediente => marcadas.includes(ingrediente.clave)).length;
-                return (
-                    <section key={grupo.pasillo} className="grupo-compras">
-                        <h3>
-                            {grupo.pasillo}
-                            <span className="grupo-compras-contador">{compradosGrupo}/{grupo.ingredientes.length}</span>
-                        </h3>
-                        {grupo.ingredientes.map(ingrediente => (
-                            <ItemCompra
-                                key={ingrediente.clave}
-                                ingrediente={ingrediente}
-                                marcado={marcadas.includes(ingrediente.clave)}
-                                onToggleCompra={onToggleCompra}
-                            />
-                        ))}
-                    </section>
+                const pendientes = grupo.ingredientes.filter(ingrediente => !estaMarcado(ingrediente));
+                const total = grupo.ingredientes.length;
+                return pendientes.length > 0 && (
+                    <GrupoCompras key={grupo.pasillo} titulo={grupo.pasillo} contador={`${total - pendientes.length} de ${total}`}>
+                        {lista(pendientes)}
+                    </GrupoCompras>
                 );
             })}
+            {comprados.length > 0 && (
+                <GrupoCompras key="comprados" titulo="Ya comprados" contador={comprados.length} clase="comprados">
+                    {lista(comprados)}
+                </GrupoCompras>
+            )}
         </div>
     );
 }
 
-function ItemCompra({ ingrediente, marcado, onToggleCompra }) {
+// Empieza abierto; después el navegador recuerda si se plegó
+function GrupoCompras({ titulo, contador, clase = "", children }) {
+    return (
+        <details open className={`grupo-compras ${clase}`}>
+            <summary>
+                <h3>{titulo}</h3>
+                <span className="grupo-compras-contador">{contador}</span>
+            </summary>
+            <div>{children}</div>
+        </details>
+    );
+}
+
+function ItemCompra({ ingrediente, marcado, onAlternar }) {
     const detalle = [
         ingrediente.necesitas && `Necesitás ${ingrediente.necesitas}`,
         ...ingrediente.recetas,
@@ -125,7 +174,7 @@ function ItemCompra({ ingrediente, marcado, onToggleCompra }) {
                 type="checkbox"
                 className="check-compra"
                 checked={marcado}
-                onChange={() => onToggleCompra(ingrediente.clave)}
+                onChange={(e) => onAlternar(e, ingrediente.clave)}
             />
             <span className="item-compra-texto">
                 <span className="item-compra-nombre">{ingrediente.nombre}</span>

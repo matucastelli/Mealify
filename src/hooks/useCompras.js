@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { getComprasMarcadas, getComprasOcultas, toggleCompra, ocultarComprasMarcadas, mostrarCompras, restaurarCompras, getPersonas, guardarPersonas } from "../lib/storage.js";
+import { getComprasMarcadas, getComprasOcultas, toggleCompra, ocultarComprasMarcadas, mostrarCompras, restaurarCompras, guardarCompras, getPersonas, guardarPersonas } from "../lib/storage.js";
 import { guardarEnCuenta, useDatosTraidos } from "./useSincronizacion.js";
 
 export function useCompras() {
@@ -43,11 +43,16 @@ export function useCompras() {
         actualizar();
     }
 
+    function reponer(compras) {
+        guardarCompras(compras);
+        actualizar();
+    }
+
     function cambiarPersonas(cantidad) {
         guardarPersonas(cantidad);
         setPersonas(cantidad);
         guardarEnCuenta();
     }
 
-    return { marcadas, ocultas, personas, alternarCompra, limpiarMarcadas, mostrar, restaurar, cambiarPersonas };
+    return { marcadas, ocultas, personas, alternarCompra, limpiarMarcadas, mostrar, restaurar, reponer, cambiarPersonas };
 }

@@ -1,4 +1,5 @@
 import { obtenerDetalleReceta } from "./api.js";
+import { adaptarReceta } from "./textoReceta.js";
 
 // Cache de detalles de recetas compartido por toda la app y guardado en localStorage,
 // para no volver a pedir (y gastar cuota de Spoonacular) cada vez que se recarga la página.
@@ -22,7 +23,8 @@ const fallidas = new Set();
 function leerGuardadas() {
     try {
         const datosGuardados = localStorage.getItem(CLAVE_STORAGE);
-        return datosGuardados == null ? [] : JSON.parse(datosGuardados);
+        // Las guardadas antes de adaptar los textos se adaptan al leerlas, sin volver a pedirlas
+        return datosGuardados == null ? [] : JSON.parse(datosGuardados).map(([id, receta]) => [id, adaptarReceta(receta)]);
     } catch {
         return [];
     }

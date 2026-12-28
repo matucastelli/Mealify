@@ -3,27 +3,7 @@ import { withMock } from "./_lib/mock.js";
 import { registrarError } from "./_lib/registrarError.js";
 import { traducirRespuesta } from "./_lib/traducirRespuesta.js";
 import { traducirReceta } from "./_lib/traducirReceta.js";
-
-// Nutrientes de Spoonacular (por porción) que se devuelven como `macros`
-const NUTRIENTES = {
-    calorias: "Calories",
-    proteinas: "Protein",
-    grasas: "Fat",
-    carbohidratos: "Carbohydrates",
-};
-
-// La nutrición completa de Spoonacular es pesada: solo se guardan los cuatro macros,
-// redondeados, o null si falta alguno
-function extraerMacros(nutrition) {
-    const nutrientes = nutrition?.nutrients ?? [];
-    const macros = {};
-    for (const [clave, nombre] of Object.entries(NUTRIENTES)) {
-        const nutriente = nutrientes.find(n => n.name === nombre);
-        if (typeof nutriente?.amount !== "number") return null;
-        macros[clave] = Math.round(nutriente.amount);
-    }
-    return macros;
-}
+import { extraerMacros } from "./_lib/macros.js";
 
 export default async function handler(req, res) {
     const { id } = req.query;

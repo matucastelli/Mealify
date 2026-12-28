@@ -1,3 +1,5 @@
+import { adaptarReceta } from "./textoReceta.js";
+
 // Si falla la red o el servidor, las funciones lanzan un error; así quien llama puede
 // distinguir "no hubo respuesta" de "la respuesta vino vacía". `sinConexion` en el error: el
 // pedido no llegó al servidor.
@@ -14,19 +16,21 @@ async function pedirJson(url) {
     return respuesta.json();
 }
 
-export async function buscarRecetas(query) {
-    const datos = await pedirJson(`/api/buscar?query=${encodeURIComponent(query)}`);
-    return datos.results ?? [];
+// Diez recetas a partir de `desde`, y cuántas hay en total. `v=2`: desde que traen tiempo y macros
+export async function buscarRecetas(query, desde = 0) {
+    const datos = await pedirJson(`/api/buscar?query=${encodeURIComponent(query)}&desde=${desde}&v=2`);
+    const recetas = (datos.results ?? []).map(adaptarReceta);
+    return { recetas, total: datos.totalResults ?? recetas.length };
 }
 
 // `v=2`: desde que el detalle trae macros. La CDN de Vercel guarda cada URL 30 días,
 // así no devuelve las respuestas viejas sin macros
 export async function obtenerDetalleReceta(id) {
     const receta = await pedirJson(`/api/detalle?id=${encodeURIComponent(id)}&v=2`);
-    return receta.id == null ? null : receta;
+    return receta.id == null ? null : adaptarReceta(receta);
 }
 
 export async function obtenerRecetasRandom(cantidad) {
     const datos = await pedirJson(`/api/random?cantidad=${cantidad}`);
-    return datos.recipes ?? [];
+    return (datos.recipes ?? []).map(adaptarReceta);
 }
