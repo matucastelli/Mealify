@@ -203,7 +203,7 @@ assert.deepEqual(diferencias(filas, filasDesdeLocal(localDesdeFilas(filas), fila
 - [x] Hasta la parte 4, el aviso provisorio de la receta (`avisoPorciones`) recibe `porcionesACocinar(…)`, para no contradecir a la lista.
 - [x] "Una porción de cada receta por persona" en la lista pasa a "Con las porciones de tu plan" y, con más de una persona, "Vos, lo de tu plan. El resto, una porción común".
 - [x] Recorrido: subir de 1 a 6 con los ingredientes tildados muestra un solo aviso; "Deshacer" vuelve a tildarlos; bajar a 1 los tilda solo.
-- [ ] Cierre como en 1.6. Commit `feat: elegir las porciones de cada comida`.
+- [x] Cierre como en 1.6 (PR #39). Commit `feat: elegir las porciones de cada comida`.
 
 ---
 
