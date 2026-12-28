@@ -240,7 +240,7 @@ const casos = [
 - [x] `ModalReceta` recibe `porcionesIniciales`: desde el plan, `porcionesACocinar(…)`; si no, lo que rinde. Cambian de a 1, de 1 a 144; ½ baja o sube a 1. Cada vez que se abre, empieza de nuevo.
 - [x] − "2 porciones" + al lado de "Ingredientes". Sin `servings`, no aparecen.
 - [x] Si no es la cantidad original, antes de los pasos: "Los pasos mencionan las cantidades originales, para 4 porciones."
-- [x] Cierre como en 1.6. Commit `feat: ver la receta con tus cantidades`.
+- [x] Cierre como en 1.6 (PR #40). Commit `feat: ver la receta con tus cantidades`.
 
 ---
 
