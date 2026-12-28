@@ -170,6 +170,10 @@ export default function ModalIngreso({ pendiente, onCerrar, onListo }) {
                 ) : TITULOS[paso]}
             </h3>
             {paso === "entrar" && <p className="ingreso-texto">Tu plan y tus favoritos, en todos tus dispositivos.</p>}
+            {/* Arriba, porque en el celular el final de este paso no se ve sin deslizar */}
+            {paso === "crear" && (
+                <p className="ingreso-texto">¿Ya tenés cuenta? <button type="button" className="btn-link" onClick={() => irA("entrar")}>Entrá</button></p>
+            )}
             {paso === "recuperar" && <p className="ingreso-texto">Escribí tu mail y te mandamos un código para elegir una nueva.</p>}
             {paso === "codigo" && (
                 <p id="ingreso-codigo-texto" className="ingreso-texto">
@@ -223,13 +227,10 @@ export default function ModalIngreso({ pendiente, onCerrar, onListo }) {
                 </>
             )}
             {paso === "crear" && (
-                <>
-                    <p className="ingreso-ayuda">
-                        Guardamos tu mail y lo que cargues en la app, y podés borrarlo todo cuando quieras.{" "}
-                        <a href="/privacidad.html" target="_blank" rel="noopener noreferrer">Privacidad</a>
-                    </p>
-                    <p className="ingreso-cambio">¿Ya tenés cuenta? <button type="button" className="btn-link" onClick={() => irA("entrar")}>Entrá</button></p>
-                </>
+                <p className="ingreso-ayuda">
+                    Guardamos tu mail y lo que cargues en la app, y podés borrarlo todo cuando quieras.{" "}
+                    <a href="/privacidad.html" target="_blank" rel="noopener noreferrer">Privacidad</a>
+                </p>
             )}
             {paso === "recuperar" && (
                 <button type="button" className="btn-link ingreso-link" onClick={() => irA("entrar")}>Volver</button>
