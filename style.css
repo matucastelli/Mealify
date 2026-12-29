@@ -1587,7 +1587,7 @@ p.selector-semana-fecha {
 }
 
 /* Con el plan vacío no está el tacho: que las flechas no se corran de lugar */
-#planificador > .seccion-cabecera {
+#planificador .seccion-cabecera {
     min-height: calc(44px + 2 * var(--espaciado-medio));
 }
 
@@ -1659,7 +1659,7 @@ p.selector-semana-fecha {
     gap: var(--espaciado-chico);
 }
 
-/* Si la columna es angosta (escritorio, 7 días), las acciones bajan a su propia fila */
+/* Si la columna es angosta (tarjetas en tablet), las acciones bajan a su propia fila */
 .receta-plan-card {
     display: flex;
     flex-wrap: wrap;
@@ -1758,7 +1758,7 @@ button.receta-plan-ver {
     font-size: 0.75rem;
 }
 
-/* Las siete columnas son angostas */
+/* En tarjetas, las columnas son angostas */
 @media (min-width: 768px) {
     .porciones-plan-etiqueta {
         padding: 0 10px;
@@ -2179,43 +2179,390 @@ button.receta-plan-ver {
 
 /*-------- Queries Planificador --------*/
 
-/* Columnas de al menos ~180px, así los títulos no se cortan: 3 por fila en tablet,
-   4 en notebook y los 7 días en una sola fila recién desde 1440px */
-@media (min-width: 768px) {
-    .plan-dias {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        margin: var(--espaciado-medio);
+/* Fuera del celular: el título, la semana y el promedio en un mismo renglón. En tablet, la semana abajo */
+.resumen-breve strong {
+    font-size: 1.25rem;
+}
+
+.resumen-breve .btn-link {
+    min-height: 32px;
+    font-size: 0.875rem;
+}
+
+.dia-cabecera button.dia-kcal {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0;
+    color: inherit;
+    text-align: left;
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+
+button.dia-kcal i {
+    font-size: 0.7rem;
+    color: var(--color-primario);
+    transition: transform 0.2s ease;
+}
+
+button.dia-kcal[aria-expanded="true"] i {
+    transform: rotate(180deg);
+}
+
+@media (hover: hover) {
+    button.dia-kcal:hover {
+        text-decoration: underline;
+        text-underline-offset: 3px;
     }
 }
 
-/* Hoy, marcado entre los siete. Con subgrid, cada comida empieza a la misma altura en todos los días
-   de la fila; sin subgrid cada día acomoda lo suyo */
 @media (min-width: 768px) {
-    .dia.hoy {
-        outline: 2px solid var(--color-primario);
+    .plan-cabecera {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        gap: var(--espaciado-chico) var(--espaciado-medio);
+        max-width: 1600px;
+        margin: 0 auto;
+        padding: var(--espaciado-medio);
     }
 
-    @supports (grid-template-rows: subgrid) {
-        .dia {
-            display: grid;
-            grid-row: span 6;
-            grid-template-rows: subgrid;
-            grid-template-columns: minmax(0, 1fr);
-            row-gap: 0;
-        }
+    #planificador .plan-cabecera .seccion-cabecera {
+        justify-content: flex-start;
+        gap: var(--espaciado-chico);
+        min-height: 44px;
+        margin: 0;
+        padding: 0;
+    }
+
+    .plan-cabecera .selector-semana {
+        grid-row: 2;
+        grid-column: 1 / -1;
+        width: 100%;
+        margin-bottom: 0;
+    }
+
+    .resumen-breve {
+        text-align: right;
+    }
+
+    .resumen-breve .btn-link {
+        margin-left: var(--espaciado-medio);
+    }
+
+    .plan-dias {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        align-items: start;
+        max-width: 1600px;
+        margin: 0 auto;
+        padding: 0 var(--espaciado-medio) var(--espaciado-medio);
+    }
+
+    .dia.hoy {
+        outline: 2px solid var(--color-primario);
     }
 }
 
 @media (min-width: 1024px) {
+    .plan-cabecera {
+        grid-template-columns: 1fr minmax(0, 24rem) 1fr;
+    }
+
+    .plan-cabecera .selector-semana {
+        grid-row: auto;
+        grid-column: auto;
+    }
+
     .plan-dias {
         grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 }
 
-@media (min-width: 1440px) {
-    .plan-dias {
-        grid-template-columns: repeat(7, minmax(0, 1fr));
+/* En la compu, un día por renglón y las comidas de costado (usePlanEnTabla) */
+.plan-dias.en-tabla {
+    display: block;
+}
+
+.en-tabla .plan-comidas,
+.en-tabla .dia {
+    display: grid;
+    grid-template-columns: 11rem repeat(5, minmax(0, 1fr));
+    gap: 6px;
+}
+
+/* Debajo del encabezado, que también queda fijo: al bajar se sigue sabiendo qué comida es cada columna */
+.en-tabla .plan-comidas {
+    position: sticky;
+    top: 60px;
+    z-index: 5;
+    padding: 6px 0;
+    background-color: var(--color-fondo);
+}
+
+.plan-comidas span {
+    padding-left: 6px;
+    font-size: 0.9rem;
+    color: #595959;
+}
+
+.plan-comidas span:first-child {
+    grid-column: 2;
+}
+
+.plan-comidas i {
+    margin-right: 4px;
+    color: var(--color-primario);
+}
+
+.en-tabla .dia {
+    margin-bottom: 6px;
+    padding: 0;
+    background: none;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.en-tabla .dia.hoy {
+    outline: none;
+}
+
+.en-tabla .dia-cabeza,
+.en-tabla .franja {
+    min-height: 76px;
+    margin: 0;
+    background-color: var(--color-secundario);
+    border: none;
+    border-radius: var(--radio-borde);
+}
+
+.en-tabla .hoy .dia-cabeza,
+.en-tabla .hoy .franja {
+    background-color: #FBE8DE;
+}
+
+.en-tabla .dia-cabeza {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 6px 10px;
+}
+
+.en-tabla .dia-cabecera {
+    display: block;
+}
+
+.en-tabla .dia h3 {
+    font-size: 1.05rem;
+}
+
+.en-tabla .dia-cabecera button.dia-kcal {
+    min-height: 28px;
+}
+
+.en-tabla .dia-totales {
+    margin-top: 2px;
+}
+
+.en-tabla .dia-barra {
+    margin-bottom: 2px;
+}
+
+.en-tabla .franja {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 6px;
+}
+
+.en-tabla .franja.drag-activo {
+    background-color: #F8D9C8;
+}
+
+/* La comida está arriba, en la columna: acá queda para el lector de pantalla */
+.en-tabla .franja-titulo {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.en-tabla .franja-recetas {
+    gap: 6px;
+}
+
+/* "+" en la esquina de cada comida. Si está vacía, toda la celda */
+.en-tabla .btn-agregar-franja {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    width: 28px;
+    min-height: 28px;
+    margin: 0;
+    border: none;
+    text-decoration: none;
+}
+
+.en-tabla .sin-recetas .btn-agregar-franja {
+    inset: 0;
+    width: 100%;
+}
+
+/* La foto a la izquierda; al lado el nombre y, abajo, las calorías y las porciones. Toda la tarjeta abre la
+   receta (el ::after del botón), menos las porciones y las acciones, que van encima */
+.en-tabla .receta-plan-card {
+    position: relative;
+    display: block;
+    min-height: 60px;
+    padding: 6px 6px 4px 62px;
+    font-size: 0.84rem;
+}
+
+.en-tabla .receta-plan-card:hover {
+    transform: none;
+}
+
+.en-tabla .receta-plan-ver {
+    display: block;
+    width: 100%;
+    min-height: 0;
+    padding: 0;
+    line-height: 1.3;
+}
+
+.en-tabla button.receta-plan-ver::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radio-borde);
+}
+
+.en-tabla .receta-plan-ver:focus-visible {
+    outline: none;
+}
+
+.en-tabla .receta-plan-ver:focus-visible::after {
+    outline: 3px solid var(--color-texto);
+}
+
+.en-tabla .receta-plan-ver img,
+.en-tabla .receta-plan-ver .imagen-reemplazo {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    width: 48px;
+    height: 48px;
+}
+
+.en-tabla .receta-plan-pie {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 8px;
+    /* Lugar para el "+" */
+    padding-right: 24px;
+    font-size: 0.8rem;
+    color: #595959;
+    pointer-events: none;
+}
+
+.en-tabla .receta-plan-pie .receta-detallada-categoria {
+    opacity: 1;
+}
+
+.en-tabla .porciones-plan {
+    flex: none;
+    padding: 0;
+    pointer-events: auto;
+}
+
+.en-tabla .porciones-plan-etiqueta {
+    margin-left: -4px;
+    min-height: 24px;
+    padding: 0 4px;
+    font-weight: 500;
+    background: none;
+    border-radius: 4px;
+}
+
+.en-tabla .porciones-plan-etiqueta:hover {
+    background-color: var(--color-suave);
+    text-decoration: underline;
+}
+
+/* Los botones − y + usan todo el ancho, debajo de la foto */
+.en-tabla .receta-plan-pie.abierto {
+    margin: 4px 0 0 -56px;
+    padding: 0;
+}
+
+.en-tabla .receta-plan-card:has(.abierto) .receta-plan-ver {
+    min-height: 48px;
+}
+
+.en-tabla .receta-plan-pie.abierto .porciones-plan {
+    flex: 1 1 100%;
+}
+
+/* Al lado del "+" de las porciones, el de agregar otra comida confunde */
+.en-tabla .franja:has(.abierto) .btn-agregar-franja {
+    visibility: hidden;
+}
+
+/* Repetir, mover y quitar: al pasar el mouse o al llegar con el teclado */
+.en-tabla .receta-plan-acciones {
+    position: absolute;
+    z-index: 2;
+    top: 1px;
+    right: 2px;
+    padding-left: 24px;
+    background: linear-gradient(to right, transparent, var(--color-fondo) 24px);
+    border-radius: var(--radio-borde);
+    opacity: 0;
+    transition: opacity 0.12s ease;
+}
+
+.en-tabla .receta-plan-card:hover .receta-plan-acciones,
+.en-tabla .receta-plan-acciones:focus-within {
+    opacity: 1;
+}
+
+/* Bajas, para no tapar las porciones cuando el nombre entra en un renglón */
+.en-tabla .btn-plan-accion {
+    width: 30px;
+    height: 24px;
+    font-size: 0.9rem;
+}
+
+.en-tabla .btn-eliminar-plan {
+    font-size: 20px;
+}
+
+/* Con columnas angostas el nombre necesita el lugar de la foto */
+@media (max-width: 1199px) {
+    .en-tabla .receta-plan-ver img,
+    .en-tabla .receta-plan-ver .imagen-reemplazo {
+        display: none;
+    }
+
+    .en-tabla .receta-plan-card {
+        padding-left: 8px;
+    }
+
+    .en-tabla .receta-plan-pie {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .en-tabla .receta-plan-pie.abierto {
+        margin-left: 0;
     }
 }
 
@@ -3115,6 +3462,7 @@ footer {
 
 .btn-limpiar-compras {
     min-height: 44px;
+    font-weight: 500;
     font-size: 0.875rem;
     border: 1px solid var(--color-primario);
     color: var(--color-primario);
@@ -3125,10 +3473,119 @@ footer {
     white-space: nowrap;
 }
 
-.compras-acciones {
+.comprados .btn-limpiar-compras {
+    width: 100%;
+    margin: var(--espaciado-chico) 0;
+}
+
+/* Al final, donde estaba lo que se limpió */
+.compras-limpiados {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
     gap: var(--espaciado-chico);
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 var(--espaciado-medio) var(--espaciado-grande);
+    font-size: 0.9rem;
+    color: #595959;
+}
+
+/* "Seguro ya tenés": un renglón que se abre para revisar */
+.despensa {
+    background-color: var(--color-secundario);
+    border-radius: var(--radio-borde);
+}
+
+.despensa summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 60px;
+    padding: var(--espaciado-chico) var(--espaciado-chico-medio) var(--espaciado-chico) var(--espaciado-medio);
+    cursor: pointer;
+    list-style: none;
+    border-radius: var(--radio-borde);
+}
+
+.despensa summary::-webkit-details-marker {
+    display: none;
+}
+
+.despensa summary i {
+    color: var(--color-primario);
+    font-size: 1.2rem;
+}
+
+.despensa-texto {
+    flex: 1;
+    min-width: 0;
+}
+
+.despensa h3 {
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.despensa small {
+    display: block;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    color: #595959;
+}
+
+.despensa[open] .despensa-nombres,
+.despensa:not([open]) .despensa-ayuda {
+    display: none;
+}
+
+.despensa-abrir {
+    color: var(--color-primario);
+    font-weight: 500;
+    text-decoration: underline;
+}
+
+.despensa-abrir::before {
+    content: "Revisar";
+}
+
+.despensa[open] .despensa-abrir::before {
+    content: "Cerrar";
+}
+
+.despensa ul {
+    margin: 0;
+    padding: 0 var(--espaciado-chico-medio) var(--espaciado-chico) var(--espaciado-medio);
+    list-style: none;
+}
+
+.item-despensa {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 54px;
+    padding: 4px 0;
+    border-top: 1px solid #d9d9d9;
+}
+
+.btn-me-falta {
+    flex: none;
+    min-height: 44px;
+    padding: 0 var(--espaciado-medio);
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--color-primario);
+    background-color: var(--color-fondo);
+    border: 1px solid var(--color-primario);
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .btn-me-falta:hover {
+        background-color: var(--color-suave);
+    }
 }
 
 .mensaje-error {
@@ -3224,7 +3681,7 @@ footer {
 .lista-compras {
     max-width: 900px;
     margin: 0 auto;
-    padding: 0 var(--espaciado-medio) var(--espaciado-grande);
+    padding: 0 var(--espaciado-medio) var(--espaciado-medio);
 }
 
 /* Qué parte de la lista ya está comprada */
@@ -3345,12 +3802,11 @@ footer {
     font-weight: 600;
 }
 
-/* En un solo renglón, para que la lista sea corta */
+/* Entero, en los renglones que haga falta */
 .item-compra small {
-    overflow: hidden;
     font-size: 0.8rem;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
     opacity: 0.7;
 }
 
@@ -3390,7 +3846,7 @@ footer {
     }
 
     /* El tacho entra al lado del título */
-    #planificador > .seccion-cabecera {
+    #planificador .seccion-cabecera {
         align-items: center;
         flex-direction: row;
     }

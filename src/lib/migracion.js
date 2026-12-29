@@ -123,7 +123,7 @@ export function describirPerdidas({ pesos, perfil, compras }, planElegido) {
     const partes = [
         ...contarPesos(pesos),
         ...(perfil ? ["tu perfil"] : []),
-        ...(planElegido === "dispositivo" ? [] : contar(compras, "compra tildada u oculta", "compras tildadas u ocultas")),
+        ...(planElegido === "dispositivo" ? [] : contar(compras, "cambio en tus listas de compras", "cambios en tus listas de compras")),
     ];
     return enumerar(partes);
 }

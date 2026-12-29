@@ -3,7 +3,7 @@
 // Uso: node scripts/probar-semana.mjs
 import assert from "node:assert/strict";
 import { claveDeSemana, comidaEnFrase, contarRecetas, describirComida, diaDeHoy, diaSiguiente, fechasDeLaSemana, nombreDeSemana, rangoDeSemana, semanaAlVolver, semanasDelMes, siguienteLibre, sugerirFranja, sumarSemanas, ultimaSemanaConRecetas } from "../src/lib/semana.js";
-import { asignarReceta, crearPlanVacio, getCompras, getPlan, getPlanes, guardarCompras, guardarPlan, pasarAPlanesPorSemana, pasarCompras, borrarCompras, toggleCompra } from "../src/lib/storage.js";
+import { asignarReceta, crearPlanVacio, getCompras, getComprasPorSemana, getPasillosPlegados, getPlan, getPlanes, guardarCompras, guardarPasillosPlegados, guardarPlan, mostrarCompras, pasarAPlanesPorSemana, pasarCompras, borrarCompras, sacarDeFaltan, toggleCompra } from "../src/lib/storage.js";
 
 const guardado = new Map();
 globalThis.localStorage = {
@@ -126,6 +126,37 @@ caso("limpiar y restaurar pasan de un grupo al otro sin tocar lo demás", () => 
     pasarCompras(OTRA, ["garlic", "eggs"], "marcadas");
     assert.deepEqual(getCompras(OTRA), { marcadas: ["garlic", "eggs"], ocultas: ["rice"] });
     borrarCompras(OTRA);
+});
+
+caso("lo que falta de la despensa: se anota, se compra, se destilda y se saca", () => {
+    const OTRA = "2027-02-01";
+    mostrarCompras(OTRA, ["salt"], ["salt"]);
+    assert.deepEqual(getCompras(OTRA), { marcadas: [], ocultas: [], faltan: ["salt"] });
+    // Comprada ya no falta, y limpiarla no toca las otras
+    mostrarCompras(OTRA, ["oil"], ["oil"]);
+    toggleCompra(OTRA, "salt");
+    assert.deepEqual(getCompras(OTRA), { marcadas: ["salt"], ocultas: [], faltan: ["oil"] });
+    pasarCompras(OTRA, ["salt"], "ocultas");
+    assert.deepEqual(getCompras(OTRA), { marcadas: [], ocultas: ["salt"], faltan: ["oil"] });
+    mostrarCompras(OTRA, ["salt"], ["salt"]);
+    assert.deepEqual(getCompras(OTRA).faltan, ["oil", "salt"]);
+    // Sumar una receta no cambia lo que falta
+    mostrarCompras(OTRA, ["salt", "eggs"]);
+    assert.deepEqual(getCompras(OTRA).faltan, ["oil", "salt"]);
+    sacarDeFaltan(OTRA, "oil");
+    sacarDeFaltan(OTRA, "salt");
+    // Sin nada no se guarda la semana
+    assert.equal(getComprasPorSemana()[OTRA], undefined);
+});
+
+caso("pasillos plegados: por semana, sin las que pasaron ni datos rotos", () => {
+    guardarPasillosPlegados({ "2026-12-21": ["Carnicería"], [SEMANA]: ["Verdulería"], "2027-01-04": [] }, SEMANA);
+    assert.deepEqual(getPasillosPlegados(), { [SEMANA]: ["Verdulería"] });
+    for (const roto of ["{", "null", "[]", "{\"a\":3}"]) {
+        localStorage.setItem("pasillosPlegados", roto);
+        assert.deepEqual(getPasillosPlegados(), {});
+    }
+    localStorage.removeItem("pasillosPlegados");
 });
 
 caso("lo tildado en una semana no aparece en otra", () => {

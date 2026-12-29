@@ -1,4 +1,4 @@
-import { claveIngrediente, esEspeciaConocida, nombreIngrediente, seCompra } from "./ingredientes.js";
+import { claveIngrediente, esDeDespensa, esEspeciaConocida, nombreIngrediente, seCompra } from "./ingredientes.js";
 import { aBase, calcularCompra } from "./paquetes.js";
 import { porcionesACocinar } from "./porciones.js";
 import { esSimple } from "./simples.js";
@@ -50,7 +50,7 @@ export function armarListaCompras(recetas, ocultas, { enElPlan = new Map(), pers
         .filter(i => !ocultas.includes(i.clave))
         .map(i => ({ ...i, totales: redondearTotales(i.totales) }))
         // La tabla de paquetes busca palabras en inglés: se le pasa la clave, no el nombre traducido
-        .map(i => ({ ...i, recetas: [...i.recetas], ...calcularCompra({ ...i, nombre: i.clave, pasillo: i.pasilloIngles }) }))
+        .map(i => ({ ...i, recetas: [...i.recetas], esDespensa: esDeDespensa(i.clave, i), ...calcularCompra({ ...i, nombre: i.clave, pasillo: i.pasilloIngles }) }))
         .sort((a, b) => compararPasillos(a.pasillo, b.pasillo) || a.nombre.localeCompare(b.nombre, "es"));
 }
 
@@ -104,6 +104,18 @@ export function agruparPorPasillo(ingredientes) {
         else grupos.push({ pasillo: ingrediente.pasillo, ingredientes: [ingrediente] });
     });
     return grupos;
+}
+
+// Lo que se da por hecho que hay en casa y no se cuenta en la lista: aceite, sal, especias. Si se marcó que
+// falta, se compró o se limpió, va con lo demás
+export function separarDespensa(ingredientes, { marcadas, ocultas, faltan }) {
+    const enCasa = ({ clave, esDespensa }) => esDespensa && ![marcadas, ocultas, faltan].some(claves => claves.includes(clave));
+    const PRIMERO = ["oil", "salt", "pepper"];
+    const lugar = ({ clave }) => PRIMERO.includes(clave) ? PRIMERO.indexOf(clave) : PRIMERO.length;
+    return {
+        despensa: ingredientes.filter(enCasa).sort((a, b) => lugar(a) - lugar(b)),
+        paraComprar: ingredientes.filter(ingrediente => !enCasa(ingrediente)),
+    };
 }
 
 // Las porciones de cada receta en cada comida de la semana en que aparece: Map de id → [1, 2]

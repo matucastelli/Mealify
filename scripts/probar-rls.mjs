@@ -49,7 +49,7 @@ const TABLAS = {
     perfiles: { fila: { sexo: "mujer", edad: 30, altura: 165, actividad: "ligera", meta: "mantener", alergias: ["mani"] }, cambio: { edad: 31, alergias: [] } },
     favoritos: { fila: { receta_id: "663971", receta: receta(663971) }, cambio: { creado: "2026-01-01T00:00:00Z" } },
     plan: { fila: { semana: ESTA, dia: "lunes", franja: "cena", receta_id: "663971", orden: 0 }, cambio: { orden: 5, porciones: 2 } },
-    compras: { fila: { semana: ESTA, clave: "chicken", estado: "marcada" }, cambio: { estado: "oculta" } },
+    compras: { fila: { semana: ESTA, clave: "chicken", estado: "marcada" }, cambio: { estado: "falta" } },
     pesos: { fila: { fecha: "2026-12-01", kg: 60.5 }, cambio: { kg: 61 } },
 };
 
@@ -119,6 +119,7 @@ try {
         ];
         for (const invalida of invalidas) await rechazado(cliente.from("plan").insert({ ...comida, ...invalida }), VALIDACION);
         await rechazado(cliente.from("compras").insert({ semana: "2026-12-29", clave: "x", estado: "marcada" }), VALIDACION);
+        await rechazado(cliente.from("compras").insert({ semana: ESTA, clave: "x", estado: "otro" }), VALIDACION);
         await rechazado(cliente.from("favoritos").insert({ receta_id: "1", receta: receta(2) }), VALIDACION);
         await rechazado(cliente.from("pesos").insert({ fecha: "2026-12-01", kg: 5 }), VALIDACION);
     });

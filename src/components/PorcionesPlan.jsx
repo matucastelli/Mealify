@@ -2,8 +2,8 @@ import { useEffect, useRef } from "react";
 import { siguientePorcion, textoPorciones } from "../lib/porciones.js";
 
 // Cuántas porciones de una comida del plan come quien usa la app: una etiqueta que, al tocarla, se cambia ahí mismo por
-// los botones − y +. Quien la usa cierra al tocar afuera; Escape cierra desde acá
-export default function PorcionesPlan({ porciones, aviso, nombre, abierto, onAbrir, onCerrar, onCambiar }) {
+// los botones − y +. Quien la usa cierra al tocar afuera; Escape cierra desde acá. `breve`: "1 porción", sin "Comés"
+export default function PorcionesPlan({ breve = false, porciones, aviso, nombre, abierto, onAbrir, onCerrar, onCambiar }) {
     const etiqueta = useRef(null);
     const botonMas = useRef(null);
     const estabaAbierto = useRef(abierto);
@@ -52,8 +52,8 @@ export default function PorcionesPlan({ porciones, aviso, nombre, abierto, onAbr
                     <p className="porciones-plan-aviso" aria-live="polite">{aviso}</p>
                 </div>
             ) : (
-                <button ref={etiqueta} type="button" className="porciones-plan-etiqueta" aria-label={`Comés ${textoPorciones(porciones)} de ${nombre}: cambiar`} onClick={onAbrir}>
-                    Comés {textoPorciones(porciones)} <i className="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                <button ref={etiqueta} type="button" className="porciones-plan-etiqueta" title={breve ? "Cambiar cuánto comés" : undefined} aria-label={`Comés ${textoPorciones(porciones)} de ${nombre}: cambiar`} onClick={onAbrir}>
+                    {breve ? textoPorciones(porciones) : <>Comés {textoPorciones(porciones)} <i className="fa-solid fa-chevron-down" aria-hidden="true"></i></>}
                 </button>
             )}
         </div>
