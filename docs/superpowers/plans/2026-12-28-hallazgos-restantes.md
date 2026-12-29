@@ -58,29 +58,29 @@
 
 # Parte 3. Buscar y agregar
 
-Antes: confirmar en la documentación de Spoonacular el costo de filtrar por tiempo, calorías y tipo de comida.
+Costo en Spoonacular (documentación leída el 2026-12-29): filtrar por calorías suma 1 punto a cada búsqueda, que hoy gasta cerca de 1,5 de los 50 por día. Para tiempo y tipo de comida no figura ningún costo extra.
 
-- [ ] **F15, F39** (boceto 22) Dos o tres filtros ("Hasta 30 min", "Desayuno", "Dentro de mi objetivo") que se combinan con la búsqueda, y las palabras rápidas sin cortarse a 390 px.
+- [ ] **F15, F39** (boceto 23) Dos o tres filtros ("Hasta 30 min", "Desayuno", "Dentro de mi objetivo") que se combinan con la búsqueda, y las palabras rápidas sin cortarse a 390 px.
 - [x] **Alergias e ingredientes** (boceto 22, pedido del usuario): elegir a la vista dietas, alergias (`intolerances`) y cualquier ingrediente que no se quiera (`excludeIngredients`). Comparte lugar con los filtros de F15 y F39. Siempre con el aviso de revisar los ingredientes. **Elegido: 22 D.** Las alergias propias se cargan una vez en Mi progreso y se aplican a todas las búsquedas; en Buscar, "Filtros" tiene ingredientes, dieta y alergias solo para esa búsqueda (cocinar para otra persona), y avisa si una alergia propia quedó afuera. Las alergias **se guardan en la cuenta** (decidido por el usuario): son datos de salud, así que antes de guardarlas se dice para qué se usan, y hacen falta Privacidad actualizada y un SQL nuevo (`003`) que corre el usuario antes de publicar. Los filtros de Buscar no se guardan: se borran al cerrar la app. Las recetas del inicio y las guardadas en favoritos no pasan por el filtro. Las del inicio se piden ya sin las alergias, y en Favoritos y en la receta va un aviso de revisar los ingredientes, sin esconder nada. Va en un PR propio, antes de la parte 2 (pedido del usuario). Con recetas reales se vio que Spoonacular no cuenta como lácteos a las sopas crema en lata: se sacan aparte, y el aviso de revisar los ingredientes también está en Buscar. Después de probarlo, el usuario pidió poder escribir **otra alergia** (boceto 22b A, SQL `004`).
-- [ ] **F21** (boceto 22) Tocar la foto o el título abre la receta.
-- [ ] **F13** (boceto 23) Después de agregar para una comida del plan: volver al plan o seguir con la próxima comida libre. Las sugerencias son del tipo de comida elegido.
-- [ ] **F14** (boceto 23) Repetir una receta en varios días de una vez.
+- [ ] **F21** (boceto 24) Tocar la foto o el título abre la receta.
+- [ ] **F13** (boceto 25) Después de agregar para una comida del plan: volver al plan o seguir con la próxima comida libre. Las sugerencias son del tipo de comida elegido.
+- [ ] **F14** (boceto 26) Repetir una receta en varios días de una vez.
 - [ ] **F22** La búsqueda va en la dirección (`#/buscar/pollo`): recargar la conserva, y Atrás vuelve al mismo lugar de la página. Pruebas en `probar-ruta.mjs`.
 - [ ] **F23** Cada receta tiene su dirección (`#/receta/632810`): sobrevive a recargar y se puede compartir.
 
 # Parte 4. Plan y compras
 
-- [ ] **F19, F20** (boceto 24) Plan en escritorio: que pese más qué se come que los números, y sin huecos entre días.
-- [ ] **F30** (boceto 25) Grupo "Seguro ya tenés" (aceite, sal, especias), aparte y sin contar en el avance.
-- [ ] **F40, F42, F58** (boceto 25) "Limpiar marcados" no mueve la lista; los pasillos plegados se recuerdan al recargar; el detalle cortado con "…" se puede leer entero.
+- [ ] **F19, F20** (boceto 27) Plan en escritorio: que pese más qué se come que los números, y sin huecos entre días.
+- [ ] **F30** (boceto 28) Grupo "Seguro ya tenés" (aceite, sal, especias), aparte y sin contar en el avance.
+- [ ] **F40, F42, F58** (boceto 28) "Limpiar marcados" no mueve la lista; los pasillos plegados se recuerdan al recargar; el detalle cortado con "…" se puede leer entero.
 
 # Parte 5. Portada, primera visita y velocidad
 
 Es la que más ayuda a la visibilidad: es lo primero que ve quien llega.
 
-- [ ] **F32, F34, F57** (boceto 26) La portada muestra lo propio de Mealify, "del plan a la góndola", con una lista real. Los nombres son los de la app ("zucchini") y no se cortan.
-- [ ] **F31** (boceto 27) Sin cuenta, el plan y la lista muestran un ejemplo que se puede recorrer. Importa para el portfolio: con las cuentas prendidas, quien no se registra no ve el planificador.
-- [ ] **F12** (boceto 27) El objetivo se ofrece después de agregar la primera receta, no antes. La explicación va solo en el paso 1.
+- [ ] **F32, F34, F57** (boceto 29) La portada muestra lo propio de Mealify, "del plan a la góndola", con una lista real. Los nombres son los de la app ("zucchini") y no se cortan.
+- [ ] **F31** (boceto 30) Sin cuenta, el plan y la lista muestran un ejemplo que se puede recorrer. Importa para el portfolio: con las cuentas prendidas, quien no se registra no ve el planificador.
+- [ ] **F12** (boceto 30) El objetivo se ofrece después de agregar la primera receta, no antes. La explicación va solo en el paso 1.
 - [ ] **F49, F50** Pie: Privacidad siempre visible, con un texto que valga también con las cuentas apagadas. Preguntar qué mail va: el 2026-12-27 se decidió dejar el personal.
 - [ ] **F48, F56** Las fotos cargan al acercarse y en el tamaño en que se ven (`-90x90`, `-240x150`, `-312x231`).
 - [ ] **F54, F59** Que la portada no salte al llegar la tipografía, y bajar solo los íconos usados en lugar de Font Awesome entero. Traer los archivos de los íconos se consulta antes.
