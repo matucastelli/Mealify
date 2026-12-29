@@ -40,7 +40,7 @@ La 15 y la 18 se eligieron con `prototipo-semanas-porciones.html`. El diseño co
 | 18. Porciones de cada comida | C (nueva): la etiqueta se despliega ahí mismo con − y + |
 | 19. La receta con tus cantidades | A: − y + al lado de "Ingredientes" |
 | 20. Porciones y personas | B final: en el plan, solo lo que comés vos; en Compras, para cuántos. **Con dudas**: ver abajo |
-| 21. Agregar al plan en el celular | Falta elegir: A, días en dos filas; B, días en una tira con la fecha; C, todo a la vista (`21-agregar-celular.html`) |
+| 21. Agregar al plan en el celular | **C, todo a la vista**, sobre A (días en dos filas) y B (días en una tira con la fecha). En escritorio, el mismo interior en una ventana centrada (`21-agregar-celular.html`) |
 | 22. Alergias e ingredientes que no querés | D (nueva, idea del usuario): "Mis alergias" en Mi progreso, que se aplican solas, y "Filtros" en Buscar para esa búsqueda. Las alergias se guardan en la cuenta (`22-alergias.html`) |
 | 22b. Otra alergia | A: un botón "+ Otra" al final de la lista; lo escrito queda como un botón más (`22b-otra-alergia.html`) |
 

@@ -59,7 +59,7 @@ export default function Buscar({ oculto, texto, onCambiarTexto, onBuscar, onLimp
         <section id="buscar" className={`seccion ${oculto ? "oculto" : ""}`}>
             <div className="seccion-cabecera">
                 <div>
-                    <h2>Buscar recetas</h2>
+                    <h2 tabIndex={-1}>Buscar recetas</h2>
                     <p>Miles de recetas para tu semana.</p>
                 </div>
             </div>

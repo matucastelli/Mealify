@@ -48,13 +48,13 @@
 
 # Parte 2. Teclado, lectores de pantalla y ventanas
 
-- [ ] **F24, F47, F46** `<main>` y "Ir al contenido" en la app, la portada, privacidad y términos; las comidas del plan son `h4`; las fotos de las tarjetas, `alt=""`.
-- [ ] **F25, F26** Al cambiar de sección el foco va a su título. Después de mover una receta, a la receta en su lugar nuevo. No pasa al cargar la página ni abre el teclado del celular.
-- [ ] **F51** Lo tildado: tachado, en un gris de 4,5:1 o más, sin transparencia.
-- [ ] **F52, F53** La × tiene su lugar reservado en todas las ventanas y no tapa controles a 320 px ni en pantallas bajas. Su contorno de foco se ve entero.
-- [ ] **F43** Cargar peso: el foco va al campo, con el número seleccionado y centrado.
-- [ ] **F38, F55** (boceto 21) Los siete días de "Agregar al plan" entran a 320 px con 44 px de ancho, y el botón queda a la vista. "Entrá", 44 px.
-- [ ] **F27** Preguntar de nuevo: con "reducir movimiento" activado en el teléfono, ¿se apagan la cortina, la portada y los pasos? El 2026-10-26 se eligió animar siempre. Quien no lo activa no nota diferencia.
+- [x] **F24, F47, F46** `<main>` y "Ir al contenido" en la app, la portada, privacidad y términos; las comidas del plan son `h4`; las fotos de las tarjetas, `alt=""`. En la portada no va "Ir al contenido": no tiene un menú que saltear.
+- [x] **F25, F26** Al cambiar de sección el foco va a su título. Después de mover una receta, a la receta en su lugar nuevo. No pasa al cargar la página ni abre el teclado del celular.
+- [x] **F51** Lo tildado: tachado, en un gris de 4,5:1 o más, sin transparencia.
+- [x] **F52, F53** La × tiene su lugar reservado en todas las ventanas y no tapa controles a 320 px ni en pantallas bajas. Su contorno de foco se ve entero.
+- [x] **F43** Cargar peso: el foco va al campo, con el número seleccionado y centrado.
+- [x] **F38, F55** (boceto 21) Los siete días de "Agregar al plan" entran a 320 px con 44 px de ancho, y el botón queda a la vista. "Entrá", 44 px. **Elegido: 21 C** (2026-12-29).
+- [x] **F27** Preguntar de nuevo: con "reducir movimiento" activado en el teléfono, ¿se apagan la cortina, la portada y los pasos? El 2026-10-26 se eligió animar siempre. Quien no lo activa no nota diferencia. **Elegido (2026-12-29):** se apagan solo para quien lo tiene activado.
 
 # Parte 3. Buscar y agregar
 

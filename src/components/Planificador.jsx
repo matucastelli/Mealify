@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FRANJAS, describirFranja } from "../lib/constantes.js";
+import { enfocarEnPlan, idFranja } from "../lib/foco.js";
 import { useEsMovil } from "../hooks/useEsMovil.js";
 import { contarRecetas, describirCantidad, diaDeHoy, fechasDeLaSemana, ultimaSemanaConRecetas } from "../lib/semana.js";
 import { esSimple, nombreSimple } from "../lib/simples.js";
@@ -54,15 +55,9 @@ export default function Planificador({ oculto, semana, actual, personas, onCambi
         : recetas.get(item.id)?.title ?? favoritos.find(fav => String(fav.id) === item.id)?.title;
 
     // La tarjeta desaparece: el foco pasa a la que quedó en su lugar o, si no hay, a "+ Agregar".
-    // Al deshacer, vuelve a la receta. Espera a que se dibuje el cambio
+    // Al deshacer, vuelve a la receta
     function quitar(e, receta) {
-        // Se busca de nuevo cada vez: en el celular, al deshacer se pudo haber cambiado de día
-        const enfocar = () => requestAnimationFrame(() => {
-            const franja = document.getElementById(idFranja(receta.dia, receta.franja));
-            if (franja == null) return;
-            const tarjeta = franja.querySelectorAll(".receta-plan-card")[receta.indice];
-            (tarjeta?.querySelector("button") ?? franja.querySelector(".btn-agregar-franja"))?.focus();
-        });
+        const enfocar = () => enfocarEnPlan(receta);
         onEliminar(receta, enfocar);
         enfocar();
     }
@@ -165,7 +160,7 @@ export default function Planificador({ oculto, semana, actual, personas, onCambi
                                     }}
                                     onDrop={(e) => soltar(e, dia.valor, franja.valor)}
                                 >
-                                    <p className="franja-titulo"><i className={`fa-solid ${franja.icono}`}></i> {franja.nombre}</p>
+                                    <h4 className="franja-titulo"><i className={`fa-solid ${franja.icono}`} aria-hidden="true"></i> {franja.nombre}</h4>
                                     <div className="franja-recetas">
                                         {items.map((item, i) => (
                                             <RecetaPlanCard
@@ -231,8 +226,6 @@ function SemanaVacia({ semana, actual, planes, onCopiar, onElegirOtra }) {
         </div>
     );
 }
-
-const idFranja = (dia, franja) => `franja-${dia}-${franja}`;
 
 const TEXTOS_SIN_RECETA = {
     cargando: "Cargando…",
@@ -382,7 +375,7 @@ function TotalesDia({ nombre, esHoy, totales, objetivo }) {
     return (
         <div>
             <div className="dia-cabecera">
-                <h3>{nombre}{esHoy && <span className="dia-hoy">Hoy</span>}</h3>
+                <h3>{nombre} {esHoy && <span className="dia-hoy">Hoy</span>}</h3>
                 {hayDatos && (
                     <p className="dia-kcal">
                         <strong>{formatearNumero(totales.calorias)}</strong>

@@ -1,21 +1,23 @@
 import { useEffect, useRef } from "react";
+import { enfocarTitulo } from "../lib/foco.js";
 import { registrarVentana } from "../lib/ventanas.js";
 
 const SELECTOR_ENFOCABLES = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
 // Diálogo accesible: solo existe en el DOM mientras está abierto (así no quedan controles
 // invisibles recibiendo foco), toma el foco al abrirse y lo mantiene adentro, se cierra con
-// Escape o tocando el fondo, y al cerrarse devuelve el foco al elemento que lo abrió.
-export default function Modal({ id, abierto, onCerrar, idTitulo, idBotonCerrar, children }) {
+// Escape o tocando el fondo, y al cerrarse devuelve el foco al elemento que lo abrió (si ya no está,
+// al título de la sección). `refFoco` es el campo que toma el foco al abrirse, con su texto elegido.
+export default function Modal({ id, abierto, onCerrar, idTitulo, idBotonCerrar, refFoco, children }) {
     if (!abierto) return null;
     return (
-        <DialogoAbierto id={id} onCerrar={onCerrar} idTitulo={idTitulo} idBotonCerrar={idBotonCerrar}>
+        <DialogoAbierto id={id} onCerrar={onCerrar} idTitulo={idTitulo} idBotonCerrar={idBotonCerrar} refFoco={refFoco}>
             {children}
         </DialogoAbierto>
     );
 }
 
-function DialogoAbierto({ id, onCerrar, idTitulo, idBotonCerrar, children }) {
+function DialogoAbierto({ id, onCerrar, idTitulo, idBotonCerrar, refFoco, children }) {
     const contenido = useRef(null);
     const alCerrar = useRef(onCerrar);
     alCerrar.current = onCerrar;
@@ -25,7 +27,8 @@ function DialogoAbierto({ id, onCerrar, idTitulo, idBotonCerrar, children }) {
 
     useEffect(() => {
         const elementoAnterior = document.activeElement;
-        contenido.current.focus();
+        (refFoco?.current ?? contenido.current).focus();
+        refFoco?.current?.select();
 
         function alPresionarTecla(e) {
             if (e.key === "Escape") {
@@ -52,6 +55,7 @@ function DialogoAbierto({ id, onCerrar, idTitulo, idBotonCerrar, children }) {
         return () => {
             document.removeEventListener("keydown", alPresionarTecla);
             if (elementoAnterior?.isConnected) elementoAnterior.focus();
+            if (document.activeElement === document.body) enfocarTitulo();
         };
     }, []);
 
@@ -65,7 +69,10 @@ function DialogoAbierto({ id, onCerrar, idTitulo, idBotonCerrar, children }) {
                 aria-labelledby={idTitulo}
                 tabIndex={-1}
             >
-                <button id={idBotonCerrar} className="btn-cerrar-modal" aria-label="Cerrar" onClick={onCerrar}>×</button>
+                {/* Fija arriba: al bajar, lo que pasa por ahí queda detrás y la × no tapa nada */}
+                <div className="modal-cabecera">
+                    <button id={idBotonCerrar} className="btn-cerrar-modal" aria-label="Cerrar" onClick={onCerrar}>×</button>
+                </div>
                 {children}
             </div>
         </div>

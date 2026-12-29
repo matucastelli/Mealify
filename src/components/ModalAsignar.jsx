@@ -19,31 +19,34 @@ export default function ModalAsignar({ etiqueta, accion, receta, plan, actual, c
         <Modal id="modal-asignar" abierto onCerrar={onCerrar} idTitulo="titulo-modal-asignar" idBotonCerrar="btnCerrarAsignar">
             <div className="asignar-receta">
                 <ImagenReceta src={receta.image} icono={receta.icono} />
-                <h3 id="titulo-modal-asignar"><span>{etiqueta}</span> {receta.title}</h3>
+                <h3 id="titulo-modal-asignar">
+                    <span className="asignar-etiqueta">{etiqueta}</span> <span className="asignar-titulo">{receta.title}</span>
+                </h3>
             </div>
             {conSemana && (
                 <SelectorSemana semana={seleccion.semana} actual={actual} onCambiar={(semana) => onCambiarSeleccion({ ...seleccion, semana })} />
             )}
             <fieldset className="asignar-grupo">
                 <legend>Día</legend>
-                <div className="opciones-botones opciones-dias">
+                <div className="asignar-dias">
                     {dias.map(d => (
                         <label key={d.valor} className={d.valor === seleccion.dia ? "elegida" : ""}>
                             <input
                                 type="radio"
                                 name="asignar-dia"
-                                aria-label={d.nombre}
+                                aria-label={`${d.nombre} ${d.fecha.getDate()}`}
                                 checked={d.valor === seleccion.dia}
                                 onChange={() => onCambiarSeleccion({ ...seleccion, dia: d.valor })}
                             />
                             {d.nombre.slice(0, 3)}
+                            <strong>{d.fecha.getDate()}</strong>
                         </label>
                     ))}
                 </div>
             </fieldset>
             <fieldset className="asignar-grupo">
                 <legend>Comida</legend>
-                <div className="opciones-lista">
+                <div className="asignar-comidas">
                     {FRANJAS.map(f => (
                         <label key={f.valor} className={f.valor === seleccion.franja ? "elegida" : ""}>
                             <input
@@ -60,10 +63,12 @@ export default function ModalAsignar({ etiqueta, accion, receta, plan, actual, c
                     ))}
                 </div>
             </fieldset>
-            {error && <p className="mensaje-error" role="alert">{error}</p>}
-            <button className="btn-principal" onClick={onConfirmar}>
-                {accion} {dia.nombre.toLowerCase()}{seleccion.semana !== actual && ` ${dia.fecha.getDate()}`}, {franja.nombre.toLowerCase()}
-            </button>
+            <div className="asignar-pie">
+                {error && <p className="mensaje-error" role="alert">{error}</p>}
+                <button className="btn-principal" onClick={onConfirmar}>
+                    {accion} {dia.nombre.toLowerCase()}{seleccion.semana !== actual && ` ${dia.fecha.getDate()}`}, {franja.nombre.toLowerCase()}
+                </button>
+            </div>
         </Modal>
     );
 }

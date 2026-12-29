@@ -58,82 +58,84 @@ export default function Landing({ oculto, onEmpezar, onYaTengoCuenta }) {
 
     return (
         <div id="landing" ref={contenedor} className={oculto ? "oculto" : ""}>
-            <section className="hero">
-                <div className="hero-interior">
-                    <div className="hero-contenido">
-                        <span className="marca-landing">Mealify</span>
-                        {/* Una palabra por span para la entrada en cascada; los espacios quedan, así se lee igual */}
-                        <h1>
-                            {TITULO.split(" ").map((palabra, i) => (
-                                <span key={i}>
-                                    {i > 0 && " "}
-                                    <span className="palabra" style={{ "--i": i }}>{palabra}</span>
-                                </span>
-                            ))}
-                        </h1>
-                        <p>
-                            {cuentasPrendidas
-                                ? "Buscá recetas sin crear una cuenta. Con una cuenta gratis guardás favoritas, armás tu plan y seguís tu objetivo y tu peso."
-                                : "Buscá recetas, guardá favoritas, armá tu plan de la semana y seguí tu objetivo y tu peso."}
-                        </p>
-                        <button id="btnEmpezar" className="btn-pill" onClick={onEmpezar}>
-                            Empezar ahora <i className="fa-solid fa-arrow-right" aria-hidden="true"></i>
-                        </button>
-                        {cuentasPrendidas && <button className="btn-link btn-ya-cuenta" onClick={onYaTengoCuenta}>Ya tengo cuenta</button>}
-                    </div>
-                    {/* Decorativo: un plan de ejemplo con el mismo aspecto que el planificador */}
-                    <div className="hero-mockup" aria-hidden="true">
-                        <div className="mockup-barra">
-                            <span></span><span></span><span></span>
+            <main>
+                <section className="hero">
+                    <div className="hero-interior">
+                        <div className="hero-contenido">
+                            <span className="marca-landing">Mealify</span>
+                            {/* Una palabra por span para la entrada en cascada; los espacios quedan, así se lee igual */}
+                            <h1 tabIndex={-1}>
+                                {TITULO.split(" ").map((palabra, i) => (
+                                    <span key={i}>
+                                        {i > 0 && " "}
+                                        <span className="palabra" style={{ "--i": i }}>{palabra}</span>
+                                    </span>
+                                ))}
+                            </h1>
+                            <p>
+                                {cuentasPrendidas
+                                    ? "Buscá recetas sin crear una cuenta. Con una cuenta gratis guardás favoritas, armás tu plan y seguís tu objetivo y tu peso."
+                                    : "Buscá recetas, guardá favoritas, armá tu plan de la semana y seguí tu objetivo y tu peso."}
+                            </p>
+                            <button id="btnEmpezar" className="btn-pill" onClick={onEmpezar}>
+                                Empezar ahora <i className="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                            </button>
+                            {cuentasPrendidas && <button className="btn-link btn-ya-cuenta" onClick={onYaTengoCuenta}>Ya tengo cuenta</button>}
                         </div>
-                        <div className="mockup-plan">
-                            {MOCKUP_PLAN.map(dia => (
-                                <div className="mockup-dia" key={dia.dia}>
-                                    <div className="mockup-dia-nombre">{dia.dia}</div>
-                                    {FRANJAS_MOCKUP.map(franja => {
-                                        const receta = RECETAS_MOCKUP[dia[franja.valor]];
-                                        return (
-                                            <div className="mockup-franja" key={franja.valor}>
-                                                <div className="mockup-franja-titulo"><i className={`fa-solid ${franja.icono}`}></i> {franja.nombre}</div>
-                                                {receta ? (
-                                                    <div className="mockup-receta" style={{ "--i": ORDEN_RECETAS.indexOf(`${dia.dia}-${franja.valor}`) }}>
-                                                        <img src={`https://img.spoonacular.com/recipes/${receta.id}-90x90.jpg`} alt="" />
-                                                        <span>{receta.titulo}</span>
-                                                    </div>
-                                                ) : (
-                                                    <div className="mockup-vacia">—</div>
-                                                )}
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            ))}
+                        {/* Decorativo: un plan de ejemplo con el mismo aspecto que el planificador */}
+                        <div className="hero-mockup" aria-hidden="true">
+                            <div className="mockup-barra">
+                                <span></span><span></span><span></span>
+                            </div>
+                            <div className="mockup-plan">
+                                {MOCKUP_PLAN.map(dia => (
+                                    <div className="mockup-dia" key={dia.dia}>
+                                        <div className="mockup-dia-nombre">{dia.dia}</div>
+                                        {FRANJAS_MOCKUP.map(franja => {
+                                            const receta = RECETAS_MOCKUP[dia[franja.valor]];
+                                            return (
+                                                <div className="mockup-franja" key={franja.valor}>
+                                                    <div className="mockup-franja-titulo"><i className={`fa-solid ${franja.icono}`}></i> {franja.nombre}</div>
+                                                    {receta ? (
+                                                        <div className="mockup-receta" style={{ "--i": ORDEN_RECETAS.indexOf(`${dia.dia}-${franja.valor}`) }}>
+                                                            <img src={`https://img.spoonacular.com/recipes/${receta.id}-90x90.jpg`} alt="" />
+                                                            <span>{receta.titulo}</span>
+                                                        </div>
+                                                    ) : (
+                                                        <div className="mockup-vacia">—</div>
+                                                    )}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                ))}
+                            </div>
                         </div>
                     </div>
-                </div>
-            </section>
-            <section className="features">
-                <h2>Todo lo que necesitás para planificar tus comidas</h2>
-                {FEATURES.map(feature => (
-                    <div className="feature-card" key={feature.titulo}>
-                        <i className={`fa-solid ${feature.icono}`}></i>
-                        <h3>{feature.titulo}</h3>
-                        <p>{feature.texto}</p>
-                    </div>
-                ))}
-            </section>
-            <section className="proceso">
-                <div className="proceso-contenido">
-                    <h2>Así de simple</h2>
-                    {PASOS.map((paso, i) => (
-                        <div className="paso" key={paso.titulo}>
-                            <span className="paso-numero">{i + 1}</span>
-                            <h3>{paso.titulo}</h3>
-                            <p>{paso.texto}</p>
+                </section>
+                <section className="features">
+                    <h2>Todo lo que necesitás para planificar tus comidas</h2>
+                    {FEATURES.map(feature => (
+                        <div className="feature-card" key={feature.titulo}>
+                            <i className={`fa-solid ${feature.icono}`}></i>
+                            <h3>{feature.titulo}</h3>
+                            <p>{feature.texto}</p>
                         </div>
                     ))}
-                </div>
-            </section>
+                </section>
+                <section className="proceso">
+                    <div className="proceso-contenido">
+                        <h2>Así de simple</h2>
+                        {PASOS.map((paso, i) => (
+                            <div className="paso" key={paso.titulo}>
+                                <span className="paso-numero">{i + 1}</span>
+                                <h3>{paso.titulo}</h3>
+                                <p>{paso.texto}</p>
+                            </div>
+                        ))}
+                    </div>
+                </section>
+            </main>
             <footer>
                 <p>Mealify — Proyecto de portfolio</p>
                 <div className="footer-links">
