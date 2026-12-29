@@ -32,7 +32,7 @@ export default function InvitacionCuenta({ seccion, datos, onEntrar }) {
     return (
         <section className="seccion invitacion" aria-labelledby="titulo-invitacion">
             <i className={`fa-solid ${icono} invitacion-icono`} aria-hidden="true"></i>
-            <h2 id="titulo-invitacion">{titulo}</h2>
+            <h2 id="titulo-invitacion" tabIndex={-1}>{titulo}</h2>
             <p>{texto}</p>
             {guardado && <p>{guardado}</p>}
             <button className="btn-principal" onClick={onEntrar}>Entrar o crear cuenta</button>

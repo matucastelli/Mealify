@@ -6,15 +6,16 @@ import { cambioRaro, fechaDeHoy, formatearFecha } from "../lib/pesos.js";
 
 // "+ Cargar peso": arranca con el último peso y la fecha de hoy, que se puede cambiar
 export default function ModalPeso({ abierto, pesos, onGuardar, onCerrar }) {
+    const campoKg = useRef(null);
     return (
-        <Modal id="modal-peso" abierto={abierto} onCerrar={onCerrar} idTitulo="titulo-modal-peso" idBotonCerrar="btnCerrarPeso">
-            <FormularioPeso pesos={pesos} onGuardar={onGuardar} />
+        <Modal id="modal-peso" abierto={abierto} onCerrar={onCerrar} idTitulo="titulo-modal-peso" idBotonCerrar="btnCerrarPeso" refFoco={campoKg}>
+            <FormularioPeso campoKg={campoKg} pesos={pesos} onGuardar={onGuardar} />
         </Modal>
     );
 }
 
 // Vive dentro del modal, así cada vez que se abre arranca de cero
-function FormularioPeso({ pesos, onGuardar }) {
+function FormularioPeso({ campoKg, pesos, onGuardar }) {
     const hoy = fechaDeHoy();
     const [kg, setKg] = useState(formatearNumero(pesos[pesos.length - 1].kg));
     const [fecha, setFecha] = useState(hoy);
@@ -22,7 +23,6 @@ function FormularioPeso({ pesos, onGuardar }) {
     const [errores, setErrores] = useState({});
     // Con un peso muy distinto se pregunta una vez; al cambiar el número o la fecha, se vuelve a mirar
     const [raro, setRaro] = useState(null);
-    const campoKg = useRef(null);
 
     function guardar(e) {
         e.preventDefault();
@@ -49,20 +49,23 @@ function FormularioPeso({ pesos, onGuardar }) {
             <h3 id="titulo-modal-peso">Cargar peso</h3>
             <p className="peso-modal-ayuda">Una vez por semana alcanza</p>
 
-            <div className="peso-modal-kg">
+            {/* label: tocar en cualquier parte del recuadro lleva al campo */}
+            <label className="peso-modal-kg">
                 <input
                     ref={campoKg}
                     id="peso-kg"
                     type="text"
                     inputMode="decimal"
                     aria-label="Peso en kg"
+                    // Tan ancho como el número, así queda centrado junto a "kg"
+                    style={{ width: `${Math.min(6, Math.max(2, kg.length))}ch` }}
                     value={kg}
                     aria-invalid={Boolean(errores.peso)}
                     aria-describedby={errores.peso ? "peso-kg-error" : undefined}
                     onChange={e => { setKg(e.target.value); setRaro(null); setErrores({ ...errores, peso: undefined }); }}
                 />
                 <span aria-hidden="true">kg</span>
-            </div>
+            </label>
             {errores.peso && <p id="peso-kg-error" className="mensaje-error">{errores.peso}</p>}
 
             {eligiendoFecha ? (

@@ -25,7 +25,7 @@ export default function MiProgreso({ oculto, perfil, objetivo, pesos, alergias, 
         <section id="progreso" className={`seccion ${oculto ? "oculto" : ""}`}>
             <div className="seccion-cabecera">
                 <div>
-                    <h2>Mi progreso</h2>
+                    <h2 tabIndex={-1}>Mi progreso</h2>
                     <p>Tus alergias, tu peso y tu objetivo de cada día.</p>
                 </div>
             </div>

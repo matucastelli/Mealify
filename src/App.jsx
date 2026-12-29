@@ -10,6 +10,7 @@ import { esSimple, nombreSimple } from "./lib/simples.js";
 import { CLAVE_SESION, cuentasPrendidas } from "./lib/supabase.js";
 import { borrarCuenta, cerrarSesion, PARAMETRO_VUELTA } from "./lib/cuenta.js";
 import { AVISO_CUENTA_CREADA } from "./lib/ingreso.js";
+import { enfocarEnPlan, enfocarTitulo } from "./lib/foco.js";
 import { descartarPendiente, guardarPendiente, tomarPendiente } from "./lib/pendiente.js";
 import { useFavoritos } from "./hooks/useFavoritos.js";
 import { usePlanSemanal } from "./hooks/usePlanSemanal.js";
@@ -96,6 +97,15 @@ export default function App() {
     const { seccion, irA } = useNavegacion(abrirApp);
     const mostrarApp = seccion != null;
     const seccionActiva = seccion ?? "buscar";
+
+    // Al cambiar de sección el foco va a su título: si no, los lectores de pantalla no se enteran y el teclado
+    // empieza de cero. Al cargar la página no
+    const seccionEnfocada = useRef(seccion);
+    useEffect(() => {
+        if (seccionEnfocada.current === seccion) return;
+        seccionEnfocada.current = seccion;
+        enfocarTitulo();
+    }, [seccion]);
 
     const [textoBusqueda, setTextoBusqueda] = useState("");
     const [recetas, setRecetas] = useState([]);
@@ -476,12 +486,15 @@ export default function App() {
             return;
         }
         const indice = lugarEnPlan(item.id, origen);
+        const alFinal = plan[destino.dia][destino.franja].length;
         if (!mover(item.id, origen, destino)) {
             setErrorAsignar(textoYaEsta(item));
             return;
         }
         cerrarModalMover();
         avisarMovida(item, origen, destino, indice);
+        // El botón que abrió la ventana se fue con la receta
+        enfocarEnPlan({ ...destino, indice: alFinal }, { ...origen, indice });
     }
 
     const lugarEnPlan = (id, { dia, franja }) => plan[dia][franja].findIndex(item => item.id === id);
@@ -490,7 +503,14 @@ export default function App() {
         const donde = comidaEnFrase(destino, actual);
         setAviso({
             texto: esSimple(item.id) ? `Pasamos ${nombreSimple(item)} al ${donde}` : `Movida al ${donde}`,
-            accion: { texto: "Deshacer", onClick: () => { verSemana(origen.semana, origen.dia); mover(item.id, destino, origen, indice); } },
+            accion: {
+                texto: "Deshacer",
+                onClick: () => {
+                    verSemana(origen.semana, origen.dia);
+                    mover(item.id, destino, origen, indice);
+                    enfocarEnPlan({ ...origen, indice });
+                },
+            },
         });
     }
 
@@ -806,110 +826,114 @@ export default function App() {
             <Landing oculto={mostrarApp} onEmpezar={() => empezar(false)} onYaTengoCuenta={() => empezar(true)} />
 
             <div id="app" className={mostrarApp ? "" : "oculto"}>
+                {/* Un botón y no un enlace: la dirección es la de la sección */}
+                <button type="button" className="saltar-contenido" onClick={enfocarTitulo}>Ir al contenido</button>
                 <Header seccionActiva={seccionActiva} onCambiarSeccion={irA} onClickMarca={volverAlInicio} cuenta={cuenta} />
-                <Buscar
-                    oculto={seccionActiva !== "buscar"}
-                    texto={textoBusqueda}
-                    onCambiarTexto={setTextoBusqueda}
-                    onBuscar={buscar}
-                    onLimpiar={limpiarBusqueda}
-                    mostrarSugerencias={mostrarSugerencias}
-                    recetas={recetas}
-                    estadoBusqueda={estadoBusqueda}
-                    terminoBuscado={terminoBuscado}
-                    total={totalBusqueda}
-                    cargandoMas={cargandoMas}
-                    onVerMas={verMasRecetas}
-                    filtros={filtros}
-                    alergias={alergias}
-                    onAbrirFiltros={() => setFiltrosAbiertos(true)}
-                    onCambiarFiltros={cambiarFiltros}
-                    destino={destinoBusqueda}
-                    onCancelarDestino={() => setDestinoBusqueda(null)}
-                    onReintentar={reintentarBusqueda}
-                    favoritos={favoritos}
-                    idCargandoDetalle={idCargandoDetalle}
-                    accionesReceta={accionesReceta}
-                />
-                {sinCuenta ? (
-                    seccionActiva !== "buscar" && (
-                        <InvitacionCuenta seccion={seccionActiva} datos={{ favoritos, planes, pesos, perfil, alergias }} onEntrar={pedirIngreso} />
-                    )
-                ) : (
-                    <>
-                        <Favoritos
-                            oculto={seccionActiva !== "favoritos"}
-                            favoritos={favoritos}
-                            alergias={alergias}
-                            destino={destinoBusqueda}
-                            onCancelarDestino={() => setDestinoBusqueda(null)}
-                            idCargandoDetalle={idCargandoDetalle}
-                            accionesReceta={accionesReceta}
-                            onQuitar={quitarDeFavoritos}
-                            onIrABuscar={() => irA("buscar")}
-                        />
-                        <Planificador
-                            personas={personas}
-                            oculto={seccionActiva !== "planificador"}
-                            {...selectorSemana}
-                            onCopiar={copiarSemana}
-                            onElegirParaCopiar={elegirSemanaParaCopiar}
-                            planes={planes}
-                            plan={plan}
-                            recetas={recetasPlan}
-                            fallidas={fallidas}
-                            reintentando={reintentando}
-                            onReintentar={reintentar}
-                            favoritos={favoritos}
-                            objetivo={objetivo}
-                            onIrAProgreso={() => irA("progreso")}
-                            onVerReceta={abrirDetalleReceta}
-                            onEliminar={quitarDelPlan}
-                            onCambiarPorciones={(id, dia, franja, porciones) => elegirPorciones(id, { semana, dia, franja }, porciones)}
-                            onSoltar={soltarEnPlan}
-                            onAbrirMover={abrirMover}
-                            onAbrirRepetir={abrirRepetir}
-                            diaVisible={diaPlan}
-                            onCambiarDia={setDiaPlan}
-                            onVaciar={setVaciado}
-                            onAbrirAgregar={abrirAgregar}
-                        />
-                        <ListaCompras
-                            oculto={seccionActiva !== "compras"}
-                            {...selectorSemana}
-                            sinRecetas={idsPlan.length === 0}
-                            planVacio={contarRecetas(plan) === 0}
-                            ingredientes={ingredientes}
-                            cargando={cargandoPlan}
-                            fallidas={fallidas.size}
-                            noDisponibles={noDisponibles}
-                            reintentando={reintentando}
-                            onReintentar={reintentar}
-                            marcadas={marcadas}
-                            ocultas={ocultas}
-                            personas={personas}
-                            faltaMas={faltaMas}
-                            onCambiarPersonas={cambiarPersonas}
-                            onToggleCompra={tildarCompra}
-                            onLimpiar={limpiarCompras}
-                            onRestaurar={restaurarCompras}
-                            onIrAlPlan={() => irA("planificador")}
-                        />
-                        <MiProgreso
-                            oculto={seccionActiva !== "progreso"}
-                            perfil={perfil}
-                            objetivo={objetivo}
-                            pesos={pesos}
-                            alergias={alergias}
-                            onAlternarAlergia={alternarAlergia}
-                            onSumarAlergias={sumarAlergias}
-                            onGuardar={guardarPerfil}
-                            onCargarPeso={cargarPeso}
-                            onBorrarPeso={borrarPeso}
-                            onAviso={setAviso}
-                        />
-                    </>
-                )}
+                <main>
+                    <Buscar
+                        oculto={seccionActiva !== "buscar"}
+                        texto={textoBusqueda}
+                        onCambiarTexto={setTextoBusqueda}
+                        onBuscar={buscar}
+                        onLimpiar={limpiarBusqueda}
+                        mostrarSugerencias={mostrarSugerencias}
+                        recetas={recetas}
+                        estadoBusqueda={estadoBusqueda}
+                        terminoBuscado={terminoBuscado}
+                        total={totalBusqueda}
+                        cargandoMas={cargandoMas}
+                        onVerMas={verMasRecetas}
+                        filtros={filtros}
+                        alergias={alergias}
+                        onAbrirFiltros={() => setFiltrosAbiertos(true)}
+                        onCambiarFiltros={cambiarFiltros}
+                        destino={destinoBusqueda}
+                        onCancelarDestino={() => setDestinoBusqueda(null)}
+                        onReintentar={reintentarBusqueda}
+                        favoritos={favoritos}
+                        idCargandoDetalle={idCargandoDetalle}
+                        accionesReceta={accionesReceta}
+                    />
+                    {sinCuenta ? (
+                        seccionActiva !== "buscar" && (
+                            <InvitacionCuenta seccion={seccionActiva} datos={{ favoritos, planes, pesos, perfil, alergias }} onEntrar={pedirIngreso} />
+                        )
+                    ) : (
+                        <>
+                            <Favoritos
+                                oculto={seccionActiva !== "favoritos"}
+                                favoritos={favoritos}
+                                alergias={alergias}
+                                destino={destinoBusqueda}
+                                onCancelarDestino={() => setDestinoBusqueda(null)}
+                                idCargandoDetalle={idCargandoDetalle}
+                                accionesReceta={accionesReceta}
+                                onQuitar={quitarDeFavoritos}
+                                onIrABuscar={() => irA("buscar")}
+                            />
+                            <Planificador
+                                personas={personas}
+                                oculto={seccionActiva !== "planificador"}
+                                {...selectorSemana}
+                                onCopiar={copiarSemana}
+                                onElegirParaCopiar={elegirSemanaParaCopiar}
+                                planes={planes}
+                                plan={plan}
+                                recetas={recetasPlan}
+                                fallidas={fallidas}
+                                reintentando={reintentando}
+                                onReintentar={reintentar}
+                                favoritos={favoritos}
+                                objetivo={objetivo}
+                                onIrAProgreso={() => irA("progreso")}
+                                onVerReceta={abrirDetalleReceta}
+                                onEliminar={quitarDelPlan}
+                                onCambiarPorciones={(id, dia, franja, porciones) => elegirPorciones(id, { semana, dia, franja }, porciones)}
+                                onSoltar={soltarEnPlan}
+                                onAbrirMover={abrirMover}
+                                onAbrirRepetir={abrirRepetir}
+                                diaVisible={diaPlan}
+                                onCambiarDia={setDiaPlan}
+                                onVaciar={setVaciado}
+                                onAbrirAgregar={abrirAgregar}
+                            />
+                            <ListaCompras
+                                oculto={seccionActiva !== "compras"}
+                                {...selectorSemana}
+                                sinRecetas={idsPlan.length === 0}
+                                planVacio={contarRecetas(plan) === 0}
+                                ingredientes={ingredientes}
+                                cargando={cargandoPlan}
+                                fallidas={fallidas.size}
+                                noDisponibles={noDisponibles}
+                                reintentando={reintentando}
+                                onReintentar={reintentar}
+                                marcadas={marcadas}
+                                ocultas={ocultas}
+                                personas={personas}
+                                faltaMas={faltaMas}
+                                onCambiarPersonas={cambiarPersonas}
+                                onToggleCompra={tildarCompra}
+                                onLimpiar={limpiarCompras}
+                                onRestaurar={restaurarCompras}
+                                onIrAlPlan={() => irA("planificador")}
+                            />
+                            <MiProgreso
+                                oculto={seccionActiva !== "progreso"}
+                                perfil={perfil}
+                                objetivo={objetivo}
+                                pesos={pesos}
+                                alergias={alergias}
+                                onAlternarAlergia={alternarAlergia}
+                                onSumarAlergias={sumarAlergias}
+                                onGuardar={guardarPerfil}
+                                onCargarPeso={cargarPeso}
+                                onBorrarPeso={borrarPeso}
+                                onAviso={setAviso}
+                            />
+                        </>
+                    )}
+                </main>
             </div>
 
             <ModalReceta

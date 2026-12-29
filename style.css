@@ -47,6 +47,31 @@ footer :focus-visible,
     outline-color: var(--color-fondo);
 }
 
+/* "Ir al contenido": solo se ve al llegar con el teclado */
+.saltar-contenido {
+    position: fixed;
+    top: var(--espaciado-chico);
+    left: var(--espaciado-chico);
+    z-index: 31;
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 var(--espaciado-medio);
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--color-fondo);
+    text-decoration: none;
+    background-color: var(--color-primario);
+    border: none;
+    border-radius: var(--radio-borde);
+    cursor: pointer;
+}
+
+.saltar-contenido:not(:focus) {
+    clip-path: inset(50%);
+    pointer-events: none;
+}
+
 /*-------- Seccion Header --------*/
 
 #header-principal {
@@ -508,7 +533,7 @@ h1 {
 .modal-contenido {
     --relleno: var(--espaciado-grande);
     background-color: var(--color-fondo);
-    /* El espacio de arriba lo deja la × (.btn-cerrar-modal), así puede quedar fija en la esquina */
+    /* El espacio de arriba lo deja .modal-cabecera */
     padding: 0 var(--relleno) var(--relleno);
     border-radius: var(--radio-borde);
     max-width: 500px;
@@ -518,41 +543,41 @@ h1 {
     overflow-x: hidden;
     /* Al llegar al final no sigue con la página de atrás */
     overscroll-behavior: contain;
+    /* Lo que recibe el foco con el teclado no queda detrás de la cabecera */
+    scroll-padding-top: 52px;
     position: relative;
+}
+
+/* La × tiene su propia franja, fija al bajar: el contenido pasa por detrás y nunca queda tapado un control */
+.modal-cabecera {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    height: 44px;
+    margin: 0 calc(-1 * var(--relleno));
+    background-color: var(--color-fondo);
 }
 
 .btn-cerrar-modal {
     position: absolute;
-    font-size: 20px;
-    top: 5px;
-    right: 10px;
-    background: none;
-    border: none;
-    color: var(--color-primario);
-    cursor: pointer;
-    font-weight: 800;
-}
-
-/* Área táctil de 44px en la esquina */
-.btn-cerrar-modal {
+    top: 0;
+    right: 0;
     display: flex;
     align-items: center;
     justify-content: center;
     width: 44px;
     height: 44px;
-    top: 0;
-    right: 0;
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--color-primario);
+    background: none;
+    border: none;
+    cursor: pointer;
 }
 
-/* En las ventanas queda fija en la esquina al bajar. Los márgenes la llevan al borde y dejan el
-   contenido a la distancia del relleno; el círculo blanco evita que se mezcle con el texto que
-   pasa por debajo */
-.btn-cerrar-modal {
-    position: sticky;
-    right: auto;
-    z-index: 2;
-    margin: 0 calc(-1 * var(--relleno)) calc(var(--relleno) - 44px) auto;
-    background: radial-gradient(circle, var(--color-fondo) 14px, transparent 14.5px);
+/* Hacia adentro: el borde de la ventana cortaba el contorno */
+.btn-cerrar-modal:focus-visible {
+    outline-offset: -4px;
 }
 
 @media (hover: hover) {
@@ -779,9 +804,17 @@ h1 {
         scroll-padding: 60px 0 90px;
     }
 
-    #modal-receta .btn-cerrar-modal {
+    /* Sobre la foto, sin franja; al bajar, la × queda en la barra con el nombre */
+    #modal-receta .modal-cabecera {
         top: 3px;
-        margin: 10px -6px -54px auto;
+        height: 1px;
+        margin-top: 10px;
+        margin-bottom: -11px;
+        background: none;
+    }
+
+    #modal-receta .btn-cerrar-modal {
+        right: 10px;
         border-radius: 50%;
         background: var(--color-fondo);
         box-shadow: 0 1px 5px rgba(0, 0, 0, 0.3);
@@ -905,13 +938,29 @@ label {
 
 /* Ventana para elegir día y comida: agregar, mover o repetir */
 #modal-asignar .modal-contenido {
+    --relleno: var(--espaciado-medio);
     max-width: 420px;
+    padding-bottom: 0;
+    scroll-padding: 90px 0 84px;
+}
+
+/* La × va en la fila de la receta, que queda fija arriba */
+#modal-asignar .modal-cabecera {
+    height: 1px;
+    margin-bottom: -1px;
+    background: none;
 }
 
 .asignar-receta {
+    position: sticky;
+    top: 0;
+    z-index: 1;
     display: flex;
     align-items: center;
     gap: var(--espaciado-chico-medio);
+    margin: 0 calc(-1 * var(--relleno));
+    padding: 12px 48px 8px var(--relleno);
+    background-color: var(--color-fondo);
 }
 
 .asignar-receta img,
@@ -930,7 +979,7 @@ label {
     overflow-wrap: break-word;
 }
 
-.asignar-receta h3 span {
+.asignar-etiqueta {
     display: block;
     font-size: 0.85rem;
     font-weight: 400;
@@ -939,32 +988,196 @@ label {
 
 .asignar-grupo {
     min-width: 0;
-    margin-top: var(--espaciado-medio);
+    margin-top: 10px;
     border: none;
 }
 
 .asignar-grupo legend {
-    margin-bottom: 6px;
+    margin-bottom: 4px;
     font-size: 0.9rem;
     font-weight: 600;
 }
 
-#modal-asignar .btn-principal {
-    width: 100%;
-    margin-top: var(--espaciado-medio);
+/* Los siete días en una tira, con su número. Funcionan como radios (ver .opciones-botones) */
+.asignar-dias {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    overflow: hidden;
+    border: 1px solid var(--color-primario);
+    border-radius: var(--radio-borde);
 }
 
+.asignar-dias label {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 50px;
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.2;
+    color: var(--color-primario);
+    border-left: 1px solid #e3c4b3;
+    cursor: pointer;
+}
+
+.asignar-dias label:first-child {
+    border-left: none;
+}
+
+.asignar-dias strong {
+    font-size: 1.05rem;
+    font-weight: 600;
+}
+
+.asignar-dias .elegida {
+    color: var(--color-fondo);
+    background-color: var(--color-primario);
+}
+
+/* Las comidas, una por renglón: qué hay ya en cada una, a la derecha */
+.asignar-comidas {
+    overflow: hidden;
+    border: 1px solid #8a8a8a;
+    border-radius: var(--radio-borde);
+}
+
+.asignar-comidas label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    margin: 0;
+    padding: 4px 12px;
+    font-size: 0.9rem;
+    border-top: 1px solid #ddd;
+    cursor: pointer;
+}
+
+.asignar-comidas label:first-child {
+    border-top: none;
+}
+
+.asignar-comidas .elegida {
+    background-color: var(--color-suave);
+    box-shadow: inset 4px 0 var(--color-primario);
+}
+
+.asignar-comidas label > span {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+}
+
+.asignar-comidas .opcion-detalle {
+    min-width: 0;
+    font-size: 0.8rem;
+    line-height: 1.3;
+    text-align: right;
+    overflow-wrap: break-word;
+}
+
+/* Hacia adentro: el borde del grupo cortaría el contorno. Sobre el naranja, blanco */
+.asignar-dias label:has(input:focus-visible),
+.asignar-comidas label:has(input:focus-visible) {
+    outline: 3px solid var(--color-texto);
+    outline-offset: -3px;
+}
+
+.asignar-dias .elegida:has(input:focus-visible) {
+    outline-color: var(--color-fondo);
+    outline-offset: -5px;
+}
+
+/* El botón, siempre a la vista */
+.asignar-pie {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin: var(--espaciado-medio) calc(-1 * var(--relleno)) 0;
+    padding: 10px var(--relleno) 14px;
+    background-color: var(--color-fondo);
+    border-top: 1px solid #ddd;
+}
+
+.asignar-pie .mensaje-error {
+    margin: 0 0 var(--espaciado-chico);
+}
+
+.asignar-pie .btn-principal {
+    width: 100%;
+    min-height: 48px;
+    font-size: 1rem;
+}
+
+/* Celular: hoja desde abajo, como la de la receta */
 @media (max-width: 767px) {
+    #modal-asignar {
+        align-items: flex-end;
+    }
+
     #modal-asignar .modal-contenido {
-        --relleno: var(--espaciado-medio);
+        width: 100%;
+        max-width: none;
+        max-height: calc(100% - 20px);
+        border-radius: 18px 18px 0 0;
     }
 
-    .opciones-dias {
-        gap: 4px;
+    /* Con un nombre largo, en dos renglones: así las comidas se ven sin bajar */
+    .asignar-titulo {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
     }
 
-    .opciones-dias label {
-        padding: 4px 0;
+    .asignar-pie {
+        padding-bottom: calc(14px + env(safe-area-inset-bottom));
+    }
+}
+
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+    #modal-asignar .modal-contenido {
+        animation: hoja-subir 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+}
+
+/* En 320px, cada día llega a 44px de ancho */
+@media (max-width: 359px) {
+    .asignar-dias {
+        margin-inline: -12px;
+    }
+
+    .asignar-dias label {
+        min-height: 46px;
+    }
+
+    .asignar-receta {
+        padding-block: 8px 4px;
+    }
+
+    .asignar-receta img,
+    .asignar-receta .imagen-reemplazo {
+        width: 46px;
+        height: 46px;
+    }
+
+    /* Para que entre todo sin bajar */
+    #modal-asignar .selector-semana-flecha,
+    #modal-asignar .selector-semana-fecha {
+        min-height: 44px;
+    }
+
+    .asignar-grupo {
+        margin-top: 6px;
+    }
+
+    .asignar-pie {
+        margin-top: 8px;
     }
 }
 
@@ -1092,7 +1305,7 @@ button.selector-semana-fecha {
 }
 
 #modal-asignar .selector-semana {
-    margin: var(--espaciado-medio) 0 0;
+    margin: 4px 0 0;
     padding: 0;
 }
 
@@ -1155,9 +1368,7 @@ p.selector-semana-fecha {
     max-width: 400px;
 }
 
-/* Más abajo que la ×, para no tocar una por otra */
 .calendario-mes {
-    margin-top: var(--espaciado-medio);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1349,6 +1560,7 @@ p.selector-semana-fecha {
 }
 
 .franja-titulo {
+    font-size: 1rem;
     font-weight: 400;
     opacity: 0.7;
     display: flex;
@@ -2215,7 +2427,7 @@ footer {
 }
 
 /* Entrada de la portada: marca, título palabra por palabra, texto y botón en cascada;
-   después entra el plan de ejemplo y sus recetas caen una por una. Se anima siempre */
+   después entra el plan de ejemplo y sus recetas caen una por una */
 .hero .marca-landing,
 .hero .palabra,
 .hero-contenido p,
@@ -2292,6 +2504,26 @@ footer {
     100% {
         opacity: 1;
         transform: none;
+    }
+}
+
+/* Quien pide menos movimiento en su dispositivo ve la portada ya armada */
+@media (prefers-reduced-motion: reduce) {
+    .hero .marca-landing,
+    .hero .palabra,
+    .hero-contenido p,
+    #btnEmpezar,
+    .btn-ya-cuenta,
+    .hero-mockup,
+    .mockup-receta {
+        opacity: 1;
+        animation: none;
+    }
+
+    .feature-card, .paso {
+        opacity: 1;
+        transform: none;
+        transition: none;
     }
 }
 
@@ -2554,8 +2786,15 @@ footer {
     max-width: 460px;
 }
 
+/* En la franja de la ×, que queda fija */
 #modal-filtros h3 {
+    position: sticky;
+    top: 7px;
+    z-index: 3;
+    width: fit-content;
+    margin: -37px 0 7px;
     font-size: 1.25rem;
+    line-height: 30px;
 }
 
 #modal-filtros h4,
@@ -2991,10 +3230,15 @@ footer {
     white-space: nowrap;
 }
 
+/* Gris, pero que se lea (5,3:1) */
 .item-compra.comprado .item-compra-texto,
 .item-compra.comprado strong {
+    color: #6b6b6b;
     text-decoration: line-through;
-    opacity: 0.5;
+}
+
+.item-compra.comprado small {
+    opacity: 1;
 }
 
 .icono-lista-vacia {
@@ -3186,7 +3430,8 @@ footer {
     outline-offset: 1px;
 }
 
-.opciones-botones input {
+.opciones-botones input,
+.asignar-dias input {
     position: absolute;
     opacity: 0;
     pointer-events: none;
@@ -3527,6 +3772,7 @@ footer {
     align-items: center;
     justify-content: center;
     gap: 6px;
+    margin-top: 0;
     min-height: 64px;
     background-color: var(--color-fondo);
     border: 1.5px solid var(--color-primario);
@@ -3543,14 +3789,13 @@ footer {
 }
 
 .peso-modal-kg input {
-    width: 4.5ch;
     padding: 0;
     background: none;
     border: none;
     color: var(--color-texto);
     font-size: 2rem;
     font-weight: 600;
-    text-align: right;
+    text-align: center;
 }
 
 .peso-modal-kg input:focus {
@@ -3736,7 +3981,7 @@ footer {
 }
 
 /* Cortina naranja entre la portada y la app (Cortina.jsx): entra por la izquierda,
-   tapa todo mientras cambia la pantalla y sale por la derecha. Se anima siempre */
+   tapa todo mientras cambia la pantalla y sale por la derecha */
 .cortina {
     position: fixed;
     inset: 0;
@@ -3769,6 +4014,18 @@ footer {
     }
     to {
         transform: translateX(101%);
+    }
+}
+
+/* Con menos movimiento no se ve, pero cada fase tiene que terminar: ahí se cambia de pantalla */
+@media (prefers-reduced-motion: reduce) {
+    .cortina {
+        opacity: 0;
+    }
+
+    .cortina-cubriendo,
+    .cortina-descubriendo {
+        animation-duration: 1ms;
     }
 }
 
@@ -3873,6 +4130,24 @@ footer {
     }
 }
 
+/* Con menos movimiento el paso nuevo aparece en su lugar. El que se va tiene que terminar: ahí se saca */
+@media (prefers-reduced-motion: reduce) {
+    .sale-adelante,
+    .sale-atras {
+        opacity: 0;
+        animation-duration: 1ms;
+    }
+
+    .entra-adelante,
+    .entra-atras {
+        animation: none;
+    }
+
+    .bienvenida-avance span {
+        transition: none;
+    }
+}
+
 /* Cierre de la bienvenida: el objetivo con las kcal que cuentan y las barras que crecen */
 .bienvenida-final h3 {
     color: var(--color-primario);
@@ -3903,7 +4178,6 @@ footer {
 #modal-borrar h3,
 #modal-vaciar h3,
 #modal-migracion h3 {
-    padding-right: var(--espaciado-medio);
     font-size: 1.25rem;
     line-height: 1.3;
 }
@@ -3927,6 +4201,13 @@ footer {
     margin: 4px 0 var(--espaciado-medio);
     font-size: 0.9rem;
     overflow-wrap: anywhere;
+}
+
+/* "Entrá" y "Creá una": que se puedan tocar bien */
+.ingreso-texto .btn-link,
+.ingreso-cambio .btn-link {
+    min-width: 44px;
+    padding: 0 4px;
 }
 
 .ingreso-ayuda {
@@ -4175,7 +4456,8 @@ form + .ingreso-ayuda {
     outline-offset: 2px;
 }
 
-.opciones-lista input {
+.opciones-lista input,
+.asignar-comidas input {
     flex-shrink: 0;
     width: 20px;
     height: 20px;
@@ -4361,6 +4643,11 @@ form + .ingreso-ayuda {
     margin: 0 auto;
     padding: var(--espaciado-grande) var(--espaciado-medio);
     line-height: 1.6;
+}
+
+/* Llega el foco con "Ir al contenido", no es un control */
+.privacidad:focus {
+    outline: none;
 }
 
 .privacidad-fecha {

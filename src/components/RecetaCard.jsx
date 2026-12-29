@@ -22,7 +22,8 @@ export default function RecetaCard({ receta, esFavorito, cargandoDetalle, onTogg
     const datos = datosDe(receta);
     return (
         <div className="receta-card">
-            <ImagenReceta src={receta.image} alt={receta.title} />
+            {/* Sin descripción: sería el mismo texto que el título */}
+            <ImagenReceta src={receta.image} />
             <div className="receta-info">
                 <h3 id={idTitulo}>{receta.title}</h3>
                 {datos.length > 0 ? (
