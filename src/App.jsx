@@ -92,7 +92,7 @@ export default function App() {
     const [recetaParaAsignar, setRecetaParaAsignar] = useState(null);
     // La semana que se ve en el plan y en la lista de compras. Al abrir la app, la actual
     const { semana, actual, elegir: elegirSemana } = useSemana();
-    // Comida de "Agregar al plan": el día y la comida se recuerdan entre aperturas
+    // Comida de "Agregar al plan": el día y la comida se recuerdan entre aperturas. `dias` está solo si se eligen varios
     const [seleccionAsignar, setSeleccionAsignar] = useState(() => ({ semana: actual, dia: diaDeHoy(), franja: "almuerzo" }));
     // Día que muestra el planificador en el celular
     const [diaPlan, setDiaPlan] = useState(() => diaDeHoy());
@@ -406,14 +406,33 @@ export default function App() {
         icono: esSimple(item.id) ? "fa-apple-whole" : undefined,
     });
 
-    function confirmarAsignacion() {
+    // `dias` son los elegidos donde todavía no está, o el único
+    function confirmarAsignacion(dias) {
         if (recetaParaAsignar == null) return;
+        if (dias.length === 0) {
+            setErrorAsignar("Elegí al menos un día.");
+            return;
+        }
         recordarReceta(recetaParaAsignar);
-        if (!agregarAlPlan(comoItem(recetaParaAsignar.id), seleccionAsignar)) {
+        const item = comoItem(recetaParaAsignar.id);
+        const { semana, franja } = seleccionAsignar;
+        const comidas = dias.map(dia => ({ semana, dia, franja }));
+        if (comidas.length > 1) agregarVarias(item, comidas);
+        else if (!agregarAlPlan(item, comidas[0])) {
             setErrorAsignar("Esa receta ya está asignada a este día y comida. Podés cambiar sus porciones en el plan.");
             return;
         }
         cerrarModalAsignar();
+    }
+
+    function agregarVarias(item, comidas) {
+        asignarVarios(item, comidas);
+        if (seccionActiva !== "planificador") setDiaPlan(comidas[0].dia);
+        volverAMostrarIngredientes(item.id, comidas[0].semana);
+        setAviso({
+            texto: `Agregada en ${comidas.length} días`,
+            accion: { texto: "Deshacer", onClick: () => eliminarVarios(item.id, comidas) },
+        });
     }
 
     function cerrarModalAsignar() {
@@ -916,9 +935,10 @@ export default function App() {
             {recetaParaAsignar && (
                 <ModalAsignar
                     etiqueta="Agregar al plan"
-                    accion="Agregar al"
+                    accion="Agregar"
                     receta={recetaParaAsignar}
                     conSemana
+                    conVarios
                     actual={actual}
                     plan={planAsignar}
                     nombreDe={nombreEnPlan}
@@ -932,7 +952,7 @@ export default function App() {
             {movimiento && (
                 <ModalAsignar
                     etiqueta={`Mover${esSimple(movimiento.item.id) ? "" : " receta"}`}
-                    accion="Mover al"
+                    accion="Mover"
                     receta={recetaEnPlan(movimiento.item)}
                     actual={actual}
                     plan={planes[movimiento.origen.semana] ?? crearPlanVacio()}

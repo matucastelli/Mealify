@@ -47,6 +47,6 @@ La 15 y la 18 se eligieron con `prototipo-semanas-porciones.html`. El diseño co
 | 24. Tarjeta de receta | C: un solo botón, al lado de la foto; la foto y el título abren la receta (`24-tarjeta.html`) |
 | 25. Después de agregar para una comida | A: pregunta si seguir con la próxima comida libre o volver al plan (`25-despues-de-agregar.html`) |
 | 26. Repetir en varios días | B: marcar varios días, con "Lunes a viernes" y "Toda la semana" (`26-repetir.html`) |
-| 26b. Varios días al agregar | Falta elegir: A, tocar varios días; B, un botón "Varios días"; C, atajos siempre a la vista (`26b-varios-dias.html`) |
+| 26b. Varios días al agregar | B: un botón "Varios días"; apagado, queda como antes (`26b-varios-dias.html`) |
 
 La 20 (`20-porciones-y-personas.html`) quedó con dudas y puede cambiar. Las otras opciones del mismo archivo: A, las personas se eligen en el plan; C, "Los demás comen: 1 porción / lo mismo que yo"; D, una cantidad para vos y otra para los demás. La C y la D guardan un dato más por comida, así que necesitan un cambio en la base. En la app, "Cocino para 2 personas" pasó a "¿Para cuántos comprás?" y el aviso de porción chica va debajo de los botones, para que no se corran al tocarlos.

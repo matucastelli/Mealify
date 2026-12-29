@@ -1080,6 +1080,21 @@ label {
     width: 100%;
 }
 
+/* "Varios días", a la derecha de "Día". Flotando, el título del grupo comparte la fila */
+.con-varios legend {
+    float: left;
+    margin: 0;
+    line-height: 44px;
+}
+
+.con-varios > .btn-filtro {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    width: fit-content;
+    margin: 0 0 6px auto;
+}
+
 .asignar-atajos {
     margin-bottom: var(--espaciado-chico);
 }
