@@ -1,6 +1,6 @@
 // Compara src/lib/pesos.js con resultados esperados a mano. Uso: node scripts/probar-pesos.mjs
 import assert from "node:assert/strict";
-import { agregarPeso, quitarPeso, fechaDeHoy, diasEntre, formatearFecha, resumirCambio, puntosDelGrafico } from "../src/lib/pesos.js";
+import { agregarPeso, cambioRaro, quitarPeso, fechaDeHoy, diasEntre, formatearFecha, resumirCambio, puntosDelGrafico } from "../src/lib/pesos.js";
 
 let fallas = 0;
 function caso(nombre, prueba) {
@@ -41,6 +41,18 @@ caso("el único peso no se borra", () => {
 caso("fecha de hoy en hora local", () => {
     // 23:30 del 27/10 en la compu: en UTC ya sería el 28
     assert.equal(fechaDeHoy(new Date(2026, 9, 27, 23, 30)), "2026-10-27");
+});
+
+caso("un peso muy distinto se pregunta", () => {
+    const guardados = [{ fecha: "2026-12-01", kg: 80 }, { fecha: "2026-12-20", kg: 78 }];
+    assert.deepEqual(cambioRaro(guardados, "2026-12-28", 178), { fecha: "2026-12-20", diferencia: 100 });
+    assert.deepEqual(cambioRaro(guardados, "2026-12-02", 7.8), { fecha: "2026-12-01", diferencia: -72.2 });
+    assert.equal(cambioRaro(guardados, "2026-12-28", 80), null);
+    // Hasta 10 %
+    assert.equal(cambioRaro([{ fecha: "2026-12-01", kg: 80 }], "2026-12-28", 88), null);
+    assert.equal(cambioRaro([{ fecha: "2026-12-01", kg: 80 }], "2026-12-28", 88.1).diferencia, 8.1);
+    // Corregir uno mal cargado no pregunta: se compara con los demás
+    assert.equal(cambioRaro([...guardados, { fecha: "2026-12-28", kg: 178 }], "2026-12-28", 78), null);
 });
 
 caso("días entre fechas y formato corto", () => {

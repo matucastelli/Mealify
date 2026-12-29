@@ -4,7 +4,7 @@ import { CANTIDAD_REGLAS, LARGO_CODIGO, LARGO_CONTRASENA, limpiarCodigo, revisar
 export function CampoEmail({ valor, error, autoFocus, onCambiar }) {
     return (
         <div className="campo-perfil campo-ingreso">
-            <label htmlFor="ingreso-email">Email</label>
+            <label htmlFor="ingreso-email">Mail</label>
             <input
                 id="ingreso-email"
                 type="email"

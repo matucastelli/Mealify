@@ -16,9 +16,10 @@ async function pedirJson(url) {
     return respuesta.json();
 }
 
-// Diez recetas a partir de `desde`, y cuántas hay en total. `v=2`: desde que traen tiempo y macros
+// Diez recetas a partir de `desde`, y cuántas hay en total. `v=3`: desde que "vegano" o
+// "sin TACC" filtran por dieta. La CDN guarda cada dirección 30 días
 export async function buscarRecetas(query, desde = 0) {
-    const datos = await pedirJson(`/api/buscar?query=${encodeURIComponent(query)}&desde=${desde}&v=2`);
+    const datos = await pedirJson(`/api/buscar?query=${encodeURIComponent(query)}&desde=${desde}&v=3`);
     const recetas = (datos.results ?? []).map(adaptarReceta);
     return { recetas, total: datos.totalResults ?? recetas.length };
 }

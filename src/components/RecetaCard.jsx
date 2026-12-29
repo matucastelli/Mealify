@@ -1,15 +1,18 @@
 import { useId } from "react";
 import { leerReceta } from "../lib/cacheRecetas.js";
 import { formatearNumero } from "../lib/macros.js";
+import { minutosDeReceta } from "../lib/textoReceta.js";
 import { traducirCategorias } from "../lib/traducciones.js";
 import Estrella from "./Estrella.jsx";
 import ImagenReceta from "./ImagenReceta.jsx";
 
 // "45 min" y "512 kcal". Los favoritos no los guardan: salen del detalle, si ya se vio
 function datosDe(receta) {
-    const { readyInMinutes, macros } = receta.macros ? receta : { ...receta, ...leerReceta(receta.id) };
+    const completa = receta.macros ? receta : { ...receta, ...leerReceta(receta.id) };
+    const minutos = minutosDeReceta(completa);
+    const { macros } = completa;
     return [
-        readyInMinutes > 0 && { icono: "fa-regular fa-clock", texto: `${readyInMinutes} min` },
+        minutos && { icono: "fa-regular fa-clock", texto: `${minutos} min` },
         macros && { icono: "fa-solid fa-fire", texto: `${formatearNumero(macros.calorias)} kcal`, detalle: "por porción" },
     ].filter(Boolean);
 }

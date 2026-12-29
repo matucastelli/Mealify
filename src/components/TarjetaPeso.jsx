@@ -25,9 +25,13 @@ export default function TarjetaPeso({ perfil, pesos, onCargarPeso, onBorrarPeso,
     const hayGrafico = pesos.length >= 2;
 
     function guardar(fecha, kg) {
+        const anterior = pesos.find(peso => peso.fecha === fecha);
         onCargarPeso(fecha, kg);
         setModalAbierto(false);
-        onAviso({ texto: `Guardamos tu peso del ${formatearFecha(fecha)}` });
+        onAviso({
+            texto: `${anterior && anterior.kg !== kg ? "Reemplazamos el" : "Guardamos tu"} peso del ${formatearFecha(fecha)}`,
+            accion: { texto: "Deshacer", onClick: () => anterior ? onCargarPeso(fecha, anterior.kg) : onBorrarPeso(fecha) },
+        });
     }
 
     function borrar(peso) {
@@ -77,7 +81,7 @@ export default function TarjetaPeso({ perfil, pesos, onCargarPeso, onBorrarPeso,
                     </ul>
                 </details>
             )}
-            <ModalPeso abierto={modalAbierto} pesoInicial={ultimo.kg} onGuardar={guardar} onCerrar={() => setModalAbierto(false)} />
+            <ModalPeso abierto={modalAbierto} pesos={pesos} onGuardar={guardar} onCerrar={() => setModalAbierto(false)} />
         </div>
     );
 }

@@ -20,6 +20,19 @@ export function agregarPeso(pesos, fecha, kg) {
         .sort((a, b) => a.fecha.localeCompare(b.fecha));
 }
 
+// Más que esto de diferencia con el registro más cercano suele ser un error al escribir
+const CAMBIO_RARO = 0.1;
+
+// { fecha, diferencia } contra el peso más cercano en fecha, si la diferencia es rara, o null. El de la
+// misma fecha se va a reemplazar: solo cuenta si no hay otro
+export function cambioRaro(pesos, fecha, kg) {
+    const otros = pesos.filter(peso => peso.fecha !== fecha);
+    const distancia = peso => Math.abs(diasEntre(peso.fecha, fecha));
+    const cercano = (otros.length > 0 ? otros : pesos).reduce((mejor, peso) => mejor == null || distancia(peso) < distancia(mejor) ? peso : mejor, null);
+    if (cercano == null || Math.abs(kg - cercano.kg) <= cercano.kg * CAMBIO_RARO) return null;
+    return { fecha: cercano.fecha, diferencia: Math.round((kg - cercano.kg) * 10) / 10 };
+}
+
 // El único peso no se borra: el perfil siempre tiene uno
 export function quitarPeso(pesos, fecha) {
     if (pesos.length <= 1) return pesos;

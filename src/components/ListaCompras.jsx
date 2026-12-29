@@ -125,10 +125,10 @@ function ContenidoLista({ sinRecetas, planVacio, hayFaltantes, ingredientes, car
     }
 
     // El ingrediente cambia de grupo: el foco pasa al que quedó al lado, para seguir con el teclado
-    function alternar(e, clave) {
+    function alternar(e, ingrediente) {
         const item = e.currentTarget.closest(".item-compra");
         const vecino = item.nextElementSibling ?? item.previousElementSibling;
-        onToggleCompra(clave);
+        onToggleCompra(ingrediente);
         requestAnimationFrame(() => {
             if (document.activeElement !== document.body) return;
             const campo = vecino?.isConnected ? vecino.querySelector("input") : document.querySelector(".lista-compras summary");
@@ -187,7 +187,7 @@ function ItemCompra({ ingrediente, marcado, faltaMas, onAlternar }) {
                 type="checkbox"
                 className="check-compra"
                 checked={marcado}
-                onChange={(e) => onAlternar(e, ingrediente.clave)}
+                onChange={(e) => onAlternar(e, ingrediente)}
             />
             <span className="item-compra-texto">
                 <span className="item-compra-nombre">{ingrediente.nombre}</span>

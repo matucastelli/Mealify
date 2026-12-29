@@ -195,7 +195,7 @@ export default function ModalIngreso({ pendiente, onCerrar, onListo }) {
                     <button type="button" className="btn-google" onClick={() => ejecutar(entrarConGoogle)}>
                         <i className="fa-brands fa-google" aria-hidden="true"></i> Continuar con Google
                     </button>
-                    <p className="ingreso-separador"><span>o con tu email</span></p>
+                    <p className="ingreso-separador"><span>o con tu mail</span></p>
                 </>
             )}
 

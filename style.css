@@ -657,6 +657,11 @@ h1 {
     text-align: center;
 }
 
+/* Cuando un paso dice "los primeros 5 ingredientes" */
+.modal-contenido .ingredientes-numerados {
+    padding-left: 1.6em;
+}
+
 .nota-pasos {
     margin-bottom: var(--espaciado-chico);
     color: #595959;
@@ -3318,6 +3323,11 @@ footer {
     font-size: 1rem;
 }
 
+.peso-raro:not(:empty) {
+    margin-top: var(--espaciado-medio);
+    font-weight: 500;
+}
+
 .formulario-peso .btn-pill {
     width: 100%;
     margin-top: var(--espaciado-medio);
@@ -3377,6 +3387,13 @@ footer {
 
 .editor-reparto-acciones button {
     flex: 1;
+}
+
+.bienvenida-previo {
+    margin-top: 4px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--color-primario);
 }
 
 .bienvenida-intro {

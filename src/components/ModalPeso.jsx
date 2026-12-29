@@ -1,25 +1,28 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Modal from "./Modal.jsx";
 import { mostrarErrores } from "../lib/errores.js";
 import { formatearNumero, validarPerfil } from "../lib/macros.js";
-import { fechaDeHoy, formatearFecha } from "../lib/pesos.js";
+import { cambioRaro, fechaDeHoy, formatearFecha } from "../lib/pesos.js";
 
 // "+ Cargar peso": arranca con el último peso y la fecha de hoy, que se puede cambiar
-export default function ModalPeso({ abierto, pesoInicial, onGuardar, onCerrar }) {
+export default function ModalPeso({ abierto, pesos, onGuardar, onCerrar }) {
     return (
         <Modal id="modal-peso" abierto={abierto} onCerrar={onCerrar} idTitulo="titulo-modal-peso" idBotonCerrar="btnCerrarPeso">
-            <FormularioPeso pesoInicial={pesoInicial} onGuardar={onGuardar} />
+            <FormularioPeso pesos={pesos} onGuardar={onGuardar} />
         </Modal>
     );
 }
 
 // Vive dentro del modal, así cada vez que se abre arranca de cero
-function FormularioPeso({ pesoInicial, onGuardar }) {
+function FormularioPeso({ pesos, onGuardar }) {
     const hoy = fechaDeHoy();
-    const [kg, setKg] = useState(formatearNumero(pesoInicial));
+    const [kg, setKg] = useState(formatearNumero(pesos[pesos.length - 1].kg));
     const [fecha, setFecha] = useState(hoy);
     const [eligiendoFecha, setEligiendoFecha] = useState(false);
     const [errores, setErrores] = useState({});
+    // Con un peso muy distinto se pregunta una vez; al cambiar el número o la fecha, se vuelve a mirar
+    const [raro, setRaro] = useState(null);
+    const campoKg = useRef(null);
 
     function guardar(e) {
         e.preventDefault();
@@ -28,6 +31,11 @@ function FormularioPeso({ pesoInicial, onGuardar }) {
         else if (fecha > hoy) nuevosErrores.fecha = "La fecha no puede ser después de hoy.";
         if (Object.keys(nuevosErrores).length > 0) {
             mostrarErrores(e.currentTarget, () => setErrores(nuevosErrores));
+            return;
+        }
+        const cambio = raro == null && cambioRaro(pesos, fecha, valores.peso);
+        if (cambio) {
+            setRaro(cambio);
             return;
         }
         onGuardar(fecha, valores.peso);
@@ -43,6 +51,7 @@ function FormularioPeso({ pesoInicial, onGuardar }) {
 
             <div className="peso-modal-kg">
                 <input
+                    ref={campoKg}
                     id="peso-kg"
                     type="text"
                     inputMode="decimal"
@@ -50,7 +59,7 @@ function FormularioPeso({ pesoInicial, onGuardar }) {
                     value={kg}
                     aria-invalid={Boolean(errores.peso)}
                     aria-describedby={errores.peso ? "peso-kg-error" : undefined}
-                    onChange={e => { setKg(e.target.value); setErrores({ ...errores, peso: undefined }); }}
+                    onChange={e => { setKg(e.target.value); setRaro(null); setErrores({ ...errores, peso: undefined }); }}
                 />
                 <span aria-hidden="true">kg</span>
             </div>
@@ -67,7 +76,7 @@ function FormularioPeso({ pesoInicial, onGuardar }) {
                         autoFocus
                         aria-invalid={Boolean(errores.fecha)}
                         aria-describedby={errores.fecha ? "peso-fecha-error" : undefined}
-                        onChange={e => { setFecha(e.target.value); setErrores({ ...errores, fecha: undefined }); }}
+                        onChange={e => { setFecha(e.target.value); setRaro(null); setErrores({ ...errores, fecha: undefined }); }}
                     />
                     {errores.fecha && <p id="peso-fecha-error" className="mensaje-error">{errores.fecha}</p>}
                 </div>
@@ -80,7 +89,13 @@ function FormularioPeso({ pesoInicial, onGuardar }) {
                 </button>
             )}
 
-            <button type="submit" className="btn-pill">Guardar peso</button>
+            <p className="peso-raro" role="alert">
+                {raro && `¿Seguro? Son ${formatearNumero(Math.abs(raro.diferencia))} kg ${raro.diferencia > 0 ? "más" : "menos"} que el ${formatearFecha(raro.fecha)}.`}
+            </p>
+            <button type="submit" className="btn-pill">{raro ? "Guardar igual" : "Guardar peso"}</button>
+            {raro && (
+                <button type="button" className="btn-link" onClick={() => { setRaro(null); campoKg.current.select(); }}>Corregir</button>
+            )}
         </form>
     );
 }

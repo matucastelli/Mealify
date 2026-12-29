@@ -14,7 +14,7 @@ const NUMEROS = {
 export default function CampoPerfil({ campo, idFormulario, valores, errores, onCambiar }) {
     const id = `${idFormulario}-${campo}`;
     const comunes = { id, valor: valores[campo], error: errores[campo], onCambiar: valor => onCambiar(campo, valor) };
-    if (campo === "sexo") return <OpcionesBotones {...comunes} etiqueta="Sexo" opciones={SEXOS} />;
+    if (campo === "sexo") return <OpcionesBotones {...comunes} etiqueta="Sexo" opciones={SEXOS} ayuda="La fórmula de las calorías usa uno de estos dos valores." />;
     if (campo === "actividad") return <OpcionesLista {...comunes} etiqueta="Actividad" opciones={ACTIVIDADES} />;
     if (campo === "meta") {
         return (

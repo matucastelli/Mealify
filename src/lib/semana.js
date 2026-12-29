@@ -71,6 +71,11 @@ export function describirComida({ semana, dia, franja }, actual) {
     return `${nombreDia} ${fecha.getDate()} de ${fecha.toLocaleDateString("es-AR", { month: "long" })} · ${nombreFranja}`;
 }
 
+// "lunes, almuerzo", para seguir después de "al"
+export function comidaEnFrase(comida, actual) {
+    return describirComida(comida, actual).toLowerCase().replace(" · ", ", ");
+}
+
 // Al volver a la app pudo empezar otra semana: quien veía la actual pasa a la nueva
 export function semanaAlVolver({ elegida, actualAnterior, actualNueva }) {
     return elegida === actualAnterior ? actualNueva : elegida;
@@ -99,9 +104,14 @@ const TIPOS_POR_FRANJA = {
     cena: ["dinner", "main course", "main dish"],
 };
 
-// Comida para la que sirve la receta, mejor si ese día está libre. null si no se sabe. Colaciones no
-// se propone nunca
-export function sugerirFranja(tipos, planDelDia) {
-    const posibles = FRANJAS.map(franja => franja.valor).filter(franja => tipos?.some(tipo => TIPOS_POR_FRANJA[franja]?.includes(tipo)));
-    return posibles.find(franja => planDelDia[franja].length === 0) ?? posibles[0] ?? null;
+// Comida para la que sirve la receta, mejor si ese día está libre; si no se sabe, la `recordada`. No
+// propone una donde ya está, salvo que esté en todas. Colaciones no se propone sola nunca
+export function sugerirFranja(tipos, planDelDia, { id, recordada }) {
+    const yaEsta = (franja) => planDelDia[franja].some(item => item.id === id);
+    const franjas = FRANJAS.map(franja => franja.valor);
+    const posibles = franjas.filter(franja => !yaEsta(franja) && tipos?.some(tipo => TIPOS_POR_FRANJA[franja]?.includes(tipo)));
+    return posibles.find(franja => planDelDia[franja].length === 0)
+        ?? posibles[0]
+        ?? [recordada, ...franjas.filter(franja => franja !== "colaciones")].find(franja => !yaEsta(franja))
+        ?? recordada;
 }

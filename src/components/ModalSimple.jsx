@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { claveDeSemana, describirComida } from "../lib/semana.js";
+import { claveDeSemana, comidaEnFrase } from "../lib/semana.js";
 import { mostrarErrores } from "../lib/errores.js";
 import { formatearNumero } from "../lib/macros.js";
 import { MAXIMO_NOMBRE, buscarSimples, crearSimple, crearSimpleEscrito, validarSimple } from "../lib/simples.js";
@@ -17,10 +17,10 @@ export default function ModalSimple({ destino, onElegir, onElegirReceta, onCerra
     const [repetida, setRepetida] = useState("");
     const buscador = useRef(null);
     const encontradas = buscarSimples(texto);
-    const comida = describirComida(destino, claveDeSemana());
+    const comida = comidaEnFrase(destino, claveDeSemana());
 
     function elegir({ clave, nombre }) {
-        if (!onElegir(crearSimple(clave))) setRepetida(`${nombre} ya está en ${comida}. Podés cambiar sus porciones en el plan.`);
+        if (!onElegir(crearSimple(clave))) setRepetida(`${nombre} ya está en el ${comida}. Podés cambiar sus porciones en el plan.`);
     }
 
     // Al volver, el foco queda en el buscador: el botón que se tocó ya no está
@@ -31,7 +31,7 @@ export default function ModalSimple({ destino, onElegir, onElegirReceta, onCerra
 
     return (
         <Modal id="modal-simple" abierto onCerrar={onCerrar} idTitulo="titulo-modal-simple" idBotonCerrar="btnCerrarSimple">
-            <h3 id="titulo-modal-simple">{destino.franja === "colaciones" ? "Agregar colación" : `Agregar a ${comida}`}</h3>
+            <h3 id="titulo-modal-simple">{destino.franja === "colaciones" ? "Agregar colación" : `Agregar al ${comida}`}</h3>
             {escribiendo ? (
                 <FormularioSimple
                     // Lo que se buscó y no estaba ya queda escrito

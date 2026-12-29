@@ -2,7 +2,7 @@
 // Uso: node scripts/probar-textos.mjs
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { adaptarIngrediente, adaptarPaso, adaptarReceta, adaptarTexto } from "../src/lib/textoReceta.js";
+import { adaptarIngrediente, adaptarPaso, adaptarReceta, adaptarTexto, citaIngredientesPorNumero, minutosDeReceta } from "../src/lib/textoReceta.js";
 
 let fallas = 0;
 function caso(nombre, prueba) {
@@ -85,6 +85,29 @@ caso("adaptar dos veces da lo mismo, y no toca la clave de los ingredientes", ()
         assert.deepEqual(adaptada.extendedIngredients.map(i => i.name), receta.extendedIngredients.map(i => i.name));
         assert.doesNotMatch(JSON.stringify([adaptada.title, adaptada.extendedIngredients.map(i => i.original)]), /onza|libra|mantequilla|calabac/i);
     }
+});
+
+caso("sin asteriscos sueltos", () => {
+    assert.equal(adaptarIngrediente("2 pechugas de pollo deshuesadas *"), "2 pechugas de pollo deshuesadas");
+    assert.equal(adaptarTexto("*Opcional: sal*, y pimienta"), "Opcional: sal, y pimienta");
+});
+
+caso("45 minutos sin preparación ni cocción es que no se sabe", () => {
+    assert.equal(minutosDeReceta({ readyInMinutes: 45, preparationMinutes: null, cookingMinutes: null }), null);
+    assert.equal(minutosDeReceta({ readyInMinutes: 45, preparationMinutes: -1, cookingMinutes: -1 }), null);
+    assert.equal(minutosDeReceta({ readyInMinutes: 45, preparationMinutes: 20, cookingMinutes: 25 }), 45);
+    assert.equal(minutosDeReceta({ readyInMinutes: 30 }), 30);
+    assert.equal(minutosDeReceta({}), null);
+});
+
+caso("pasos que nombran los ingredientes por su lugar", () => {
+    const con = (step) => citaIngredientesPorNumero({ analyzedInstructions: [{ steps: [{ step }] }] });
+    assert.equal(con("Mezclá los primeros 5 ingredientes."), true);
+    assert.equal(con("Batí los primeros cuatro ingredientes."), true);
+    assert.equal(con("Combine the first five ingredients."), true);
+    assert.equal(con("Mezclá todos los ingredientes."), false);
+    assert.equal(citaIngredientesPorNumero({ instructions: "Sumá los últimos 3 ingredientes" }), true);
+    assert.equal(citaIngredientesPorNumero(null), false);
 });
 
 caso("las que quedaron en inglés o no existen no se tocan", () => {

@@ -2,8 +2,8 @@
 // "Vaciar el plan" se pueda deshacer.
 // Uso: node scripts/probar-semana.mjs
 import assert from "node:assert/strict";
-import { claveDeSemana, contarRecetas, describirComida, diaDeHoy, diaSiguiente, fechasDeLaSemana, nombreDeSemana, rangoDeSemana, semanaAlVolver, semanasDelMes, sugerirFranja, sumarSemanas, ultimaSemanaConRecetas } from "../src/lib/semana.js";
-import { asignarReceta, crearPlanVacio, getCompras, getPlan, getPlanes, guardarCompras, guardarPlan, pasarAPlanesPorSemana, restaurarCompras, toggleCompra } from "../src/lib/storage.js";
+import { claveDeSemana, comidaEnFrase, contarRecetas, describirComida, diaDeHoy, diaSiguiente, fechasDeLaSemana, nombreDeSemana, rangoDeSemana, semanaAlVolver, semanasDelMes, sugerirFranja, sumarSemanas, ultimaSemanaConRecetas } from "../src/lib/semana.js";
+import { asignarReceta, crearPlanVacio, getCompras, getPlan, getPlanes, guardarCompras, guardarPlan, pasarAPlanesPorSemana, pasarCompras, borrarCompras, toggleCompra } from "../src/lib/storage.js";
 
 const guardado = new Map();
 globalThis.localStorage = {
@@ -55,6 +55,7 @@ caso("la semana en palabras", () => {
     const comida = { dia: "lunes", franja: "almuerzo" };
     assert.equal(describirComida({ ...comida, semana: actual }, actual), "Lunes · Almuerzo");
     assert.equal(describirComida({ ...comida, semana: "2027-01-04" }, actual), "Lunes 4 de enero · Almuerzo");
+    assert.equal(comidaEnFrase({ ...comida, semana: "2027-01-04" }, actual), "lunes 4 de enero, almuerzo");
 });
 
 caso("las semanas que se dibujan en un mes", () => {
@@ -76,14 +77,22 @@ caso("después del domingo viene el lunes", () => {
 
 caso("propone la comida según el tipo de receta, mejor si está libre", () => {
     const libre = crearPlanVacio().lunes;
-    assert.equal(sugerirFranja(["breakfast"], libre), "desayuno");
-    assert.equal(sugerirFranja(["main course"], libre), "almuerzo");
-    assert.equal(sugerirFranja(["main course"], { ...libre, almuerzo: ["1"] }), "cena");
-    assert.equal(sugerirFranja(["main course"], { ...libre, almuerzo: ["1"], cena: ["2"] }), "almuerzo");
-    assert.equal(sugerirFranja(["snack"], libre), "merienda");
-    assert.equal(sugerirFranja(["dessert"], { ...libre, merienda: ["1"] }), "merienda");
-    assert.equal(sugerirFranja(["side dish"], libre), null);
-    assert.equal(sugerirFranja(undefined, libre), null);
+    const sugerir = (tipos, ocupadas = {}, recordada = "cena") =>
+        sugerirFranja(tipos, { ...libre, ...Object.fromEntries(Object.entries(ocupadas).map(([franja, id]) => [franja, [{ id, porciones: 1 }]])) }, { id: "9", recordada });
+    assert.equal(sugerir(["breakfast"]), "desayuno");
+    assert.equal(sugerir(["main course"]), "almuerzo");
+    assert.equal(sugerir(["main course"], { almuerzo: "1" }), "cena");
+    assert.equal(sugerir(["main course"], { almuerzo: "1", cena: "2" }), "almuerzo");
+    assert.equal(sugerir(["snack"]), "merienda");
+    assert.equal(sugerir(["dessert"], { merienda: "1" }), "merienda");
+    // Sin saber para qué sirve, la última elegida
+    assert.equal(sugerir(["side dish"]), "cena");
+    assert.equal(sugerir(undefined), "cena");
+    // Nunca donde ya está, salvo que esté en todas
+    assert.equal(sugerir(["main course"], { almuerzo: "9", cena: "2" }), "cena");
+    assert.equal(sugerir(["main course"], { almuerzo: "9", cena: "9" }), "desayuno");
+    assert.equal(sugerir(undefined, { cena: "9" }), "desayuno");
+    assert.equal(sugerir(undefined, { desayuno: "9", almuerzo: "9", merienda: "9", cena: "9" }), "cena");
 });
 
 const SEMANA = "2026-12-28";
@@ -97,7 +106,7 @@ caso("vaciar una semana y deshacerlo la deja como estaba, sin tocar las otras", 
     const anterior = { plan: getPlan(SEMANA), compras: getCompras(SEMANA) };
 
     guardarPlan(SEMANA, crearPlanVacio());
-    restaurarCompras(SEMANA);
+    borrarCompras(SEMANA);
     assert.deepEqual(getPlan(SEMANA), crearPlanVacio());
     assert.deepEqual(getCompras(SEMANA), { marcadas: [], ocultas: [] });
     assert.deepEqual(Object.keys(getPlanes()), ["2026-12-21"]);
@@ -107,6 +116,16 @@ caso("vaciar una semana y deshacerlo la deja como estaba, sin tocar las otras", 
     guardarCompras(SEMANA, anterior.compras);
     assert.deepEqual(getPlan(SEMANA), anterior.plan);
     assert.deepEqual(getCompras(SEMANA), { marcadas: ["garlic"], ocultas: ["rice"] });
+});
+
+caso("limpiar y restaurar pasan de un grupo al otro sin tocar lo demás", () => {
+    const OTRA = "2027-02-01";
+    guardarCompras(OTRA, { marcadas: ["garlic", "eggs"], ocultas: ["rice"] });
+    pasarCompras(OTRA, ["garlic", "eggs"], "ocultas");
+    assert.deepEqual(getCompras(OTRA), { marcadas: [], ocultas: ["rice", "garlic", "eggs"] });
+    pasarCompras(OTRA, ["garlic", "eggs"], "marcadas");
+    assert.deepEqual(getCompras(OTRA), { marcadas: ["garlic", "eggs"], ocultas: ["rice"] });
+    borrarCompras(OTRA);
 });
 
 caso("lo tildado en una semana no aparece en otra", () => {
