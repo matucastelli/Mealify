@@ -8,7 +8,7 @@ delete process.env.DEEPL_KEY;
 process.env.VERCEL_ENV = "production";
 
 const { alternarAlergia, ALERGIAS, limpiarIngrediente, MAXIMO_OTRAS, nombrarAlergias, ordenarAlergias, sinAlergias, sumarEscritas } = await import("../src/lib/alergias.js");
-const { agregarIngrediente, conAlergias, DIETAS, filtrosElegidos, MAXIMO_INGREDIENTES, parametrosDeFiltros, repartirAlergias, SIN_FILTROS } = await import("../src/lib/filtros.js");
+const { agregarIngrediente, COMIDAS, conAlergias, conSugerencia, DIETAS, filtrosElegidos, MAXIMO_INGREDIENTES, parametrosDeFiltros, repartirAlergias, SIN_FILTROS, TIEMPOS } = await import("../src/lib/filtros.js");
 const { separarDieta } = await import("../api/_lib/dietas.js");
 const { default: buscar } = await import("../api/buscar.js");
 
@@ -93,8 +93,28 @@ await caso("todos los filtros juntos, con los del texto y sin repetir", async ()
     });
 });
 
+await caso("tiempo y tipo de comida, solos y con lo demás", async () => {
+    for (const minutos of TIEMPOS) assert.equal((await pedirCon("pollo", { tiempo: minutos })).parametros.maxReadyTime, String(minutos));
+    const tipos = [];
+    for (const { valor } of COMIDAS) tipos.push((await pedirCon("", { comida: valor })).parametros.type);
+    assert.deepEqual(tipos, ["breakfast", "main course", "dessert", "salad", "soup"]);
+    const filtros = { ...SIN_FILTROS, tiempo: 30, comida: "sopa", dieta: "vegana" };
+    const { parametros } = await pedirCon("arroz", filtros, ["mani"]);
+    assert.deepEqual([parametros.query, parametros.intolerances, parametros.diet, parametros.maxReadyTime, parametros.type], ["rice", "peanut", "vegan", "30", "soup"]);
+    assert.deepEqual(filtrosElegidos(filtros, []).map(({ texto }) => texto), ["Hasta 30 min", "Sopa", "Vegana"]);
+    assert.deepEqual(filtrosElegidos(filtros, [])[0].sinEsto, { ...filtros, tiempo: null });
+});
+
+await caso("al elegir para una comida del plan se sugiere de ese tipo", async () => {
+    const tipos = [];
+    for (const franja of ["desayuno", "almuerzo", "merienda", "cena", "colaciones"]) tipos.push((await pedirCon("", conSugerencia(SIN_FILTROS, franja))).parametros.type);
+    assert.deepEqual(tipos, ["breakfast", "main course", "dessert", "main course", "snack"]);
+    // La que se eligió en los filtros manda
+    assert.equal(conSugerencia({ ...SIN_FILTROS, comida: "sopa" }, "cena").comida, "sopa");
+});
+
 await caso("un filtro que no se puede aplicar da error: nunca se ignora", async () => {
-    for (const query of [{ sin: "kiwi" }, { sin: "mani,constructor" }, { dieta: "paleo" }, { excluir: "x".repeat(41) }, { excluir: Array(31).fill("ajo").join() }, { sin: "otra:kiwi" }]) {
+    for (const query of [{ sin: "kiwi" }, { sin: "mani,constructor" }, { dieta: "paleo" }, { tiempo: "20" }, { tiempo: "constructor" }, { comida: "breakfast" }, { excluir: "x".repeat(41) }, { excluir: Array(31).fill("ajo").join() }, { sin: "otra:kiwi" }]) {
         const { codigo, parametros } = await pedido({ query: "pollo", ...query });
         assert.deepEqual([codigo, parametros], [400, null], JSON.stringify(query));
     }

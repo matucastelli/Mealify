@@ -16,6 +16,36 @@ try {
     // localStorage no disponible
 }
 
+// Lo que ya se sabe de las que se agregaron al plan desde una tarjeta: { id, title, image, macros }. El plan las
+// muestra aunque el detalle no cargue (por ejemplo, sin cuota). No tienen ingredientes, y las que se
+// agregaron desde las recetas iniciales o desde Favoritos tampoco `macros`
+const CLAVE_CONOCIDAS = "recetasConocidas";
+const conocidas = new Map(leerConocidas());
+
+function leerConocidas() {
+    try {
+        const guardadas = JSON.parse(localStorage.getItem(CLAVE_CONOCIDAS));
+        return Array.isArray(guardadas) ? guardadas : [];
+    } catch {
+        return [];
+    }
+}
+
+export function recordarReceta({ id, title, image, macros }) {
+    const clave = String(id);
+    macros ??= conocidas.get(clave)?.macros;
+    // Al final: se descartan las más viejas
+    conocidas.delete(clave);
+    conocidas.set(clave, { id, title, image, macros });
+    try {
+        localStorage.setItem(CLAVE_CONOCIDAS, JSON.stringify([...conocidas].slice(-MAXIMO_GUARDADAS)));
+    } catch {
+        // Igual que arriba: sigue en memoria
+    }
+}
+
+export const leerConocida = (id) => conocidas.get(String(id));
+
 const cacheRecetas = new Map(leerGuardadas());
 const pedidosEnCurso = new Map();
 // Ids cuyo último pedido falló (red o servidor). Salen recién cuando otro pedido anda

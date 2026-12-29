@@ -22,7 +22,7 @@ function caso(nombre, prueba) {
     }
 }
 
-const receta = { id: 663971, title: "Pollo Turbo", image: "pollo.jpg", imageType: "jpg", dishTypes: ["dinner"] };
+const receta = { id: 663971, title: "Pollo Turbo", image: "pollo.jpg", imageType: "jpg", dishTypes: ["dinner"], macros: { calorias: 726 } };
 
 caso("se toma una sola vez", () => {
     guardarPendiente({ tipo: "plan", receta });
@@ -30,7 +30,7 @@ caso("se toma una sola vez", () => {
     assert.equal(tomarPendiente(), null);
 });
 
-caso("de la receta guarda solo lo que usa un favorito", () => {
+caso("de la receta guarda solo lo que hace falta para mostrarla", () => {
     guardarPendiente({ tipo: "favorito", receta: { ...receta, instructions: "largas", extendedIngredients: [{}] } });
     assert.deepEqual(tomarPendiente(), { tipo: "favorito", receta });
 });

@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState } from "react";
-import { buscarRecetas, obtenerRecetasRandom } from "./lib/api.js";
-import { leerReceta, obtenerRecetaCacheada } from "./lib/cacheRecetas.js";
+import { leerConocida, leerReceta, obtenerRecetaCacheada, recordarReceta } from "./lib/cacheRecetas.js";
 import { armarListaCompras, porcionesEnElPlan } from "./lib/listaCompras.js";
 import { porcionesACocinar } from "./lib/porciones.js";
-import { parametrosDeFiltros, filtrosElegidos, repartirAlergias, SIN_FILTROS } from "./lib/filtros.js";
-import { crearPlanVacio, getAlergias } from "./lib/storage.js";
-import { comidaEnFrase, contarRecetas, describirCantidad, diaDeHoy, diaSiguiente, rangoDeSemana, sugerirFranja, ultimaSemanaConRecetas } from "./lib/semana.js";
+import { SIN_FILTROS } from "./lib/filtros.js";
+import { crearPlanVacio } from "./lib/storage.js";
+import { comidaEnFrase, contarRecetas, describirCantidad, diaDeHoy, diaSiguiente, rangoDeSemana, siguienteLibre, sugerirFranja, ultimaSemanaConRecetas } from "./lib/semana.js";
 import { esSimple, nombreSimple } from "./lib/simples.js";
 import { CLAVE_SESION, cuentasPrendidas } from "./lib/supabase.js";
 import { borrarCuenta, cerrarSesion, PARAMETRO_VUELTA } from "./lib/cuenta.js";
 import { AVISO_CUENTA_CREADA } from "./lib/ingreso.js";
 import { enfocarEnPlan, enfocarTitulo } from "./lib/foco.js";
+import { recetaDesdeHash } from "./lib/ruta.js";
 import { descartarPendiente, guardarPendiente, tomarPendiente } from "./lib/pendiente.js";
+import { useBusqueda } from "./hooks/useBusqueda.js";
 import { useFavoritos } from "./hooks/useFavoritos.js";
 import { usePlanSemanal } from "./hooks/usePlanSemanal.js";
 import { useSemana } from "./hooks/useSemana.js";
@@ -32,6 +33,7 @@ import MiProgreso from "./components/MiProgreso.jsx";
 import Bienvenida from "./components/Bienvenida.jsx";
 import ModalReceta from "./components/ModalReceta.jsx";
 import ModalAsignar from "./components/ModalAsignar.jsx";
+import ModalRepetir from "./components/ModalRepetir.jsx";
 import ModalElegirReceta from "./components/ModalElegirReceta.jsx";
 import ModalFiltros from "./components/ModalFiltros.jsx";
 import ModalSimple from "./components/ModalSimple.jsx";
@@ -45,46 +47,6 @@ import InvitacionCuenta from "./components/InvitacionCuenta.jsx";
 import Aviso from "./components/Aviso.jsx";
 import Cortina from "./components/Cortina.jsx";
 
-const CANTIDAD_INICIAL = 4;
-
-// Las recetas al azar no se pueden pedir sin una alergia. Son las primeras de una búsqueda sin texto: cambian
-// cada día y la CDN las guarda, así casi no gastan cuota
-async function cargarInicialesSin(alergias) {
-    const desde = (new Date().getDate() % 5) * 10;
-    const { recetas } = await buscarRecetas("", desde, parametrosDeFiltros(SIN_FILTROS, alergias));
-    return recetas.slice(0, CANTIDAD_INICIAL);
-}
-
-async function cargarRecetasIniciales() {
-    const claveCache = "recetasIniciales";
-    const recetasGuardadas = JSON.parse(sessionStorage.getItem(claveCache) ?? "[]");
-    if (recetasGuardadas.length > 0) {
-        return recetasGuardadas;
-    }
-    const recetasRandoms = await obtenerRecetasRandom(CANTIDAD_INICIAL);
-    // Si la API no devolvió nada no se guarda la lista vacía, así se reintenta en la próxima carga
-    if (recetasRandoms.length > 0) {
-        sessionStorage.setItem(claveCache, JSON.stringify(recetasRandoms));
-    }
-    return recetasRandoms;
-}
-
-const recetasIniciales = new Map();
-
-// Un pedido por cada lista de alergias. Si el anterior falló, se vuelve a intentar
-function obtenerRecetasIniciales(alergias) {
-    const clave = alergias.join();
-    const cargar = () => alergias.length > 0 ? cargarInicialesSin(alergias) : cargarRecetasIniciales();
-    const promesa = recetasIniciales.get(clave)?.catch(cargar) ?? cargar();
-    // Evita el aviso de "promesa rechazada sin manejar" si falla antes de que alguien la espere
-    promesa.catch(() => {});
-    recetasIniciales.set(clave, promesa);
-    return promesa;
-}
-
-// Se piden apenas carga la página, mientras el usuario todavía está en la landing
-obtenerRecetasIniciales(getAlergias());
-
 // Al volver de la página de Google, o con una sesión guardada, se abre directo la app, sin pasar
 // por la portada
 const vuelveDeGoogle = cuentasPrendidas && new URLSearchParams(window.location.search).has(PARAMETRO_VUELTA);
@@ -93,8 +55,16 @@ const abrirApp = vuelveDeGoogle || (cuentasPrendidas && localStorage.getItem(CLA
 if (!vuelveDeGoogle) descartarPendiente();
 
 export default function App() {
-    // Sin sección se ve la portada
-    const { seccion, irA } = useNavegacion(abrirApp);
+    const [recetaDetalle, setRecetaDetalle] = useState(null);
+    const [porcionesDetalle, setPorcionesDetalle] = useState(null);
+    const [modalRecetaAbierto, setModalRecetaAbierto] = useState(false);
+    // Sin sección se ve la portada. `termino` es lo que se buscó
+    const { seccion, termino, irA } = useNavegacion({
+        abrirApp,
+        receta: modalRecetaAbierto ? recetaDetalle : null,
+        onAbrirReceta: abrirRecetaDeEnlace,
+        onDejarDeAbrir: dejarDeCargarReceta,
+    });
     const mostrarApp = seccion != null;
     const seccionActiva = seccion ?? "buscar";
 
@@ -107,37 +77,29 @@ export default function App() {
         enfocarTitulo();
     }, [seccion]);
 
-    const [textoBusqueda, setTextoBusqueda] = useState("");
-    const [recetas, setRecetas] = useState([]);
-    const [mostrarSugerencias, setMostrarSugerencias] = useState(true);
-    const [estadoBusqueda, setEstadoBusqueda] = useState("inicial");
-    const [terminoBuscado, setTerminoBuscado] = useState("");
-    // Cuántas recetas hay en total para lo que se buscó
-    const [totalBusqueda, setTotalBusqueda] = useState(0);
-    const [cargandoMas, setCargandoMas] = useState(false);
+    // Lo escrito en el buscador. Con Atrás vuelve lo que se había buscado
+    const [textoBusqueda, setTextoBusqueda] = useState(termino);
+    useEffect(() => setTextoBusqueda(termino), [termino]);
+
     // Una comida del plan es siempre { semana, dia, franja }.
-    // Comida para la que se busca, si se llegó desde "+ Agregar" del plan, o null
+    // Comida para la que se busca, si se llegó desde "+ Agregar" del plan, o null. Con `agregada` (el nombre de la
+    // receta) ya se eligió, y se pregunta cómo seguir
     const [destinoBusqueda, setDestinoBusqueda] = useState(null);
     // Filtros de Buscar: no se guardan, valen hasta cerrar la app
     const [filtros, setFiltros] = useState(SIN_FILTROS);
     const [filtrosAbiertos, setFiltrosAbiertos] = useState(false);
-    const ultimaBusqueda = useRef(0);
-    // Filtros y alergias con los que se pidió lo que se ve en Buscar
-    const pedidoCon = useRef(null);
-
-    const [recetaDetalle, setRecetaDetalle] = useState(null);
-    const [porcionesDetalle, setPorcionesDetalle] = useState(null);
-    const [modalRecetaAbierto, setModalRecetaAbierto] = useState(false);
     // Receta de "Agregar al plan", o null
     const [recetaParaAsignar, setRecetaParaAsignar] = useState(null);
     // La semana que se ve en el plan y en la lista de compras. Al abrir la app, la actual
     const { semana, actual, elegir: elegirSemana } = useSemana();
-    // Comida de "Agregar al plan": el día y la comida se recuerdan entre aperturas
+    // Comida de "Agregar al plan": el día y la comida se recuerdan entre aperturas. `dias` está solo si se eligen varios
     const [seleccionAsignar, setSeleccionAsignar] = useState(() => ({ semana: actual, dia: diaDeHoy(), franja: "almuerzo" }));
     // Día que muestra el planificador en el celular
     const [diaPlan, setDiaPlan] = useState(() => diaDeHoy());
-    // { item, origen, destino, repetir } mientras está abierto "Mover receta" o "Repetir receta"
+    // { item, origen, destino } mientras está abierto "Mover receta"
     const [movimiento, setMovimiento] = useState(null);
+    // { item, semana, dias, franja } mientras está abierto "Repetir receta"
+    const [repeticion, setRepeticion] = useState(null);
     // Comida del "+ Agregar" abierto, o null
     const [franjaParaAgregar, setFranjaParaAgregar] = useState(null);
     // Ese "+ Agregar" muestra la lista de cosas simples en lugar de las recetas
@@ -168,15 +130,32 @@ export default function App() {
     const faltaAvisarVuelta = useRef(vuelveDeGoogle);
 
     const { favoritos, alternarFavorito, restaurarFavorito } = useFavoritos();
-    const { planes, plan, asignar, eliminar, restaurar: restaurarEnPlan, mover, elegirPorciones, reemplazar: reemplazarPlan } = usePlanSemanal(semana);
+    const { planes, plan, asignar, asignarVarios, eliminar, eliminarVarios, restaurar: restaurarEnPlan, mover, elegirPorciones, reemplazar: reemplazarPlan } = usePlanSemanal(semana);
     const { marcadas, ocultas, personas, alternarCompra, pasar: pasarCompras, mostrar, borrar: borrarCompras, reponer, cambiarPersonas, revisar: revisarCompras, faltaMas, volverATildar } = useCompras(usuario?.id, semana);
     const { perfil, objetivo, pesos, omitido, guardar: guardarPerfil, cargarPeso, borrarPeso, omitir: omitirPerfil } = usePerfil();
     const { alergias, alternar: alternarAlergia, sumar: sumarAlergias } = useAlergias();
+    const busqueda = useBusqueda({
+        activa: mostrarApp && seccionActiva === "buscar",
+        termino,
+        filtros,
+        alergias,
+        franja: destinoBusqueda?.franja ?? null,
+        alFallarMas: () => setAviso({ texto: "No pudimos cargar más recetas. Probá de nuevo." }),
+    });
 
     const enElPlan = porcionesEnElPlan(plan);
     // Sin cuenta el plan no se ve: no hace falta pedir sus recetas
     const idsPlan = sinCuenta ? [] : [...enElPlan.keys()];
     const { recetas: recetasPlan, fallidas, cargando: cargandoPlan, reintentando, reintentar } = useRecetasDetalle(idsPlan);
+    // Para ver el plan alcanza con el nombre, la foto y las calorías: si una falló, se usa lo que ya se sabe.
+    // Mientras carga también, pero solo si están las calorías: si no, diría "Sin datos" por un momento
+    const favoritoDe = (id) => favoritos.find(fav => String(fav.id) === id);
+    const recetasALaVista = new Map(recetasPlan);
+    for (const id of idsPlan) {
+        const conocida = leerConocida(id);
+        if (fallidas.has(id)) recetasALaVista.set(id, conocida ?? favoritoDe(id) ?? null);
+        else if (!recetasPlan.has(id) && conocida?.macros) recetasALaVista.set(id, conocida);
+    }
     const noDisponibles = idsPlan.filter(id => recetasPlan.get(id) === null && !fallidas.has(id)).length;
     const ingredientes = armarListaCompras(idsPlan.map(id => recetasPlan.get(id)), [], { enElPlan, personas });
     // En "Agregar al plan" se puede elegir otra semana: hacen falta los nombres de lo que ya tiene
@@ -204,37 +183,19 @@ export default function App() {
         if (faltan != null) avisarFaltantes(faltan);
     });
 
-    async function mostrarRecetasIniciales(conFiltros = filtros) {
-        const idBusqueda = ++ultimaBusqueda.current;
-        pedidoCon.current = parametrosDeFiltros(conFiltros, alergias);
-        setEstadoBusqueda("inicial");
-        try {
-            const iniciales = await obtenerRecetasIniciales(repartirAlergias(conFiltros, alergias).aplicadas);
-            if (idBusqueda === ultimaBusqueda.current) setRecetas(iniciales);
-        } catch (error) {
-            if (idBusqueda !== ultimaBusqueda.current) return;
-            setRecetas([]);
-            setEstadoBusqueda(error.sinConexion ? "sinConexion" : "error");
-        }
-    }
-
-    // La primera vez que se ve la app, por la portada o directo. Si se vuelve a la portada y se
-    // entra de nuevo, queda la búsqueda que había
+    // La primera vez que se ve la app directo, sin pasar por la portada. Quien abre el enlace de una receta vino a
+    // verla: no se le pide nada
     const appAbierta = useRef(false);
     useEffect(() => {
         if (!mostrarApp || appAbierta.current) return;
         appAbierta.current = true;
-        mostrarRecetasIniciales();
-        if (faseCortina == null) ofrecerPrimerosDatos();
+        if (faseCortina == null && recetaDesdeHash(window.location.hash) == null) ofrecerPrimerosDatos();
     }, [mostrarApp]);
 
-    // Cambiaron las alergias propias (en Mi progreso, o llegaron con la cuenta): lo que se ve en Buscar puede
-    // tener algo que ya no va. Se espera a volver ahí, así tocar varias seguidas es un solo pedido
-    const pedidoActual = parametrosDeFiltros(filtros, alergias);
+    // La pregunta de cómo seguir es de Buscar y Favoritos: al irse ya no hace falta
     useEffect(() => {
-        if (!appAbierta.current || seccionActiva !== "buscar" || pedidoCon.current === pedidoActual) return;
-        actualizarBusqueda(terminoBuscado);
-    }, [pedidoActual, seccionActiva]);
+        if (seccionActiva !== "buscar" && seccionActiva !== "favoritos") setDestinoBusqueda(destino => destino?.agregada ? null : destino);
+    }, [seccionActiva]);
 
     // La primera vez se piden los datos para el objetivo (se puede saltear). Con cuentas, después
     // de entrar
@@ -255,8 +216,8 @@ export default function App() {
     // pudo guardar el "Ahora no", no insiste
     const bienvenidaOfrecidaA = useRef(null);
     const hayVentana = ventanaCuenta != null || migracion != null || modalRecetaAbierto
-        || recetaParaAsignar != null || movimiento != null || franjaParaAgregar != null || vaciado != null || calendario != null || filtrosAbiertos;
-    const puedeSeguir = cargada && mostrarApp && faseCortina == null && !hayVentana && !bienvenidaAbierta;
+        || recetaParaAsignar != null || movimiento != null || repeticion != null || franjaParaAgregar != null || vaciado != null || calendario != null || filtrosAbiertos;
+    const puedeSeguir = cargada && mostrarApp && faseCortina == null && !hayVentana && !bienvenidaAbierta && idCargandoDetalle == null;
     const faltaPerfil = perfil == null && !omitido;
     useEffect(() => {
         if (!puedeSeguir) return;
@@ -294,6 +255,7 @@ export default function App() {
         setBienvenidaAbierta(false);
         setRecetaParaAsignar(null);
         setMovimiento(null);
+        setRepeticion(null);
         setFranjaParaAgregar(null);
         setVaciado(null);
         setCalendario(null);
@@ -305,58 +267,15 @@ export default function App() {
         setAviso(actual => actual?.accion ? null : actual);
     }, [sinCuenta]);
 
-    // Sin texto se puede buscar solo con los filtros
-    async function buscar(texto, conFiltros = filtros) {
-        const termino = texto.trim();
-        if (termino === "" && filtrosElegidos(conFiltros, alergias).length === 0) return;
-        // Si llega la respuesta de una búsqueda vieja (o ya se volvió al inicio), se descarta
-        const idBusqueda = ++ultimaBusqueda.current;
-        pedidoCon.current = parametrosDeFiltros(conFiltros, alergias);
-        setMostrarSugerencias(false);
-        setTerminoBuscado(termino);
-        setEstadoBusqueda("buscando");
-        try {
-            const resultado = await buscarRecetas(termino, 0, pedidoCon.current);
-            if (idBusqueda !== ultimaBusqueda.current) return;
-            setRecetas(resultado.recetas);
-            setTotalBusqueda(resultado.total);
-            setEstadoBusqueda("listo");
-        } catch (error) {
-            // Error de red o del servidor: no es lo mismo que "no hay resultados"
-            if (idBusqueda !== ultimaBusqueda.current) return;
-            setRecetas([]);
-            setEstadoBusqueda(error.sinConexion ? "sinConexion" : "error");
-        }
+    // Cada búsqueda es una entrada del historial. Buscar otra vez lo que falló lo vuelve a pedir
+    function buscar(texto) {
+        const nuevo = texto.trim();
+        setTextoBusqueda(nuevo);
+        if (nuevo === termino && ["error", "sinConexion"].includes(busqueda.estado)) busqueda.reintentar();
+        irA("buscar", nuevo);
     }
 
-    // Devuelve true si llegaron más. Una receta puede venir repetida si cambió el orden
-    async function verMasRecetas() {
-        if (cargandoMas) return false;
-        const idBusqueda = ultimaBusqueda.current;
-        setCargandoMas(true);
-        try {
-            const resultado = await buscarRecetas(terminoBuscado, recetas.length, pedidoCon.current);
-            if (idBusqueda !== ultimaBusqueda.current) return false;
-            const nuevas = resultado.recetas.filter(({ id }) => !recetas.some(receta => receta.id === id));
-            setRecetas([...recetas, ...nuevas]);
-            // Si no vino ninguna nueva, no quedan más: el botón se va
-            setTotalBusqueda(nuevas.length > 0 ? resultado.total : recetas.length);
-            return nuevas.length > 0;
-        } catch {
-            if (idBusqueda === ultimaBusqueda.current) setAviso({ texto: "No pudimos cargar más recetas. Probá de nuevo." });
-            return false;
-        } finally {
-            setCargandoMas(false);
-        }
-    }
-
-    // Las sugerencias solo se ven antes de buscar: si están visibles, falló la carga inicial
-    function reintentarBusqueda() {
-        if (mostrarSugerencias) mostrarRecetasIniciales();
-        else buscar(terminoBuscado);
-    }
-
-    // `porciones` son las de esa comida, si se abre desde el plan
+    // `porciones` son las de esa comida, si se abre desde el plan. Devuelve false si no se pudo abrir
     async function abrirDetalleReceta(id, porciones = null) {
         // Si se toca otra receta mientras carga, la respuesta vieja se descarta
         const idPedido = ++ultimoDetalle.current;
@@ -367,7 +286,7 @@ export default function App() {
         } catch {
             receta = undefined;
         }
-        if (idPedido !== ultimoDetalle.current) return;
+        if (idPedido !== ultimoDetalle.current) return false;
         setIdCargandoDetalle(null);
 
         if (receta === undefined) {
@@ -381,7 +300,23 @@ export default function App() {
             setRecetaDetalle(receta);
             setPorcionesDetalle(porciones);
             setModalRecetaAbierto(true);
+            return true;
         }
+        return false;
+    }
+
+    function dejarDeCargarReceta() {
+        ultimoDetalle.current++;
+        setIdCargandoDetalle(null);
+        setAviso(anterior => anterior?.abriendo ? null : anterior);
+    }
+
+    // La dirección es la de una receta: se recargó, se abrió un enlace o se volvió con Adelante
+    async function abrirRecetaDeEnlace(id) {
+        setAviso({ texto: "Abriendo la receta…", abriendo: true });
+        const seAbrio = await abrirDetalleReceta(id);
+        setAviso(anterior => anterior?.abriendo ? null : anterior);
+        return seAbrio;
     }
 
     function verSemana(enSemana, dia) {
@@ -394,12 +329,17 @@ export default function App() {
     const comoItem = (idReceta) => ({ id: String(idReceta), porciones: 1 });
 
     // Devuelve false si ya estaba en esa comida
-    function agregarAlPlan(item, comida) {
+    function guardarEnPlan(item, comida) {
         if (!asignar(item, comida)) return false;
-        const donde = comidaEnFrase(comida, actual);
-
         // Desde otra sección, el plan se abre en ese día
         if (seccionActiva !== "planificador") setDiaPlan(comida.dia);
+        if (!esSimple(item.id)) volverAMostrarIngredientes(item.id, comida.semana);
+        return true;
+    }
+
+    function agregarAlPlan(item, comida) {
+        if (!guardarEnPlan(item, comida)) return false;
+        const donde = comidaEnFrase(comida, actual);
         setAviso({
             texto: esSimple(item.id) ? `Agregamos ${nombreSimple(item)} al ${donde}` : `Agregada al ${donde}`,
             // Desde el planificador no hace falta ofrecer ir al plan
@@ -407,7 +347,6 @@ export default function App() {
                 ? undefined
                 : { texto: "Ver plan", onClick: () => { verSemana(comida.semana, comida.dia); irA("planificador"); } },
         });
-        if (!esSimple(item.id)) volverAMostrarIngredientes(item.id, comida.semana);
         return true;
     }
 
@@ -423,12 +362,24 @@ export default function App() {
 
     // Si se estaba eligiendo para una comida del plan va directo; si no, pregunta día y comida
     function pedirAsignar(receta) {
-        if (destinoBusqueda == null) {
+        if (destinoBusqueda == null || destinoBusqueda.agregada) {
             abrirAsignar(receta);
             return;
         }
-        if (agregarAlPlan(comoItem(receta.id), destinoBusqueda)) setDestinoBusqueda(null);
-        else setAviso({ texto: `Esa receta ya está en el ${comidaEnFrase(destinoBusqueda, actual)}. Elegí otra.` });
+        recordarReceta(receta);
+        if (guardarEnPlan(comoItem(receta.id), destinoBusqueda)) {
+            setDestinoBusqueda({ ...destinoBusqueda, agregada: receta.title });
+            setAviso(null);
+        } else setAviso({ texto: `Esa receta ya está en el ${comidaEnFrase(destinoBusqueda, actual)}. Elegí otra.` });
+    }
+
+    // Después de elegir para una comida: a esa comida del plan
+    function volverAlPlan() {
+        const { semana, dia, franja } = destinoBusqueda;
+        verSemana(semana, dia);
+        setDestinoBusqueda(null);
+        irA("planificador");
+        enfocarEnPlan({ dia, franja, indice: planes[semana][dia][franja].length - 1 });
     }
 
     // Empieza en la semana que se ve. Se recuerda el último día elegido, y la comida sale del tipo de receta
@@ -441,20 +392,47 @@ export default function App() {
     function nombreEnPlan(item) {
         if (esSimple(item.id)) return nombreSimple(item);
         const { id } = item;
-        return leerReceta(id)?.title ?? favoritos.find(fav => String(fav.id) === id)?.title ?? "Receta sin cargar";
+        return (leerReceta(id) ?? leerConocida(id) ?? favoritoDe(id))?.title ?? "Receta sin cargar";
     }
 
     function fotoEnPlan(id) {
-        return recetasPlan.get(id)?.image ?? favoritos.find(fav => String(fav.id) === id)?.image;
+        return (recetasALaVista.get(id) ?? favoritoDe(id))?.image;
     }
 
-    function confirmarAsignacion() {
+    // Lo que muestran las ventanas de mover y de repetir
+    const recetaEnPlan = (item) => ({
+        title: nombreEnPlan(item),
+        image: fotoEnPlan(item.id),
+        icono: esSimple(item.id) ? "fa-apple-whole" : undefined,
+    });
+
+    // `dias` son los elegidos donde todavía no está, o el único
+    function confirmarAsignacion(dias) {
         if (recetaParaAsignar == null) return;
-        if (!agregarAlPlan(comoItem(recetaParaAsignar.id), seleccionAsignar)) {
+        if (dias.length === 0) {
+            setErrorAsignar("Elegí al menos un día.");
+            return;
+        }
+        recordarReceta(recetaParaAsignar);
+        const item = comoItem(recetaParaAsignar.id);
+        const { semana, franja } = seleccionAsignar;
+        const comidas = dias.map(dia => ({ semana, dia, franja }));
+        if (comidas.length > 1) agregarVarias(item, comidas);
+        else if (!agregarAlPlan(item, comidas[0])) {
             setErrorAsignar("Esa receta ya está asignada a este día y comida. Podés cambiar sus porciones en el plan.");
             return;
         }
         cerrarModalAsignar();
+    }
+
+    function agregarVarias(item, comidas) {
+        asignarVarios(item, comidas);
+        if (seccionActiva !== "planificador") setDiaPlan(comidas[0].dia);
+        volverAMostrarIngredientes(item.id, comidas[0].semana);
+        setAviso({
+            texto: `Agregada en ${comidas.length} días`,
+            accion: { texto: "Deshacer", onClick: () => eliminarVarios(item.id, comidas) },
+        });
     }
 
     function cerrarModalAsignar() {
@@ -467,20 +445,41 @@ export default function App() {
         setMovimiento({ item, origen, destino: origen });
     }
 
-    // Propone la misma comida del día siguiente, en la misma semana
+    // Empieza con la misma comida del día siguiente, en la misma semana
     function abrirRepetir(item, dia, franja) {
-        setMovimiento({ item, origen: { semana, dia, franja }, destino: { semana, dia: diaSiguiente(dia), franja }, repetir: true });
+        setRepeticion({ item, semana, dias: [diaSiguiente(dia)], franja });
+    }
+
+    function cambiarRepeticion(cambios) {
+        setRepeticion({ ...repeticion, ...cambios });
+        setErrorAsignar("");
+    }
+
+    // `dias` son los elegidos donde todavía no está
+    function confirmarRepeticion(dias) {
+        const { item, semana, franja } = repeticion;
+        if (dias.length === 0) {
+            setErrorAsignar("Elegí al menos un día.");
+            return;
+        }
+        const comidas = dias.map(dia => ({ semana, dia, franja }));
+        asignarVarios(item, comidas);
+        cerrarRepetir();
+        setAviso({
+            texto: `${esSimple(item.id) ? `Repetimos ${nombreSimple(item)}` : "Repetida"} ${dias.length === 1 ? `el ${comidaEnFrase(comidas[0], actual)}` : `en ${dias.length} días`}`,
+            accion: { texto: "Deshacer", onClick: () => eliminarVarios(item.id, comidas) },
+        });
+    }
+
+    function cerrarRepetir() {
+        setRepeticion(null);
+        setErrorAsignar("");
     }
 
     const textoYaEsta = (item) => `${esSimple(item.id) ? nombreSimple(item) : "Esa receta"} ya está en ese día y comida.`;
 
     function confirmarMovimiento() {
-        const { item, origen, destino, repetir } = movimiento;
-        if (repetir) {
-            if (agregarAlPlan(item, destino)) cerrarModalMover();
-            else setErrorAsignar(`${textoYaEsta(item)} Podés cambiar sus porciones en el plan.`);
-            return;
-        }
+        const { item, origen, destino } = movimiento;
         if (origen.dia === destino.dia && origen.franja === destino.franja) {
             cerrarModalMover();
             return;
@@ -664,11 +663,12 @@ export default function App() {
         return true;
     }
 
-    // Lleva a buscar, y arriba queda a la vista para qué comida se está eligiendo
+    // Lleva a buscar, con sugerencias para esa comida. Arriba queda a la vista para cuál se está eligiendo
     function buscarParaFranja() {
         setDestinoBusqueda(franjaParaAgregar);
         setFranjaParaAgregar(null);
-        irA("buscar");
+        setTextoBusqueda("");
+        irA("buscar", "");
     }
 
     // "Empezar ahora" solo arranca la cortina; el cambio a la app se hace cuando tapa todo. Con
@@ -703,33 +703,17 @@ export default function App() {
     }
 
     function volverAlInicio() {
-        irA("buscar");
         setTextoBusqueda("");
         setFiltros(SIN_FILTROS);
-        actualizarBusqueda("", SIN_FILTROS);
+        setDestinoBusqueda(null);
+        irA("buscar", "");
     }
 
-    function limpiarBusqueda() {
-        setTextoBusqueda("");
-        actualizarBusqueda("");
-    }
-
-    // Busca con ese texto y esos filtros o, si no hay ninguno, vuelve a las recetas del principio
-    function actualizarBusqueda(texto, conFiltros = filtros) {
-        if (texto.trim() !== "" || filtrosElegidos(conFiltros, alergias).length > 0) {
-            buscar(texto, conFiltros);
-            return;
-        }
-        setMostrarSugerencias(true);
-        setTerminoBuscado("");
-        setRecetas([]);
-        mostrarRecetasIniciales(conFiltros);
-    }
-
+    // Con los filtros nuevos, lo escrito sin buscar también cuenta
     function cambiarFiltros(nuevos) {
         setFiltros(nuevos);
         setFiltrosAbiertos(false);
-        actualizarBusqueda(textoBusqueda, nuevos);
+        irA("buscar", textoBusqueda.trim());
     }
 
     // Favoritos guarda la misma forma que traen los resultados de búsqueda, no la receta
@@ -815,6 +799,15 @@ export default function App() {
         onVolver: volverAEstaSemana,
     };
 
+    // La comida del plan para la que se elige, en Buscar y en Favoritos (ver DestinoElegido)
+    const eleccion = {
+        destino: destinoBusqueda,
+        siguiente: destinoBusqueda && siguienteLibre(planes[destinoBusqueda.semana] ?? crearPlanVacio(), destinoBusqueda),
+        onCancelar: () => setDestinoBusqueda(null),
+        onSeguir: setDestinoBusqueda,
+        onVolver: volverAlPlan,
+    };
+
     const accionesReceta = {
         onToggleFavorito: sinCuenta ? pedirIngresoPara("favorito") : alternarConAviso,
         onVerReceta: abrirDetalleReceta,
@@ -835,21 +828,13 @@ export default function App() {
                         texto={textoBusqueda}
                         onCambiarTexto={setTextoBusqueda}
                         onBuscar={buscar}
-                        onLimpiar={limpiarBusqueda}
-                        mostrarSugerencias={mostrarSugerencias}
-                        recetas={recetas}
-                        estadoBusqueda={estadoBusqueda}
-                        terminoBuscado={terminoBuscado}
-                        total={totalBusqueda}
-                        cargandoMas={cargandoMas}
-                        onVerMas={verMasRecetas}
+                        busqueda={busqueda}
+                        termino={termino}
                         filtros={filtros}
                         alergias={alergias}
                         onAbrirFiltros={() => setFiltrosAbiertos(true)}
                         onCambiarFiltros={cambiarFiltros}
-                        destino={destinoBusqueda}
-                        onCancelarDestino={() => setDestinoBusqueda(null)}
-                        onReintentar={reintentarBusqueda}
+                        eleccion={eleccion}
                         favoritos={favoritos}
                         idCargandoDetalle={idCargandoDetalle}
                         accionesReceta={accionesReceta}
@@ -864,8 +849,7 @@ export default function App() {
                                 oculto={seccionActiva !== "favoritos"}
                                 favoritos={favoritos}
                                 alergias={alergias}
-                                destino={destinoBusqueda}
-                                onCancelarDestino={() => setDestinoBusqueda(null)}
+                                eleccion={eleccion}
                                 idCargandoDetalle={idCargandoDetalle}
                                 accionesReceta={accionesReceta}
                                 onQuitar={quitarDeFavoritos}
@@ -879,11 +863,10 @@ export default function App() {
                                 onElegirParaCopiar={elegirSemanaParaCopiar}
                                 planes={planes}
                                 plan={plan}
-                                recetas={recetasPlan}
+                                recetas={recetasALaVista}
                                 fallidas={fallidas}
                                 reintentando={reintentando}
                                 onReintentar={reintentar}
-                                favoritos={favoritos}
                                 objetivo={objetivo}
                                 onIrAProgreso={() => irA("progreso")}
                                 onVerReceta={abrirDetalleReceta}
@@ -952,9 +935,10 @@ export default function App() {
             {recetaParaAsignar && (
                 <ModalAsignar
                     etiqueta="Agregar al plan"
-                    accion="Agregar al"
+                    accion="Agregar"
                     receta={recetaParaAsignar}
                     conSemana
+                    conVarios
                     actual={actual}
                     plan={planAsignar}
                     nombreDe={nombreEnPlan}
@@ -967,13 +951,9 @@ export default function App() {
             )}
             {movimiento && (
                 <ModalAsignar
-                    etiqueta={`${movimiento.repetir ? "Repetir" : "Mover"}${esSimple(movimiento.item.id) ? "" : " receta"}`}
-                    accion={movimiento.repetir ? "Repetir el" : "Mover al"}
-                    receta={{
-                        title: nombreEnPlan(movimiento.item),
-                        image: fotoEnPlan(movimiento.item.id),
-                        icono: esSimple(movimiento.item.id) ? "fa-apple-whole" : undefined,
-                    }}
+                    etiqueta={`Mover${esSimple(movimiento.item.id) ? "" : " receta"}`}
+                    accion="Mover"
+                    receta={recetaEnPlan(movimiento.item)}
                     actual={actual}
                     plan={planes[movimiento.origen.semana] ?? crearPlanVacio()}
                     nombreDe={nombreEnPlan}
@@ -982,6 +962,18 @@ export default function App() {
                     onCambiarSeleccion={(destino) => { setMovimiento({ ...movimiento, destino }); setErrorAsignar(""); }}
                     onConfirmar={confirmarMovimiento}
                     onCerrar={cerrarModalMover}
+                />
+            )}
+            {repeticion && (
+                <ModalRepetir
+                    {...repeticion}
+                    receta={recetaEnPlan(repeticion.item)}
+                    plan={planes[repeticion.semana] ?? crearPlanVacio()}
+                    nombreDe={nombreEnPlan}
+                    error={errorAsignar}
+                    onCambiar={cambiarRepeticion}
+                    onConfirmar={confirmarRepeticion}
+                    onCerrar={cerrarRepetir}
                 />
             )}
             {franjaParaAgregar && (eligiendoSimple ? (

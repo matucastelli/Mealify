@@ -1,4 +1,4 @@
-// Filtros de Spoonacular: dieta, alergias e ingredientes que no se quieren. No gastan más cuota.
+// Filtros de Spoonacular: dieta, alergias, ingredientes que no se quieren, tiempo y tipo de comida. No gastan más cuota.
 
 // "Pollo sin gluten" busca pollo y filtra por dieta. Como texto suelto, Spoonacular busca las palabras
 // "gluten free" y puede devolver recetas que lo tienen.
@@ -49,6 +49,18 @@ const ALERGIAS = {
 
 const DIETAS_ELEGIDAS = { vegetariana: { diet: "vegetarian" }, vegana: { diet: "vegan" }, keto: { diet: "ketogenic" } };
 
+const TIEMPOS = { 15: { maxReadyTime: "15" }, 30: { maxReadyTime: "30" } };
+
+// "colacion" no se elige: es lo que se sugiere al buscar para las colaciones del plan
+const COMIDAS = {
+    desayuno: { type: "breakfast" },
+    principal: { type: "main course" },
+    postre: { type: "dessert" },
+    ensalada: { type: "salad" },
+    sopa: { type: "soup" },
+    colacion: { type: "snack" },
+};
+
 // Los 10 de los filtros y las alergias escritas (hasta 10 por dispositivo, que se juntan al entrar a la cuenta)
 const MAXIMO_INGREDIENTES = 30;
 const LARGO_MAXIMO = 40;
@@ -57,8 +69,9 @@ const lista = (valor) => String(valor ?? "").split(",").map(parte => parte.trim(
 
 // Lee los filtros de la dirección: { filtros: [{ intolerances: "dairy" }], excluir: ["cebolla"] }. Devuelve null
 // si hay algo que no conoce: una alergia que se ignora en silencio es peor que un error
-export function leerFiltros({ sin, dieta, excluir }) {
-    const filtros = [...lista(sin).map(alergia => Object.hasOwn(ALERGIAS, alergia) ? ALERGIAS[alergia] : undefined), ...lista(dieta).map(nombre => Object.hasOwn(DIETAS_ELEGIDAS, nombre) ? DIETAS_ELEGIDAS[nombre] : undefined)];
+export function leerFiltros({ sin, dieta, excluir, tiempo, comida }) {
+    const filtros = [[sin, ALERGIAS], [dieta, DIETAS_ELEGIDAS], [tiempo, TIEMPOS], [comida, COMIDAS]]
+        .flatMap(([valores, opciones]) => lista(valores).map(valor => Object.hasOwn(opciones, valor) ? opciones[valor] : undefined));
     const ingredientes = lista(excluir);
     if (filtros.includes(undefined) || ingredientes.length > MAXIMO_INGREDIENTES || ingredientes.some(({ length }) => length > LARGO_MAXIMO)) return null;
     return { filtros, excluir: ingredientes };

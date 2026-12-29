@@ -4,8 +4,8 @@ const CLAVE = "pendiente";
 const TIPOS = ["plan", "favorito"];
 
 export function guardarPendiente({ tipo, receta }) {
-    const { id, title, image, imageType, dishTypes } = receta;
-    sessionStorage.setItem(CLAVE, JSON.stringify({ tipo, receta: { id, title, image, imageType, dishTypes } }));
+    const { id, title, image, imageType, dishTypes, macros } = receta;
+    sessionStorage.setItem(CLAVE, JSON.stringify({ tipo, receta: { id, title, image, imageType, dishTypes, macros } }));
 }
 
 export function descartarPendiente() {

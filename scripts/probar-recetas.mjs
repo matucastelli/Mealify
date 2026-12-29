@@ -2,7 +2,7 @@
 // Uso: node scripts/probar-recetas.mjs
 import assert from "node:assert/strict";
 import { buscarRecetas } from "../src/lib/api.js";
-import { estadoReceta, leerReceta, obtenerRecetaCacheada } from "../src/lib/cacheRecetas.js";
+import { estadoReceta, leerConocida, leerReceta, obtenerRecetaCacheada, recordarReceta } from "../src/lib/cacheRecetas.js";
 
 let fallas = 0;
 async function caso(nombre, prueba) {
@@ -60,6 +60,20 @@ await caso("una respuesta sin receta es que no existe", async () => {
 
 await caso("da lo mismo el id como número o como texto", async () => {
     assert.equal(estadoReceta(1), "lista");
+});
+
+await caso("lo que se sabe de una agregada al plan no la da por cargada", async () => {
+    const macros = { calorias: 400 };
+    recordarReceta({ id: 7, title: "Tarta", image: "tarta.jpg", macros, dishTypes: ["lunch"] });
+    assert.deepEqual(leerConocida("7"), { id: 7, title: "Tarta", image: "tarta.jpg", macros });
+    contestar(500, {});
+    await assert.rejects(obtenerRecetaCacheada(7));
+    assert.deepEqual([estadoReceta(7), leerReceta(7)], ["fallo", undefined]);
+    // Un favorito no trae las calorías: no borra las que se sabían
+    recordarReceta({ id: 7, title: "Tarta", image: "tarta.jpg" });
+    assert.equal(leerConocida(7).macros, macros);
+    recordarReceta({ id: 8, title: "Sopa", image: "sopa.jpg" });
+    assert.equal(leerConocida(8).title, "Sopa");
 });
 
 console.log(fallas === 0 ? "\nTodo bien" : `\n${fallas} caso(s) con fallas`);

@@ -26,9 +26,9 @@ const NOMBRES_MACROS = [
 // (y con teclado) se usan los botones "Repetir", "Mover" y "+ Agregar".
 // Con perfil, cada día y el promedio de la semana se comparan con el objetivo diario.
 // Las recetas que todavía cargan o que fallaron también se ven: si no, parecerían borradas.
-// `favoritos` da el nombre de las que fallaron, cuando está ahí.
+// De las que fallaron, `recetas` puede tener lo que ya se sabía: nombre, foto y calorías, sin ingredientes.
 // `personas` son para cuántas se cocina: con más de una, se avisa si a los demás les toca más de una porción
-export default function Planificador({ oculto, semana, actual, personas, onCambiarSemana, onAbrirCalendario, onVolver, onCopiar, onElegirParaCopiar, planes, plan, recetas, fallidas, reintentando, onReintentar, favoritos, objetivo, onVerReceta, onEliminar, onCambiarPorciones, onSoltar, onAbrirMover, onAbrirRepetir, onAbrirAgregar, onIrAProgreso, diaVisible, onCambiarDia, onVaciar }) {
+export default function Planificador({ oculto, semana, actual, personas, onCambiarSemana, onAbrirCalendario, onVolver, onCopiar, onElegirParaCopiar, planes, plan, recetas, fallidas, reintentando, onReintentar, objetivo, onVerReceta, onEliminar, onCambiarPorciones, onSoltar, onAbrirMover, onAbrirRepetir, onAbrirAgregar, onIrAProgreso, diaVisible, onCambiarDia, onVaciar }) {
     const recetaArrastrada = useRef(null);
     const [franjaActiva, setFranjaActiva] = useState(null);
     // La comida que tiene los botones de porciones a la vista: una sola
@@ -46,13 +46,11 @@ export default function Planificador({ oculto, semana, actual, personas, onCambi
         const { id } = item;
         if (esSimple(id)) return { estado: "simple", titulo: nombreSimple(item), calorias: item.simple?.calorias };
         if (!recetas.has(id)) return { estado: "cargando" };
-        if (!fallidas.has(id)) return { estado: recetas.get(id) == null ? "noExiste" : "lista", receta: recetas.get(id) };
-        return { estado: "fallo", titulo: favoritos.find(fav => String(fav.id) === id)?.title };
+        return { estado: fallidas.has(id) ? "fallo" : recetas.get(id) == null ? "noExiste" : "lista", receta: recetas.get(id) };
     }
 
-    const nombreDe = (item) => esSimple(item.id)
-        ? nombreSimple(item)
-        : recetas.get(item.id)?.title ?? favoritos.find(fav => String(fav.id) === item.id)?.title;
+    const nombreDe = (item) => esSimple(item.id) ? nombreSimple(item) : recetas.get(item.id)?.title;
+    const faltanSoloIngredientes = [...fallidas].every(id => recetas.get(id)?.macros != null);
 
     // La tarjeta desaparece: el foco pasa a la que quedó en su lugar o, si no hay, a "+ Agregar".
     // Al deshacer, vuelve a la receta
@@ -112,7 +110,7 @@ export default function Planificador({ oculto, semana, actual, personas, onCambi
                 )}
             </div>
             <SelectorSemana semana={semana} actual={actual} onCambiar={onCambiarSemana} onAbrirCalendario={onAbrirCalendario} onVolver={esMovil ? undefined : onVolver} />
-            <AvisoFaltantes texto={textoFallidas(fallidas.size, reintentando)} reintentando={reintentando} onReintentar={onReintentar} />
+            <AvisoFaltantes texto={textoFallidas(fallidas.size, reintentando, faltanSoloIngredientes)} reintentando={reintentando} onReintentar={onReintentar} />
             {esMovil ? (
                 <div className="plan-tira" role="group" aria-label="Día que se ve">
                     {dias.map(dia => (
@@ -233,10 +231,10 @@ const TEXTOS_SIN_RECETA = {
     noExiste: "Receta no disponible",
 };
 
-function textoFallidas(cantidad, reintentando) {
+function textoFallidas(cantidad, reintentando, soloIngredientes) {
     if (reintentando) return "Volviendo a cargar tus recetas…";
     if (cantidad === 0) return "";
-    return `No pudimos cargar ${cantidad === 1 ? "1 receta" : `${cantidad} recetas`} de tu plan.`;
+    return `No pudimos cargar ${soloIngredientes ? "los ingredientes de " : ""}${cantidad === 1 ? "1 receta" : `${cantidad} recetas`} de tu plan.`;
 }
 
 // Con estado "simple" (una banana) lleva un ícono en lugar de la foto, y no se abre
@@ -263,7 +261,7 @@ function RecetaPlanCard({ estado, receta, titulo, calorias, porciones, hayOtros,
                     <ImagenReceta src={receta.image} />
                     <span>
                         <span className="receta-plan-titulo">{receta.title}</span>
-                        <span className="receta-detallada-categoria">{textoCalorias(receta.macros?.calorias)}</span>
+                        <span className="receta-detallada-categoria">{estado === "fallo" && receta.macros == null ? TEXTOS_SIN_RECETA.fallo : textoCalorias(receta.macros?.calorias)}</span>
                     </span>
                 </button>
             )}
