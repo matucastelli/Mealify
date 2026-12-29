@@ -1,6 +1,9 @@
 import { useRef } from "react";
 import DestinoElegido from "./DestinoElegido.jsx";
+import FranjaAlergias from "./FranjaAlergias.jsx";
 import RecetaCard from "./RecetaCard.jsx";
+import { nombrarAlergias, sinAlergias } from "../lib/alergias.js";
+import { conAlergias, filtrosElegidos, repartirAlergias } from "../lib/filtros.js";
 import { formatearNumero } from "../lib/macros.js";
 
 // Están en el diccionario de búsqueda, así que se traducen al instante (api/_lib/traducir.js)
@@ -12,11 +15,16 @@ const FALLAS = {
     error: { icono: "fa-triangle-exclamation", texto: "Tenemos un problema técnico. Intentá de nuevo en unos minutos." },
 };
 
-// `destino` es la comida del plan para la que se está eligiendo ({ dia, franja }), o null
-export default function Buscar({ oculto, texto, onCambiarTexto, onBuscar, onLimpiar, mostrarSugerencias, recetas, estadoBusqueda, terminoBuscado, total, cargandoMas, onVerMas, destino, onCancelarDestino, onReintentar, favoritos, idCargandoDetalle, accionesReceta }) {
+// `destino` es la comida del plan para la que se está eligiendo ({ dia, franja }), o null. `alergias` son las
+// propias, y `filtros`, los de esta búsqueda (ver filtros.js)
+export default function Buscar({ oculto, texto, onCambiarTexto, onBuscar, onLimpiar, mostrarSugerencias, recetas, estadoBusqueda, terminoBuscado, total, cargandoMas, onVerMas, filtros, alergias, onAbrirFiltros, onCambiarFiltros, destino, onCancelarDestino, onReintentar, favoritos, idCargandoDetalle, accionesReceta }) {
     const campo = useRef(null);
     const resultados = useRef(null);
+    const botonFiltros = useRef(null);
     const falla = FALLAS[estadoBusqueda];
+    const { aplicadas, propias, ignoradas } = repartirAlergias(filtros, alergias);
+    const elegidos = filtrosElegidos(filtros, alergias);
+    const queSeBusco = [terminoBuscado && `para “${terminoBuscado}”`, elegidos.length > 0 && "con tus filtros"].filter(Boolean).join(" ");
 
     function buscarConFiltro(e, termino) {
         // El último filtro puede estar a medias, en el borde de la fila
@@ -25,9 +33,15 @@ export default function Buscar({ oculto, texto, onCambiarTexto, onBuscar, onLimp
         onBuscar(termino);
     }
 
+    // El botón que se tocó desaparece
+    function cambiarFiltros(nuevos) {
+        onCambiarFiltros(nuevos);
+        botonFiltros.current.focus();
+    }
+
     function limpiar() {
-        // Si todavía no se buscó, las recetas del principio siguen ahí
-        if (mostrarSugerencias) onCambiarTexto("");
+        // Si no se buscó ese texto, lo que se ve sigue siendo lo mismo
+        if (mostrarSugerencias || terminoBuscado === "") onCambiarTexto("");
         else onLimpiar();
         campo.current.focus();
     }
@@ -50,6 +64,7 @@ export default function Buscar({ oculto, texto, onCambiarTexto, onBuscar, onLimp
                 </div>
             </div>
             <DestinoElegido destino={destino} onCancelar={() => { onCancelarDestino(); campo.current.focus(); }} />
+            <div className="buscador-fila">
             <form role="search" className="buscador-wrapper" onSubmit={e => { e.preventDefault(); onBuscar(texto); }}>
                 <label htmlFor="buscador" className="sr-only">Buscar receta</label>
                 <i className="fa-solid fa-magnifying-glass icono-buscar" aria-hidden="true"></i>
@@ -63,12 +78,34 @@ export default function Buscar({ oculto, texto, onCambiarTexto, onBuscar, onLimp
                     value={texto}
                     onChange={(e) => onCambiarTexto(e.target.value)}
                 />
-                {(texto !== "" || !mostrarSugerencias) && (
+                {(texto !== "" || terminoBuscado !== "") && (
                     <button type="button" className="btn-limpiar-busqueda" aria-label="Limpiar la búsqueda" onClick={limpiar}>
                         <i className="fa-solid fa-xmark" aria-hidden="true"></i>
                     </button>
                 )}
             </form>
+            <button ref={botonFiltros} type="button" className="btn-filtro btn-filtros" aria-haspopup="dialog" onClick={onAbrirFiltros}>
+                <i className="fa-solid fa-sliders" aria-hidden="true"></i> Filtros
+                {elegidos.length > 0 && <span className="filtros-cantidad">{elegidos.length}<span className="sr-only"> {elegidos.length === 1 ? "elegido" : "elegidos"}</span></span>}
+            </button>
+            </div>
+
+            {propias.length > 0 && <FranjaAlergias>{sinAlergias(propias)}, por tus alergias. Igual, revisá los ingredientes.</FranjaAlergias>}
+            {ignoradas.length > 0 && (
+                <FranjaAlergias alerta>
+                    Esta búsqueda no tiene en cuenta tus alergias: {nombrarAlergias(ignoradas)}.
+                    <button type="button" className="btn-link" onClick={() => cambiarFiltros(conAlergias(filtros, [...aplicadas, ...ignoradas], alergias))}>Volver a ponerlas</button>
+                </FranjaAlergias>
+            )}
+            {elegidos.length > 0 && (
+                <div className="filtros-elegidos">
+                    {elegidos.map(({ clave, texto, sinEsto }) => (
+                        <button key={clave} type="button" className="filtro-elegido" aria-label={`Sacar el filtro: ${texto}`} onClick={() => cambiarFiltros(sinEsto)}>
+                            {texto} <i className="fa-solid fa-xmark" aria-hidden="true"></i>
+                        </button>
+                    ))}
+                </div>
+            )}
 
             {mostrarSugerencias && <p className="pregunta-inicio">¿Qué tenés ganas de cocinar hoy?</p>}
             <div className="filtros-rapidos">
@@ -98,10 +135,10 @@ export default function Buscar({ oculto, texto, onCambiarTexto, onBuscar, onLimp
                 ) : estadoBusqueda === "listo" && recetas.length === 0 ? (
                     <div className="estado-vacio">
                         <i className="fa-solid fa-magnifying-glass icono-lista-vacia" aria-hidden="true"></i>
-                        <p>No encontramos recetas para “{terminoBuscado}”. Probá con otra palabra o con un filtro.</p>
+                        <p>No encontramos recetas {queSeBusco}. {elegidos.length > 0 ? "Probá sacando alguno." : "Probá con otra palabra."}</p>
                     </div>
                 ) : estadoBusqueda === "listo" && (
-                    <p className="cantidad-resultados"><strong>{formatearNumero(total)} {total === 1 ? "receta" : "recetas"}</strong> para “{terminoBuscado}”</p>
+                    <p className="cantidad-resultados"><strong>{formatearNumero(total)} {total === 1 ? "receta" : "recetas"}</strong> {queSeBusco}</p>
                 )}
             </div>
             {falla && <button className="btn-filtro btn-reintentar-busqueda" onClick={onReintentar}>Reintentar</button>}

@@ -1,6 +1,7 @@
 // Al entrar en un dispositivo que ya tenía datos de antes de la cuenta: se suben, se pregunta
-// con qué plan seguir, o se cargan los de la cuenta. Los favoritos y las semanas que la cuenta no
-// tiene siempre se suman. Nada del dispositivo se reemplaza hasta que la cuenta confirmó el guardado.
+// con qué plan seguir, o se cargan los de la cuenta. Los favoritos, las alergias y las semanas que la
+// cuenta no tiene siempre se suman. Nada del dispositivo se reemplaza hasta que la cuenta confirmó el guardado.
+import { ordenarAlergias } from "./alergias.js";
 import { DIAS } from "./constantes.js";
 import { aplicarCambio, diferencias, filasDesdeLocal, localDesdeFilas, tieneDatos } from "./datosCuenta.js";
 import { esSimple } from "./simples.js";
@@ -42,7 +43,10 @@ function compararSemanas(dispositivo, cuenta) {
 // Lo que está solo en el dispositivo y no pisa nada de la cuenta
 function cambiosQueSuman(dispositivo, cuenta) {
     const { soloDispositivo } = compararSemanas(dispositivo, cuenta);
+    const [deAca, deLaCuenta] = [dispositivo, cuenta].map(({ perfiles: [perfil] }) => perfil.alergias);
+    const faltaAlguna = deAca.some(alergia => !deLaCuenta.includes(alergia));
     return [
+        { tabla: "perfiles", filas: faltaAlguna ? [{ alergias: ordenarAlergias([...deLaCuenta, ...deAca]) }] : [] },
         { tabla: "favoritos", filas: favoritosNuevos(dispositivo, cuenta) },
         { tabla: "plan", filas: deSemanas(dispositivo.plan, soloDispositivo) },
         { tabla: "compras", filas: deSemanas(dispositivo.compras, soloDispositivo) },
@@ -97,7 +101,7 @@ function contar(cantidad, singular, plural) {
 const contarPesos = (cantidad) => contar(cantidad, "registro de peso", "registros de peso");
 
 // "Tenés 5 favoritos y un plan guardados acá. Entrá y los pasamos a tu cuenta.", o "" si no hay nada
-export function describirGuardado({ favoritos, planes, pesos, perfil }) {
+export function describirGuardado({ favoritos, planes, pesos, perfil, alergias = [] }) {
     const conPlan = Object.keys(planes).length > 0;
     const partes = [
         ...contar(favoritos.length, "favorito", "favoritos"),
@@ -105,7 +109,8 @@ export function describirGuardado({ favoritos, planes, pesos, perfil }) {
         ...contarPesos(pesos.length),
         ...(perfil != null ? ["tu perfil"] : []),
     ];
-    if (partes.length === 0) return "";
+    if (partes.length === 0) return alergias.length > 0 ? "Tenés tus alergias guardadas acá. Entrá y las pasamos a tu cuenta." : "";
+    if (alergias.length > 0) partes.push("tus alergias");
     const unoSolo = partes.length === 1 && favoritos.length <= 1 && pesos.length <= 1;
     // Los favoritos solos se suman: no hay nada que avisar
     const siYaTiene = conPlan || pesos.length > 0 || perfil != null ? " Si ya tiene datos, te avisamos antes de borrar algo." : "";

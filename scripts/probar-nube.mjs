@@ -62,6 +62,7 @@ try {
         nuevos.planes[PROXIMA].lunes.colaciones = [banana];
         nuevos.compras = { [ESTA]: { marcadas: ["pan 1\" corte"], ocultas: [] }, [PROXIMA]: { marcadas: ["huevo"], ocultas: [] } };
         nuevos.personas = 2;
+        nuevos.alergias = ["mani"];
         nuevos.pesos = [{ fecha: "2026-12-27", kg: 70.5 }];
         nuevos.perfil = { sexo: "hombre", edad: 40, altura: 180, peso: 70.5, actividad: "moderada", meta: "subir", reparto: { proteinaPorKg: 2, grasasPct: 30 } };
         await compu.importar(filasDesdeLocal(nuevos));
@@ -97,6 +98,7 @@ try {
         ocultas: Array.from({ length: 120 }, (_, i) => `ingrediente ${String(i).padStart(3, "0")}`),
     } };
     datos.personas = 3;
+    datos.alergias = ["gluten", "sesamo", "otra:ají molido", "otra:kiwi"];
     datos.pesos = [{ fecha: "2026-10-01", kg: 80 }, { fecha: "2026-11-01", kg: 78.5 }];
     datos.perfil = { sexo: "mujer", edad: 30, altura: 165, peso: 78.5, actividad: "ligera", meta: "bajar", reparto: { proteinaPorKg: 2.1, grasasPct: 30 } };
 
@@ -124,9 +126,9 @@ try {
         const antes = await compu.traer(usuarioId);
         const base = localDesdeFilas(antes);
         await guardarTodo(compu, antes, { ...base, perfil: { ...base.perfil, meta: "subir" } });
-        await guardarTodo(celular, antes, { ...base, personas: 7 });
-        const { perfil, personas } = localDesdeFilas(await compu.traer(usuarioId));
-        assert.deepEqual([perfil.meta, personas], ["subir", 7]);
+        await guardarTodo(celular, antes, { ...base, alergias: [] });
+        const { perfil, alergias } = localDesdeFilas(await compu.traer(usuarioId));
+        assert.deepEqual([perfil.meta, alergias], ["subir", []]);
     });
 
     await caso("compras con nombres de antes: al traerlas se limpian también en la cuenta", async () => {

@@ -19,12 +19,12 @@ const TEXTOS = {
     progreso: {
         icono: "fa-weight-hanging",
         titulo: "Seguí tu progreso",
-        texto: "Entrá para calcular tu objetivo de cada día y registrar tu peso.",
+        texto: "Entrá para guardar tus alergias, calcular tu objetivo de cada día y registrar tu peso.",
     },
 };
 
 // Lo que se ve sin cuenta en las secciones que la necesitan. `datos` es lo que quedó en el
-// dispositivo de antes de las cuentas: { favoritos, planes, pesos, perfil }
+// dispositivo de antes de las cuentas: { favoritos, planes, pesos, perfil, alergias }
 export default function InvitacionCuenta({ seccion, datos, onEntrar }) {
     const { icono, titulo, texto } = TEXTOS[seccion];
     const guardado = describirGuardado(datos);

@@ -46,7 +46,7 @@ const ESTA = "2026-12-28";
 
 // Una fila de cada tabla, un cambio válido y la columna que identifica la fila
 const TABLAS = {
-    perfiles: { fila: { sexo: "mujer", edad: 30, altura: 165, actividad: "ligera", meta: "mantener" }, cambio: { edad: 31 } },
+    perfiles: { fila: { sexo: "mujer", edad: 30, altura: 165, actividad: "ligera", meta: "mantener", alergias: ["mani"] }, cambio: { edad: 31, alergias: [] } },
     favoritos: { fila: { receta_id: "663971", receta: receta(663971) }, cambio: { creado: "2026-01-01T00:00:00Z" } },
     plan: { fila: { semana: ESTA, dia: "lunes", franja: "cena", receta_id: "663971", orden: 0 }, cambio: { orden: 5, porciones: 2 } },
     compras: { fila: { semana: ESTA, clave: "chicken", estado: "marcada" }, cambio: { estado: "oculta" } },
@@ -110,6 +110,7 @@ try {
         await rechazado(cliente.from("perfiles").insert({ personas: 13 }), VALIDACION);
         await rechazado(cliente.from("perfiles").insert({ reparto: { proteinaPorKg: 9, grasasPct: 25 } }), VALIDACION);
         await rechazado(cliente.from("perfiles").insert({ reparto: {} }), VALIDACION);
+        for (const alergias of [["kiwi"], [null], [""], ["otra:"], ["otra:a,b"], [`otra:${"a".repeat(41)}`], Array(30).fill("mani")]) await rechazado(cliente.from("perfiles").insert({ alergias }), VALIDACION);
         const comida = { semana: ESTA, dia: "lunes", franja: "cena", receta_id: "1" };
         const invalidas = [
             { dia: "feriado" }, { franja: "sobremesa" }, { receta_id: "<script>" }, { receta_id: "simple:Con Mayúscula" },
@@ -136,6 +137,7 @@ try {
         perfil: { sexo: "hombre", edad: 28, altura: 178, actividad: "moderada", meta: "bajar", reparto: null },
         personas: 2,
         perfil_omitido: false,
+        alergias: ["lacteos", "mani", "otra:kiwi"],
         favoritos: [receta(663971), receta(716429)],
         plan: [
             { semana: PASADA, dia: "lunes", franja: "cena", receta_id: "663971", orden: 0, porciones: 1, simple: null },
@@ -163,6 +165,7 @@ try {
         const [perfil] = await bien(ana.cliente.from("perfiles").select());
         assert.equal(perfil.personas, 2);
         assert.equal(perfil.reparto, null);
+        assert.deepEqual(perfil.alergias, datos.alergias);
         const favoritos = await bien(ana.cliente.from("favoritos").select().order("creado"));
         assert.deepEqual(favoritos.map(f => f.receta.id), [663971, 716429]);
     });
