@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { leerReceta, obtenerRecetaCacheada } from "./lib/cacheRecetas.js";
+import { leerConocida, leerReceta, obtenerRecetaCacheada, recordarReceta } from "./lib/cacheRecetas.js";
 import { armarListaCompras, porcionesEnElPlan } from "./lib/listaCompras.js";
 import { porcionesACocinar } from "./lib/porciones.js";
 import { SIN_FILTROS } from "./lib/filtros.js";
@@ -147,6 +147,15 @@ export default function App() {
     // Sin cuenta el plan no se ve: no hace falta pedir sus recetas
     const idsPlan = sinCuenta ? [] : [...enElPlan.keys()];
     const { recetas: recetasPlan, fallidas, cargando: cargandoPlan, reintentando, reintentar } = useRecetasDetalle(idsPlan);
+    // Para ver el plan alcanza con el nombre, la foto y las calorías: si una falló, se usa lo que ya se sabe.
+    // Mientras carga también, pero solo si están las calorías: si no, diría "Sin datos" por un momento
+    const favoritoDe = (id) => favoritos.find(fav => String(fav.id) === id);
+    const recetasALaVista = new Map(recetasPlan);
+    for (const id of idsPlan) {
+        const conocida = leerConocida(id);
+        if (fallidas.has(id)) recetasALaVista.set(id, conocida ?? favoritoDe(id) ?? null);
+        else if (!recetasPlan.has(id) && conocida?.macros) recetasALaVista.set(id, conocida);
+    }
     const noDisponibles = idsPlan.filter(id => recetasPlan.get(id) === null && !fallidas.has(id)).length;
     const ingredientes = armarListaCompras(idsPlan.map(id => recetasPlan.get(id)), [], { enElPlan, personas });
     // En "Agregar al plan" se puede elegir otra semana: hacen falta los nombres de lo que ya tiene
@@ -357,6 +366,7 @@ export default function App() {
             abrirAsignar(receta);
             return;
         }
+        recordarReceta(receta);
         if (guardarEnPlan(comoItem(receta.id), destinoBusqueda)) {
             setDestinoBusqueda({ ...destinoBusqueda, agregada: receta.title });
             setAviso(null);
@@ -382,11 +392,11 @@ export default function App() {
     function nombreEnPlan(item) {
         if (esSimple(item.id)) return nombreSimple(item);
         const { id } = item;
-        return leerReceta(id)?.title ?? favoritos.find(fav => String(fav.id) === id)?.title ?? "Receta sin cargar";
+        return (leerReceta(id) ?? leerConocida(id) ?? favoritoDe(id))?.title ?? "Receta sin cargar";
     }
 
     function fotoEnPlan(id) {
-        return recetasPlan.get(id)?.image ?? favoritos.find(fav => String(fav.id) === id)?.image;
+        return (recetasALaVista.get(id) ?? favoritoDe(id))?.image;
     }
 
     // Lo que muestran las ventanas de mover y de repetir
@@ -398,6 +408,7 @@ export default function App() {
 
     function confirmarAsignacion() {
         if (recetaParaAsignar == null) return;
+        recordarReceta(recetaParaAsignar);
         if (!agregarAlPlan(comoItem(recetaParaAsignar.id), seleccionAsignar)) {
             setErrorAsignar("Esa receta ya está asignada a este día y comida. Podés cambiar sus porciones en el plan.");
             return;
@@ -833,11 +844,10 @@ export default function App() {
                                 onElegirParaCopiar={elegirSemanaParaCopiar}
                                 planes={planes}
                                 plan={plan}
-                                recetas={recetasPlan}
+                                recetas={recetasALaVista}
                                 fallidas={fallidas}
                                 reintentando={reintentando}
                                 onReintentar={reintentar}
-                                favoritos={favoritos}
                                 objetivo={objetivo}
                                 onIrAProgreso={() => irA("progreso")}
                                 onVerReceta={abrirDetalleReceta}

@@ -9,7 +9,7 @@ Deploy: Vercel (push a main = deploy automático a producción).
 - Íconos: Font Awesome (CDN). Tipografía: Poppins en toda la app (los controles la heredan con `font-family: inherit`)
 - Estilos: style.css global (se importa en src/main.jsx); los componentes usan las mismas clases/IDs que la versión vanilla
 - Cuentas: Supabase (`@supabase/supabase-js`), con Google o email. Se prenden con `VITE_CUENTAS=si`; apagadas, la app guarda todo solo en el dispositivo
-- Persistencia: la cuenta (tablas en `supabase/migraciones/`) y localStorage, que es una copia (favoritos, planes y comprasPorSemana por semana, personas, perfil, perfilOmitido, pesos, alergias, cuentaLocal = dueño de la copia, sesionCuenta = sesión); sessionStorage (cache recetas iniciales, pendiente)
+- Persistencia: la cuenta (tablas en `supabase/migraciones/`) y localStorage, que es una copia (favoritos, planes y comprasPorSemana por semana, personas, perfil, perfilOmitido, pesos, alergias, cuentaLocal = dueño de la copia, sesionCuenta = sesión, recetasConocidas = nombre, foto y calorías de lo agregado al plan, por si el detalle no carga); sessionStorage (cache recetas iniciales, pendiente)
 
 ## Estructura
 - src/App.jsx: estado de la app (sección activa, búsqueda, modales) y conexión entre componentes
