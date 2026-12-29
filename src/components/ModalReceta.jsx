@@ -29,7 +29,7 @@ export default function ModalReceta({ abierto, receta, porcionesPlan, alergias, 
                 <Estrella llena={esFavorito} />
                 {!esMovil && (esFavorito ? " En favoritos" : " Guardar en favoritos")}
             </button>
-            <button className="btn-ver-receta" aria-describedby="titulo-modal-receta" onClick={onAgregarPlan}>Agregar al plan</button>
+            <button className="btn-agregar-plan" aria-describedby="titulo-modal-receta" onClick={onAgregarPlan}>Agregar al plan</button>
         </div>
     );
 

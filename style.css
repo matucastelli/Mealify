@@ -296,17 +296,18 @@ h1 {
     grid-column: 1 / -1;
 }
 
-/* En celular: imagen, texto y estrella arriba; las acciones en su propia fila */
+/* En celular: la foto a la izquierda y, al lado, el texto con la estrella y abajo el botón */
 .receta-card {
     display: grid;
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: 104px 1fr auto;
+    grid-template-rows: 1fr auto;
     grid-template-areas:
-        "imagen info favorito"
-        "acciones acciones acciones";
+        "foto info favorito"
+        "foto plan plan";
     align-items: start;
     margin-top: var(--espaciado-chico);
     gap: var(--espaciado-chico) var(--espaciado-chico-medio);
-    padding: var(--espaciado-medio);
+    padding: 12px;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
     background-color: var(--color-secundario);
     border-radius: var(--radio-borde);
@@ -323,13 +324,45 @@ h1 {
     }
 }
 
-.receta-card img,
-.receta-card .imagen-reemplazo {
-    grid-area: imagen;
-    width: 88px;
-    height: 88px;
+/* Toma el alto del texto, sin estirarlo. Abre la receta, como el título */
+.receta-foto {
+    grid-area: foto;
+    align-self: stretch;
+    position: relative;
+    min-height: 108px;
+    cursor: pointer;
+}
+
+.receta-foto img,
+.receta-foto .imagen-reemplazo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     object-fit: cover;
     border-radius: var(--radio-borde);
+}
+
+.receta-foto.cargando::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-color: rgba(255, 255, 255, 0.7);
+    border-radius: var(--radio-borde);
+}
+
+.receta-foto .fa-spinner {
+    position: absolute;
+    z-index: 1;
+    top: calc(50% - 14px);
+    left: calc(50% - 14px);
+    font-size: 28px;
+    color: var(--color-primario);
+    animation: girar 1.2s linear infinite;
+}
+
+@keyframes girar {
+    to { transform: rotate(1turn); }
 }
 
 /* min-width: 0 deja que el texto se achique y corte palabras largas en vez de desbordar */
@@ -345,6 +378,29 @@ h1 {
 .receta-info h3 {
     font-size: 1rem;
     font-weight: 700;
+    line-height: 1.35;
+}
+
+/* Subrayado, para que se note que se toca */
+.receta-abrir {
+    display: inline;
+    padding: 4px 0;
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+    text-align: left;
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--color-primario);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+
+.receta-abrir[aria-busy="true"] {
+    cursor: progress;
 }
 
 .receta-info p:last-child {
@@ -395,46 +451,22 @@ h1 {
     color: var(--color-primario); 
 }
 
-.receta-acciones {
-    grid-area: acciones;
-    display: flex;
-    gap: var(--espaciado-chico);
-}
-
-.receta-acciones button {
-    flex: 1;
-    min-height: 44px;
-}
-
-/* 14px: con más, "Agregar al plan" se parte en dos líneas a 1024px y a 320px */
-.btn-ver-receta {
-    padding: var(--espaciado-chico);
-    font-size: 0.875rem;
-    background-color: var(--color-primario);
-    color: var(--color-secundario);
-    border-radius: var(--radio-borde);
-    border: none;
-    cursor: pointer;
-}
-
-/* Mismo ancho con "Ver receta" y con "Cargando…", así la tarjeta no salta */
-.btn-ver-receta {
-    min-width: 6.5rem;
-}
-
-.btn-ver-receta[aria-busy="true"] {
-    cursor: progress;
-    opacity: 0.8;
-}
-
+/* 14px: con más, "Agregar al plan" se parte en dos líneas a 320px */
 .btn-agregar-plan {
-    padding: var(--espaciado-chico);
+    grid-area: plan;
+    justify-self: start;
+    min-height: 44px;
+    padding: var(--espaciado-chico) var(--espaciado-medio);
     font-size: 0.875rem;
-    background-color: transparent;
-    color: var(--color-primario);
-    border: 1px solid var(--color-primario);
+    color: var(--color-secundario);
+    background-color: var(--color-primario);
+    border: none;
     border-radius: var(--radio-borde);
     cursor: pointer;
+}
+
+.btn-agregar-plan i {
+    margin-right: 6px;
 }
 
 /* Los modales solo existen en el DOM mientras están abiertos (ver Modal.jsx) */
@@ -1036,6 +1068,44 @@ label {
     background-color: var(--color-primario);
 }
 
+/* "Repetir": se eligen varios, y los que ya la tienen no se pueden tocar */
+.asignar-ayuda {
+    float: right;
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: #595959;
+}
+
+.asignar-grupo legend:has(.asignar-ayuda) {
+    width: 100%;
+}
+
+.asignar-atajos {
+    margin-bottom: var(--espaciado-chico);
+}
+
+.asignar-atajos .btn-filtro {
+    flex: 1;
+    padding-inline: 8px;
+    white-space: nowrap;
+}
+
+.asignar-dias.varios label {
+    min-height: 62px;
+}
+
+.asignar-marca {
+    height: 14px;
+    font-size: 0.7rem;
+    line-height: 14px;
+}
+
+.asignar-dias .ya-esta {
+    color: #595959;
+    background-color: #eee;
+    cursor: default;
+}
+
 /* Las comidas, una por renglón: qué hay ya en cada una, a la derecha */
 .asignar-comidas {
     overflow: hidden;
@@ -1094,7 +1164,7 @@ label {
 }
 
 /* El botón, siempre a la vista */
-.asignar-pie {
+.ventana-pie {
     position: sticky;
     bottom: 0;
     z-index: 1;
@@ -1104,11 +1174,11 @@ label {
     border-top: 1px solid #ddd;
 }
 
-.asignar-pie .mensaje-error {
+.ventana-pie .mensaje-error {
     margin: 0 0 var(--espaciado-chico);
 }
 
-.asignar-pie .btn-principal {
+.ventana-pie .btn-principal {
     width: 100%;
     min-height: 48px;
     font-size: 1rem;
@@ -1135,7 +1205,7 @@ label {
         overflow: hidden;
     }
 
-    .asignar-pie {
+    .ventana-pie {
         padding-bottom: calc(14px + env(safe-area-inset-bottom));
     }
 }
@@ -1176,7 +1246,7 @@ label {
         margin-top: 6px;
     }
 
-    .asignar-pie {
+    .ventana-pie {
         margin-top: 8px;
     }
 }
@@ -1220,12 +1290,12 @@ label {
         flex-direction: column;
         align-items: center;
     }
-    .receta-card img,
-    .receta-card .imagen-reemplazo {
+    .receta-foto {
+        align-self: center;
         width: 200px;
         height: 200px;
     }
-    /* El texto ocupa el alto sobrante: así la estrella y los botones quedan alineados abajo en toda la fila */
+    /* El texto ocupa el alto sobrante: así la estrella y el botón quedan alineados abajo en toda la fila */
     .receta-info {
         align-self: stretch;
         flex: 1;
@@ -1233,7 +1303,7 @@ label {
     .btn-favorito {
         margin: 0;
     }
-    .receta-acciones {
+    .receta-card .btn-agregar-plan {
         align-self: stretch;
     }
 }
@@ -2583,8 +2653,8 @@ footer {
     opacity: 0.8;
 }
 
-/* Una sola fila: centrada si entra y, si no (en celular), se desliza de costado. El padding deja
-   ver el contorno de foco, que si no queda cortado */
+/* Una sola fila: centrada si entra y, si no, se desliza de costado. El padding deja ver el contorno de foco, que
+   si no queda cortado */
 .filtros-rapidos {
     display: flex;
     gap: var(--espaciado-chico);
@@ -2602,6 +2672,19 @@ footer {
 
 .filtros-rapidos .btn-filtro {
     flex-shrink: 0;
+}
+
+/* Celular: las cinco se reparten el ancho, así entran todas */
+@media (max-width: 500px) {
+    .filtros-rapidos {
+        width: auto;
+        gap: 6px;
+    }
+
+    .filtros-rapidos .btn-filtro {
+        flex: 1 0 auto;
+        padding-inline: 4px;
+    }
 }
 
 /*-------- Alergias y filtros de Buscar --------*/
@@ -2784,6 +2867,13 @@ footer {
 
 #modal-filtros .modal-contenido {
     max-width: 460px;
+    padding-bottom: 0;
+    scroll-padding: 44px 0 84px;
+}
+
+/* Por arriba de los títulos y las opciones, y de lo que queda fijo arriba */
+#modal-filtros .ventana-pie {
+    z-index: 4;
 }
 
 /* En la franja de la ×, que queda fija */
@@ -2827,6 +2917,10 @@ footer {
     border-radius: 999px;
 }
 
+#modal-filtros .filtros-ingrediente label {
+    margin-top: var(--espaciado-medio);
+}
+
 #modal-filtros .filtros-elegidos {
     justify-content: flex-start;
     margin-top: var(--espaciado-chico);
@@ -2860,11 +2954,6 @@ footer {
     line-height: 1.5;
 }
 
-#modal-filtros .btn-principal {
-    width: 100%;
-    margin-top: var(--espaciado-medio);
-}
-
 /* Celular: hoja desde abajo, como la de la receta */
 @media (max-width: 767px) {
     #modal-filtros {
@@ -2876,7 +2965,6 @@ footer {
         width: 100%;
         max-width: none;
         max-height: calc(100% - 44px);
-        padding-bottom: calc(var(--espaciado-medio) + env(safe-area-inset-bottom));
         border-radius: 18px 18px 0 0;
     }
 }
@@ -2905,6 +2993,33 @@ footer {
 .destino-elegido i {
     margin-right: 4px;
     color: var(--color-primario);
+}
+
+/* Ya se eligió: cómo seguir */
+.destino-elegido.agregada {
+    display: block;
+    padding: 12px var(--espaciado-medio);
+}
+
+.destino-elegido p {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.destino-elegido.agregada > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espaciado-chico);
+    margin-top: 10px;
+}
+
+.destino-elegido.agregada button {
+    flex: 1 1 auto;
+    padding-inline: 10px;
+}
+
+.destino-elegido .btn-secundario {
+    background-color: var(--color-fondo);
 }
 
 @media (max-width: 660px) {
@@ -4707,7 +4822,6 @@ form + .ingreso-ayuda {
    al hover de .btn-pill). Se anima siempre */
 .btn-principal,
 .btn-secundario,
-.btn-ver-receta,
 .btn-agregar-plan,
 .btn-filtro,
 .btn-favorito-detalle,
@@ -4720,7 +4834,6 @@ form + .ingreso-ayuda {
 
 .btn-principal:active,
 .btn-secundario:active,
-.btn-ver-receta:active,
 .btn-agregar-plan:active,
 .btn-filtro:active,
 .btn-favorito-detalle:active,

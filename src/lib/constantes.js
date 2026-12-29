@@ -14,7 +14,7 @@ export const FRANJAS = [
     { valor: "merienda", nombre: "Merienda", conArticulo: "la merienda", icono: "fa-cookie-bite" },
     { valor: "cena", nombre: "Cena", conArticulo: "la cena", icono: "fa-moon" },
     // Opcional: un día sin colaciones puede estar completo
-    { valor: "colaciones", nombre: "Colaciones", icono: "fa-apple-whole", opcional: true },
+    { valor: "colaciones", nombre: "Colaciones", conArticulo: "las colaciones", icono: "fa-apple-whole", opcional: true },
 ];
 
 // "Lunes · Almuerzo", para títulos y avisos

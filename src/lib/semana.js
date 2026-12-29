@@ -97,6 +97,13 @@ export function describirCantidad(plan) {
     return `${items.length} ${nombre}${items.length === 1 ? "" : "s"}`;
 }
 
+// La próxima comida sin nada de esa semana, o null. Merienda y colaciones no se proponen: no todos las usan
+export function siguienteLibre(plan, { semana, dia, franja }) {
+    const comidas = DIAS.flatMap(d => FRANJAS.map(f => ({ semana, dia: d.valor, franja: f.valor })));
+    const desde = comidas.findIndex(comida => comida.dia === dia && comida.franja === franja);
+    return comidas.slice(desde + 1).find(comida => ["desayuno", "almuerzo", "cena"].includes(comida.franja) && plan[comida.dia][comida.franja].length === 0) ?? null;
+}
+
 const TIPOS_POR_FRANJA = {
     desayuno: ["breakfast", "morning meal", "brunch"],
     almuerzo: ["lunch", "main course", "main dish"],

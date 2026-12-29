@@ -60,13 +60,13 @@
 
 Costo en Spoonacular (documentación leída el 2026-12-29): filtrar por calorías suma 1 punto a cada búsqueda, que hoy gasta cerca de 1,5 de los 50 por día. Para tiempo y tipo de comida no figura ningún costo extra.
 
-- [ ] **F15, F39** (boceto 23) Dos o tres filtros ("Hasta 30 min", "Desayuno", "Dentro de mi objetivo") que se combinan con la búsqueda, y las palabras rápidas sin cortarse a 390 px.
+- [x] **F15, F39** (boceto 23, elegido B; "Dentro de mi objetivo" se ve con la cuota) Dos o tres filtros ("Hasta 30 min", "Desayuno", "Dentro de mi objetivo") que se combinan con la búsqueda, y las palabras rápidas sin cortarse a 390 px.
 - [x] **Alergias e ingredientes** (boceto 22, pedido del usuario): elegir a la vista dietas, alergias (`intolerances`) y cualquier ingrediente que no se quiera (`excludeIngredients`). Comparte lugar con los filtros de F15 y F39. Siempre con el aviso de revisar los ingredientes. **Elegido: 22 D.** Las alergias propias se cargan una vez en Mi progreso y se aplican a todas las búsquedas; en Buscar, "Filtros" tiene ingredientes, dieta y alergias solo para esa búsqueda (cocinar para otra persona), y avisa si una alergia propia quedó afuera. Las alergias **se guardan en la cuenta** (decidido por el usuario): son datos de salud, así que antes de guardarlas se dice para qué se usan, y hacen falta Privacidad actualizada y un SQL nuevo (`003`) que corre el usuario antes de publicar. Los filtros de Buscar no se guardan: se borran al cerrar la app. Las recetas del inicio y las guardadas en favoritos no pasan por el filtro. Las del inicio se piden ya sin las alergias, y en Favoritos y en la receta va un aviso de revisar los ingredientes, sin esconder nada. Va en un PR propio, antes de la parte 2 (pedido del usuario). Con recetas reales se vio que Spoonacular no cuenta como lácteos a las sopas crema en lata: se sacan aparte, y el aviso de revisar los ingredientes también está en Buscar. Después de probarlo, el usuario pidió poder escribir **otra alergia** (boceto 22b A, SQL `004`).
-- [ ] **F21** (boceto 24) Tocar la foto o el título abre la receta.
-- [ ] **F13** (boceto 25) Después de agregar para una comida del plan: volver al plan o seguir con la próxima comida libre. Las sugerencias son del tipo de comida elegido.
-- [ ] **F14** (boceto 26) Repetir una receta en varios días de una vez.
-- [ ] **F22** La búsqueda va en la dirección (`#/buscar/pollo`): recargar la conserva, y Atrás vuelve al mismo lugar de la página. Pruebas en `probar-ruta.mjs`.
-- [ ] **F23** Cada receta tiene su dirección (`#/receta/632810`): sobrevive a recargar y se puede compartir.
+- [x] **F21** (boceto 24, elegido C) Tocar la foto o el título abre la receta.
+- [x] **F13** (boceto 25, elegido A) Después de agregar para una comida del plan: volver al plan o seguir con la próxima comida libre. Las sugerencias son del tipo de comida elegido.
+- [x] **F14** (boceto 26, elegido B) Repetir una receta en varios días de una vez.
+- [x] **F22** La búsqueda va en la dirección (`#/buscar/pollo`): recargar la conserva, y Atrás vuelve al mismo lugar de la página. Pruebas en `probar-ruta.mjs`.
+- [x] **F23** Cada receta tiene su dirección (`#/receta/632810`): sobrevive a recargar y se puede compartir.
 
 # Parte 4. Plan y compras
 

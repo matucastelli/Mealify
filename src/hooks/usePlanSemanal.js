@@ -23,6 +23,16 @@ export function usePlanSemanal(semana) {
         return seAsigno;
     }
 
+    function asignarVarios(item, comidas) {
+        for (const { semana, dia, franja } of comidas) asignarReceta(item, semana, dia, franja);
+        actualizar();
+    }
+
+    function eliminarVarios(id, comidas) {
+        for (const { semana, dia, franja } of comidas) eliminarReceta(id, semana, dia, franja);
+        actualizar();
+    }
+
     function eliminar(id, { semana, dia, franja }) {
         eliminarReceta(id, semana, dia, franja);
         actualizar();
@@ -51,5 +61,5 @@ export function usePlanSemanal(semana) {
         actualizar();
     }
 
-    return { planes, plan: planes[semana] ?? VACIO, asignar, eliminar, restaurar, mover, elegirPorciones, reemplazar };
+    return { planes, plan: planes[semana] ?? VACIO, asignar, asignarVarios, eliminar, eliminarVarios, restaurar, mover, elegirPorciones, reemplazar };
 }

@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, useRef } from "react";
 import { leerReceta } from "../lib/cacheRecetas.js";
 import { formatearNumero } from "../lib/macros.js";
 import { minutosDeReceta } from "../lib/textoReceta.js";
@@ -17,15 +17,32 @@ function datosDe(receta) {
     ].filter(Boolean);
 }
 
+// El título y la foto abren la receta
 export default function RecetaCard({ receta, esFavorito, cargandoDetalle, onToggleFavorito, onVerReceta, onAgregarPlan }) {
     const idTitulo = useId();
+    const titulo = useRef(null);
     const datos = datosDe(receta);
+
+    // Con el foco en el título, al cerrar la receta se vuelve a esta tarjeta
+    function abrirDesdeFoto() {
+        titulo.current.focus({ preventScroll: true });
+        onVerReceta(receta.id);
+    }
+
     return (
         <div className="receta-card">
-            {/* Sin descripción: sería el mismo texto que el título */}
-            <ImagenReceta src={receta.image} />
+            {/* No es un botón: con teclado y lectores de pantalla ya está el título, que hace lo mismo */}
+            <div className={`receta-foto ${cargandoDetalle ? "cargando" : ""}`} onClick={abrirDesdeFoto}>
+                {/* Sin descripción: sería el mismo texto que el título */}
+                <ImagenReceta src={receta.image} />
+                {cargandoDetalle && <i className="fa-solid fa-spinner" aria-hidden="true"></i>}
+            </div>
             <div className="receta-info">
-                <h3 id={idTitulo}>{receta.title}</h3>
+                <h3>
+                    {/* Sin `disabled` mientras carga: un botón deshabilitado pierde el foco y el detalle
+                        ya no tiene a dónde devolverlo al cerrarse. Tocarlo de nuevo solo repite el pedido */}
+                    <button ref={titulo} id={idTitulo} type="button" className="receta-abrir" aria-haspopup="dialog" aria-busy={cargandoDetalle} onClick={() => onVerReceta(receta.id)}>{receta.title}</button>
+                </h3>
                 {datos.length > 0 ? (
                     <ul className="receta-datos">
                         {datos.map(({ icono, texto, detalle }) => (
@@ -45,19 +62,9 @@ export default function RecetaCard({ receta, esFavorito, cargandoDetalle, onTogg
             >
                 <Estrella llena={esFavorito} />
             </button>
-            <div className="receta-acciones">
-                {/* Sin `disabled` mientras carga: un botón deshabilitado pierde el foco y el detalle
-                    ya no tiene a dónde devolverlo al cerrarse. Tocarlo de nuevo solo repite el pedido */}
-                <button
-                    className="btn-ver-receta"
-                    aria-busy={cargandoDetalle}
-                    aria-describedby={idTitulo}
-                    onClick={() => onVerReceta(receta.id)}
-                >
-                    {cargandoDetalle ? "Cargando…" : "Ver receta"}
-                </button>
-                <button className="btn-agregar-plan" aria-describedby={idTitulo} onClick={() => onAgregarPlan(receta)}>Agregar al plan</button>
-            </div>
+            <button className="btn-agregar-plan" aria-describedby={idTitulo} onClick={() => onAgregarPlan(receta)}>
+                <i className="fa-solid fa-plus" aria-hidden="true"></i> Agregar al plan
+            </button>
         </div>
     );
 }

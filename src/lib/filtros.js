@@ -8,10 +8,26 @@ export const DIETAS = [
     { valor: "keto", nombre: "Keto" },
 ];
 
+// "Hasta 30 min". Las recetas que no dicen cuánto tardan no aparecen
+export const TIEMPOS = [15, 30];
+
+export const COMIDAS = [
+    { valor: "desayuno", nombre: "Desayuno" },
+    { valor: "principal", nombre: "Plato principal" },
+    { valor: "postre", nombre: "Postre" },
+    { valor: "ensalada", nombre: "Ensalada" },
+    { valor: "sopa", nombre: "Sopa" },
+];
+
+// Qué se sugiere al elegir para una comida del plan
+const COMIDA_POR_FRANJA = { desayuno: "desayuno", almuerzo: "principal", merienda: "postre", cena: "principal", colaciones: "colacion" };
+
 export const MAXIMO_INGREDIENTES = 10;
 
 // `alergias`: null es "las propias"; una lista, las de esa búsqueda (se cocina para otra persona)
-export const SIN_FILTROS = { ingredientes: [], dieta: null, alergias: null };
+export const SIN_FILTROS = { tiempo: null, comida: null, ingredientes: [], dieta: null, alergias: null };
+
+export const nombreTiempo = (minutos) => `Hasta ${minutos} min`;
 
 // Las que se sacan de la búsqueda, las propias que quedaron afuera y las que se sumaron
 export function repartirAlergias({ alergias }, propias) {
@@ -30,6 +46,11 @@ export function conAlergias(filtros, alergias, propias) {
     return { ...filtros, alergias: ordenadas.join() === ordenarAlergias(propias).join() ? null : ordenadas };
 }
 
+// Los de una búsqueda sin texto para esa comida del plan: manda la comida elegida en los filtros
+export function conSugerencia(filtros, franja) {
+    return { ...filtros, comida: filtros.comida ?? COMIDA_POR_FRANJA[franja] };
+}
+
 // Devuelve la misma lista si no hay nada para sumar
 export function agregarIngrediente(ingredientes, texto) {
     const todos = [...new Set([...ingredientes, ...separarIngredientes(texto)])].slice(0, MAXIMO_INGREDIENTES);
@@ -41,6 +62,12 @@ export function agregarIngrediente(ingredientes, texto) {
 export function filtrosElegidos(filtros, propias) {
     const { aplicadas, sumadas } = repartirAlergias(filtros, propias);
     return [
+        ...TIEMPOS.filter(minutos => minutos === filtros.tiempo).map(minutos => ({
+            clave: `tiempo-${minutos}`, texto: nombreTiempo(minutos), sinEsto: { ...filtros, tiempo: null },
+        })),
+        ...COMIDAS.filter(({ valor }) => valor === filtros.comida).map(({ valor, nombre }) => ({
+            clave: valor, texto: nombre, sinEsto: { ...filtros, comida: null },
+        })),
         ...DIETAS.filter(({ valor }) => valor === filtros.dieta).map(({ valor, nombre }) => ({
             clave: valor, texto: nombre, sinEsto: { ...filtros, dieta: null },
         })),
@@ -67,5 +94,7 @@ export function parametrosDeFiltros(filtros, propias) {
     if (deLaLista.length > 0) parametros.set("sin", deLaLista.join());
     if (filtros.dieta != null) parametros.set("dieta", filtros.dieta);
     if (excluidos.length > 0) parametros.set("excluir", excluidos.join());
+    if (filtros.tiempo != null) parametros.set("tiempo", filtros.tiempo);
+    if (filtros.comida != null) parametros.set("comida", filtros.comida);
     return parametros.toString();
 }

@@ -43,9 +43,9 @@ La 15 y la 18 se eligieron con `prototipo-semanas-porciones.html`. El diseño co
 | 21. Agregar al plan en el celular | **C, todo a la vista**, sobre A (días en dos filas) y B (días en una tira con la fecha). En escritorio, el mismo interior en una ventana centrada (`21-agregar-celular.html`) |
 | 22. Alergias e ingredientes que no querés | D (nueva, idea del usuario): "Mis alergias" en Mi progreso, que se aplican solas, y "Filtros" en Buscar para esa búsqueda. Las alergias se guardan en la cuenta (`22-alergias.html`) |
 | 22b. Otra alergia | A: un botón "+ Otra" al final de la lista; lo escrito queda como un botón más (`22b-otra-alergia.html`) |
-| 23. Filtros con intención en Buscar | Falta elegir: A, una fila más; B, adentro de Filtros; C, dos menús (`23-filtros-rapidos.html`) |
-| 24. Tarjeta de receta | Falta elegir: A, igual que hoy; B, un solo botón; C, más compacta (`24-tarjeta.html`) |
-| 25. Después de agregar para una comida | Falta elegir: A, pregunta qué sigue; B, vuelve al plan; C, pasa sola a la próxima (`25-despues-de-agregar.html`) |
-| 26. Repetir en varios días | Falta elegir: A, marcar varios días; B, con atajos (`26-repetir.html`) |
+| 23. Filtros con intención en Buscar | B: adentro de "Filtros", tiempo y tipo de comida (la A era una fila más, siempre a la vista; la C, dos menús) (`23-filtros-rapidos.html`) |
+| 24. Tarjeta de receta | C: un solo botón, al lado de la foto; la foto y el título abren la receta (`24-tarjeta.html`) |
+| 25. Después de agregar para una comida | A: pregunta si seguir con la próxima comida libre o volver al plan (`25-despues-de-agregar.html`) |
+| 26. Repetir en varios días | B: marcar varios días, con "Lunes a viernes" y "Toda la semana" (`26-repetir.html`) |
 
 La 20 (`20-porciones-y-personas.html`) quedó con dudas y puede cambiar. Las otras opciones del mismo archivo: A, las personas se eligen en el plan; C, "Los demás comen: 1 porción / lo mismo que yo"; D, una cantidad para vos y otra para los demás. La C y la D guardan un dato más por comida, así que necesitan un cambio en la base. En la app, "Cocino para 2 personas" pasó a "¿Para cuántos comprás?" y el aviso de porción chica va debajo de los botones, para que no se corran al tocarlos.

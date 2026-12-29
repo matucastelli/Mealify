@@ -6,7 +6,7 @@ import OpcionFiltro from "./OpcionFiltro.jsx";
 import OpcionesAlergias from "./OpcionesAlergias.jsx";
 import { alternarAlergia, esOtra, LARGO_INGREDIENTE, ordenarAlergias } from "../lib/alergias.js";
 import { conMayuscula } from "../lib/textos.js";
-import { agregarIngrediente, conAlergias, DIETAS, MAXIMO_INGREDIENTES, repartirAlergias } from "../lib/filtros.js";
+import { agregarIngrediente, COMIDAS, conAlergias, DIETAS, MAXIMO_INGREDIENTES, nombreTiempo, repartirAlergias, TIEMPOS } from "../lib/filtros.js";
 
 // Filtros de esta búsqueda. Se aplican con "Ver recetas"; con la × queda todo como estaba.
 // `sinCuenta`: todavía no se pueden guardar las alergias en Mi progreso
@@ -22,7 +22,7 @@ function FormularioFiltros({ filtros, propias, sinCuenta, onAplicar }) {
     const [elegidos, setElegidos] = useState(filtros);
     const [texto, setTexto] = useState("");
     const campo = useRef(null);
-    const { ingredientes, dieta } = elegidos;
+    const { ingredientes } = elegidos;
     const { aplicadas } = repartirAlergias(elegidos, propias);
     const completo = ingredientes.length >= MAXIMO_INGREDIENTES;
 
@@ -39,12 +39,28 @@ function FormularioFiltros({ filtros, propias, sinCuenta, onAplicar }) {
         campo.current.focus();
     }
 
+    // Se elige una sola; tocarla de nuevo la saca
+    const opcion = (filtro, valor, nombre) => (
+        <OpcionFiltro key={valor} elegida={elegidos[filtro] === valor} onClick={() => setElegidos({ ...elegidos, [filtro]: elegidos[filtro] === valor ? null : valor })}>{nombre}</OpcionFiltro>
+    );
+
     // Lo escrito sin tocar "Agregar" también cuenta
     const aplicar = () => onAplicar({ ...elegidos, ingredientes: agregarIngrediente(ingredientes, texto) });
 
     return (
         <>
             <h3 id="titulo-filtros">Filtros</h3>
+
+            <h4 id="titulo-filtro-tiempo">Tiempo</h4>
+            <div className="opciones-filtro" role="group" aria-labelledby="titulo-filtro-tiempo">
+                {TIEMPOS.map(minutos => opcion("tiempo", minutos, nombreTiempo(minutos)))}
+            </div>
+
+            <h4 id="titulo-filtro-comida">Comida</h4>
+            <div className="opciones-filtro" role="group" aria-labelledby="titulo-filtro-comida">
+                {COMIDAS.map(({ valor, nombre }) => opcion("comida", valor, nombre))}
+            </div>
+
             <form className="filtros-ingrediente" onSubmit={agregar}>
                 <label htmlFor="ingrediente-excluido">Ingredientes que no querés</label>
                 <div>
@@ -78,9 +94,7 @@ function FormularioFiltros({ filtros, propias, sinCuenta, onAplicar }) {
 
             <h4 id="titulo-filtro-dieta">Dieta</h4>
             <div className="opciones-filtro" role="group" aria-labelledby="titulo-filtro-dieta">
-                {DIETAS.map(({ valor, nombre }) => (
-                    <OpcionFiltro key={valor} elegida={dieta === valor} onClick={() => setElegidos({ ...elegidos, dieta: dieta === valor ? null : valor })}>{nombre}</OpcionFiltro>
-                ))}
+                {DIETAS.map(({ valor, nombre }) => opcion("dieta", valor, nombre))}
             </div>
 
             <h4 id="titulo-filtro-alergias">Alergias</h4>
@@ -98,7 +112,9 @@ function FormularioFiltros({ filtros, propias, sinCuenta, onAplicar }) {
                 onAlternar={valor => setElegidos(conAlergias(elegidos, alternarAlergia(aplicadas, valor), propias))}
             />
             <AvisoRevisar />
-            <button type="button" className="btn-principal" onClick={aplicar}>Ver recetas</button>
+            <div className="ventana-pie">
+                <button type="button" className="btn-principal" onClick={aplicar}>Ver recetas</button>
+            </div>
         </>
     );
 }

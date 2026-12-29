@@ -1,4 +1,5 @@
-// Cada sección tiene su dirección ("#/favoritos"), así se puede enlazar, recargar y volver atrás.
+// Cada sección tiene su dirección ("#/favoritos"), así se puede enlazar, recargar y volver atrás. También cada
+// búsqueda ("#/buscar/pollo") y cada receta ("#/receta/632810").
 // Sin sección es la portada. `corto` e `icono` son los de la barra de abajo del celular
 export const SECCIONES = [
     { seccion: "buscar", nombre: "Buscar", corto: "Buscar", icono: "fa-magnifying-glass" },
@@ -8,16 +9,39 @@ export const SECCIONES = [
     { seccion: "progreso", nombre: "Mi progreso", corto: "Progreso", icono: "fa-chart-line" },
 ];
 
-export function hashDeSeccion(seccion) {
-    return `#/${seccion}`;
+// Un lugar es { seccion, termino }. `termino` es lo que se buscó: solo va en la dirección de Buscar
+export function hashDeLugar({ seccion, termino }) {
+    return seccion === "buscar" && termino ? `#/buscar/${encodeURIComponent(termino)}` : `#/${seccion}`;
 }
 
 // null si la dirección no es la de una sección
-export function seccionDesdeHash(hash) {
-    return SECCIONES.find(({ seccion }) => hashDeSeccion(seccion) === hash)?.seccion ?? null;
+export function lugarDesdeHash(hash) {
+    const busqueda = hash.match(/^#\/buscar\/([^/]+)$/);
+    if (busqueda) return { seccion: "buscar", termino: decodificar(busqueda[1]).trim() };
+    const seccion = SECCIONES.find(({ seccion }) => `#/${seccion}` === hash)?.seccion;
+    return seccion == null ? null : { seccion, termino: "" };
 }
 
-export function tituloDeSeccion(seccion) {
-    const nombre = SECCIONES.find(s => s.seccion === seccion)?.nombre;
+// Una dirección escrita a mano o cortada puede no poder leerse
+function decodificar(texto) {
+    try {
+        return decodeURIComponent(texto);
+    } catch {
+        return "";
+    }
+}
+
+export function hashDeReceta(id) {
+    return `#/receta/${id}`;
+}
+
+// El id como string, o null
+export function recetaDesdeHash(hash) {
+    return hash.match(/^#\/receta\/(\d+)$/)?.[1] ?? null;
+}
+
+// `receta` es el título de la que está abierta, si hay
+export function tituloDeLugar({ seccion, termino }, receta) {
+    const nombre = receta ?? (seccion === "buscar" && termino ? `Buscar: ${termino}` : SECCIONES.find(s => s.seccion === seccion)?.nombre);
     return nombre == null ? "Mealify" : `${nombre} · Mealify`;
 }

@@ -16,8 +16,8 @@ function resumir({ id, title, image, imageType, dishTypes, readyInMinutes, prepa
     return { id, title, image, imageType, dishTypes, readyInMinutes, preparationMinutes, cookingMinutes, macros: extraerMacros(nutrition) };
 }
 
-// Cuántas recetas hay y las diez que siguen a `desde`. Además del texto acepta `sin` (alergias), `dieta` y
-// `excluir` (ingredientes), separados por comas. Con filtros, el texto puede faltar
+// Cuántas recetas hay y las diez que siguen a `desde`. Además del texto acepta `sin` (alergias), `dieta`,
+// `excluir` (ingredientes), `tiempo` y `comida`; las listas, separadas por comas. Con filtros, el texto puede faltar
 export default async function handler(req, res) {
     const { query } = req.query;
     const desde = Math.min(Math.max(Math.trunc(Number(req.query.desde)) || 0, 0), DESDE_MAXIMO);

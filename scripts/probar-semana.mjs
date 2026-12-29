@@ -2,7 +2,7 @@
 // "Vaciar el plan" se pueda deshacer.
 // Uso: node scripts/probar-semana.mjs
 import assert from "node:assert/strict";
-import { claveDeSemana, comidaEnFrase, contarRecetas, describirComida, diaDeHoy, diaSiguiente, fechasDeLaSemana, nombreDeSemana, rangoDeSemana, semanaAlVolver, semanasDelMes, sugerirFranja, sumarSemanas, ultimaSemanaConRecetas } from "../src/lib/semana.js";
+import { claveDeSemana, comidaEnFrase, contarRecetas, describirComida, diaDeHoy, diaSiguiente, fechasDeLaSemana, nombreDeSemana, rangoDeSemana, semanaAlVolver, semanasDelMes, siguienteLibre, sugerirFranja, sumarSemanas, ultimaSemanaConRecetas } from "../src/lib/semana.js";
 import { asignarReceta, crearPlanVacio, getCompras, getPlan, getPlanes, guardarCompras, guardarPlan, pasarAPlanesPorSemana, pasarCompras, borrarCompras, toggleCompra } from "../src/lib/storage.js";
 
 const guardado = new Map();
@@ -143,6 +143,22 @@ caso("la última semana con recetas, aunque haya semanas vacías en el medio", (
     assert.equal(ultimaSemanaConRecetas(getPlanes(), "2026-11-30"), null);
     assert.equal(contarRecetas(getPlanes()["2026-12-07"]), 1);
     assert.equal(contarRecetas(undefined), 0);
+});
+
+caso("la próxima comida libre de la semana, sin merienda ni colaciones", () => {
+    const plan = structuredClone(getPlan("2030-01-07"));
+    const desde = (dia, franja) => {
+        const libre = siguienteLibre(plan, { semana: SEMANA, dia, franja });
+        return libre && [libre.semana, libre.dia, libre.franja];
+    };
+    assert.deepEqual(desde("martes", "almuerzo"), [SEMANA, "martes", "cena"]);
+    assert.deepEqual(desde("martes", "merienda"), [SEMANA, "martes", "cena"]);
+    assert.deepEqual(desde("martes", "colaciones"), [SEMANA, "miercoles", "desayuno"]);
+    plan.martes.cena = [receta("1")];
+    plan.miercoles.desayuno = [receta("2")];
+    assert.deepEqual(desde("martes", "almuerzo"), [SEMANA, "miercoles", "almuerzo"]);
+    // No vuelve a los días que ya pasaron ni sigue en otra semana
+    assert.equal(desde("domingo", "cena"), null);
 });
 
 // ---------- Lo guardado antes de tener semanas ----------
