@@ -26,7 +26,7 @@ const ESTA = "2026-12-28";
 const PROXIMA = "2027-01-04";
 const item = (id, porciones = 1) => ({ id, porciones });
 const banana = { id: "simple:banana", porciones: 2, simple: { nombre: "Banana", calorias: 105, proteinas: 1.3, grasas: 0.4, carbohidratos: 27 } };
-const vacios = () => ({ favoritos: [], planes: {}, compras: {}, personas: 1, perfil: null, perfilOmitido: false, pesos: [] });
+const vacios = () => ({ favoritos: [], planes: {}, compras: {}, personas: 1, perfil: null, perfilOmitido: false, pesos: [], alergias: [] });
 
 // Un plan con esas recetas: { lunes: { cena: ["10"] } }
 function planCon(comidas) {
@@ -43,6 +43,7 @@ function completos() {
     datos.planes[ESTA] = planCon({ lunes: { cena: ["10", item("30", 2), "20"] }, domingo: { desayuno: ["10"] } });
     datos.compras[ESTA] = { marcadas: ["huevo", "pollo, sin piel"], ocultas: ["sal \"fina\""] };
     datos.personas = 3;
+    datos.alergias = ["lacteos", "mani"];
     datos.pesos = [{ fecha: "2026-10-01", kg: 80 }, { fecha: "2026-11-01", kg: 78.5 }];
     datos.perfil = { sexo: "mujer", edad: 30, altura: 165, peso: 78.5, actividad: "ligera", meta: "bajar", reparto: { proteinaPorKg: 2, grasasPct: 30 } };
     return datos;
@@ -73,6 +74,7 @@ await caso("cuenta nueva (sin fila de perfil) y propiedades en otro orden", () =
     const filas = filasDesdeLocal(completos());
     const desordenadas = clonar(filas);
     desordenadas.perfiles[0].reparto = { grasasPct: 30, proteinaPorKg: 2 };
+    desordenadas.perfiles[0].alergias = ["mani", "lacteos"];
     desordenadas.favoritos[0].receta = Object.fromEntries(Object.entries(filas.favoritos[0].receta).reverse());
     assert.deepEqual(diferencias(filasDesdeCuenta(desordenadas), filas), []);
 });
@@ -106,6 +108,14 @@ await caso("perfil incompleto en la cuenta: no se muestra ni se pisa", () => {
     const datos = localDesdeFilas(filas);
     assert.equal(datos.perfil, null);
     assert.deepEqual(diferencias(filas, filasDesdeLocal(datos, filas)), []);
+});
+
+await caso("alergias: se guardan solas, y sin perfil también", () => {
+    const antes = filasDesdeLocal(completos());
+    assert.deepEqual(diferencias(antes, filasDesdeLocal({ ...completos(), alergias: ["mani"] }, antes)), [{ tabla: "perfiles", accion: "poner", filas: [{ alergias: ["mani"] }] }]);
+    const solas = { ...vacios(), alergias: ["soja"] };
+    assert.deepEqual(localDesdeFilas(filasDesdeLocal(solas)), solas);
+    assert.equal(tieneDatos(filasDesdeLocal(solas)), true);
 });
 
 await caso("mover una receta cambia una sola fila", () => {
@@ -494,6 +504,30 @@ await caso("sin semanas distintas no hay plan para elegir: solo informa", () => 
     assert.equal(conCuentaSinPlan.perdidas.compras, 0);
 });
 
+await caso("alergias: al entrar se juntan las de los dos lados, sin perder ninguna", async () => {
+    for (const [enDispositivo, enCuenta, juntas] of [
+        [["mani"], ["gluten"], ["gluten", "mani"]],
+        [["mani"], [], ["mani"]],
+        [[], ["gluten"], ["gluten"]],
+        [["gluten"], ["gluten", "soja"], ["gluten", "soja"]],
+    ]) {
+        const cuenta = crearCuenta({ ...vacios(), favoritos: [receta(1)], alergias: enCuenta });
+        const d = crearDispositivo(cuenta, { ...vacios(), favoritos: [receta(1)], alergias: enDispositivo });
+        await d.migrador.empezar("ana");
+        await d.sinc.terminar();
+        assert.deepEqual([d.pregunta, d.datos.alergias, cuenta.datos().alergias], [null, juntas, juntas]);
+    }
+    // También si hay que elegir un plan, con cualquiera de los dos
+    for (const plan of ["cuenta", "dispositivo"]) {
+        const cuenta = crearCuenta({ ...deLaCuenta(), alergias: ["gluten"] });
+        const d = crearDispositivo(cuenta, completos());
+        await d.migrador.empezar("ana");
+        await d.migrador.elegir(plan);
+        await d.sinc.terminar();
+        assert.deepEqual([d.datos.alergias, cuenta.datos().alergias], [["gluten", "lacteos", "mani"], ["gluten", "lacteos", "mani"]]);
+    }
+});
+
 await caso("semanas que están en un solo lado: se suman sin preguntar", async () => {
     const enCuenta = { ...vacios(), planes: { [PASADA]: planCon({ lunes: { cena: ["1"] } }) }, compras: { [PASADA]: { marcadas: ["pan"], ocultas: [] } } };
     const enDispositivo = { ...vacios(), planes: { [PROXIMA]: planCon({ martes: { cena: ["2"] } }) }, compras: { [PROXIMA]: { marcadas: ["arroz"], ocultas: [] } } };
@@ -538,7 +572,8 @@ await caso("lo guardado en el dispositivo, en palabras", () => {
     // Los favoritos solos siempre se suman: no hay nada que avisar
     const siYaTiene = " Si ya tiene datos, te avisamos antes de borrar algo.";
     assert.equal(describirGuardado(vacios()), "");
-    assert.equal(describirGuardado(completos()), `Tenés 3 favoritos, un plan, 2 registros de peso y tu perfil guardados acá. Entrá y los pasamos a tu cuenta.${siYaTiene}`);
+    assert.equal(describirGuardado({ ...vacios(), alergias: ["mani"] }), "Tenés tus alergias guardadas acá. Entrá y las pasamos a tu cuenta.");
+    assert.equal(describirGuardado(completos()), `Tenés 3 favoritos, un plan, 2 registros de peso, tu perfil y tus alergias guardados acá. Entrá y los pasamos a tu cuenta.${siYaTiene}`);
     assert.equal(describirGuardado({ ...vacios(), planes: completos().planes }), `Tenés un plan guardado acá. Entrá y lo pasamos a tu cuenta.${siYaTiene}`);
     assert.equal(describirGuardado({ ...vacios(), favoritos: [receta(1)] }), "Tenés 1 favorito guardado acá. Entrá y lo pasamos a tu cuenta.");
     assert.equal(describirGuardado({ ...vacios(), favoritos: [receta(1), receta(2)] }), "Tenés 2 favoritos guardados acá. Entrá y los pasamos a tu cuenta.");
@@ -620,9 +655,9 @@ await caso("seguir con el plan de la cuenta", async () => {
     assert.deepEqual([d.datos, d.dueno], [completos(), null]);
     await d.migrador.elegir("cuenta");
     await d.sinc.terminar();
-    const esperado = { ...deLaCuenta(), favoritos: sumados() };
+    const esperado = { ...deLaCuenta(), favoritos: sumados(), alergias: completos().alergias };
     assert.deepEqual([d.datos, cuenta.datos()], [esperado, esperado]);
-    assert.deepEqual([d.pregunta, d.dueno, cuenta.guardados], [null, "ana", ["poner favoritos"]]);
+    assert.deepEqual([d.pregunta, d.dueno, cuenta.guardados], [null, "ana", ["poner perfiles", "poner favoritos"]]);
 });
 
 await caso("seguir con el plan del dispositivo: viaja con sus compras y el resto es de la cuenta", async () => {
@@ -632,9 +667,9 @@ await caso("seguir con el plan del dispositivo: viaja con sus compras y el resto
     await d.migrador.elegir("dispositivo");
     await d.sinc.terminar();
     const { planes, compras } = completos();
-    const esperado = { ...deLaCuenta(), favoritos: sumados(), planes, compras };
+    const esperado = { ...deLaCuenta(), favoritos: sumados(), alergias: completos().alergias, planes, compras };
     assert.deepEqual([d.datos, cuenta.datos()], [esperado, esperado]);
-    assert.deepEqual(cuenta.guardados, ["poner favoritos", "reemplazarPlan"]);
+    assert.deepEqual(cuenta.guardados, ["poner perfiles", "poner favoritos", "reemplazarPlan"]);
 });
 
 await caso("si solo difieren los favoritos se suman sin preguntar", async () => {

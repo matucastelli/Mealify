@@ -1,5 +1,6 @@
 // Pasa los datos de la forma de localStorage a las filas de las tablas y al revés, y compara
 // dos versiones para saber qué cambió (funciones puras, sin React, storage ni red).
+import { ordenarAlergias } from "./alergias.js";
 import { DIAS, FRANJAS } from "./constantes.js";
 import { claveIngrediente } from "./ingredientes.js";
 import { crearPlanVacio } from "./storage.js";
@@ -12,7 +13,7 @@ const CAMPOS_SIMPLE = ["nombre", "calorias", "proteinas", "grasas", "carbohidrat
 // `clave`: columnas que identifican la fila dentro de la cuenta (el perfil es una sola).
 // `orden`: cómo se piden. No puede haber empates: si son muchas, se traen en varias partes
 export const TABLAS = {
-    perfiles: { clave: [], columnas: [...CAMPOS_PERFIL, "personas", "perfil_omitido"], orden: [] },
+    perfiles: { clave: [], columnas: [...CAMPOS_PERFIL, "personas", "perfil_omitido", "alergias"], orden: [] },
     favoritos: { clave: ["receta_id"], columnas: ["receta_id", "receta"], orden: ["creado", "receta_id"] },
     plan: {
         clave: ["semana", "dia", "franja", "receta_id"],
@@ -27,6 +28,7 @@ const PERFIL_VACIO = {
     ...Object.fromEntries(CAMPOS_PERFIL.map(campo => [campo, null])),
     personas: 1,
     perfil_omitido: false,
+    alergias: [],
 };
 
 const FILAS_VACIAS = { perfiles: [PERFIL_VACIO], favoritos: [], plan: [], compras: [], pesos: [] };
@@ -59,7 +61,7 @@ export function filasDesdeCuenta(tablas) {
     return {
         ...tablas,
         perfiles: tablas.perfiles.length > 0
-            ? tablas.perfiles.map(fila => ({ ...fila, reparto: ordenarReparto(fila.reparto) }))
+            ? tablas.perfiles.map(fila => ({ ...fila, reparto: ordenarReparto(fila.reparto), alergias: ordenarAlergias(fila.alergias ?? []) }))
             : [PERFIL_VACIO],
         favoritos: tablas.favoritos.map(fila => ({ ...fila, receta: elegir(fila.receta, CAMPOS_RECETA) })),
         plan: tablas.plan.map(fila => ({ ...fila, simple: ordenarSimple(fila.simple) })),
@@ -128,7 +130,7 @@ const esConocida = ({ dia, franja }) => DIAS.some(d => d.valor === dia) && FRANJ
 
 // `previas` son las últimas filas conocidas: de ahí sale el orden de las recetas del plan
 export function filasDesdeLocal(datos, previas = FILAS_VACIAS) {
-    const { favoritos, planes, compras, personas, perfil, perfilOmitido, pesos } = datos;
+    const { favoritos, planes, compras, personas, perfil, perfilOmitido, pesos, alergias } = datos;
 
     // El perfil nunca se borra desde la app: si acá no está, queda como estaba en la cuenta.
     // El peso no va: es el último de `pesos`
@@ -152,7 +154,7 @@ export function filasDesdeLocal(datos, previas = FILAS_VACIAS) {
     const desconocidas = previas.plan.filter(fila => !esConocida(fila));
 
     return {
-        perfiles: [{ ...camposPerfil, personas, perfil_omitido: perfilOmitido }],
+        perfiles: [{ ...camposPerfil, personas, perfil_omitido: perfilOmitido, alergias }],
         favoritos: favoritos.map(receta => ({ receta_id: String(receta.id), receta: elegir(receta, CAMPOS_RECETA) })),
         plan: [...filasPlan, ...desconocidas],
         compras: Object.entries(compras).flatMap(([semana, { marcadas, ocultas }]) => [
@@ -195,6 +197,7 @@ export function localDesdeFilas({ perfiles: [fila], favoritos, plan, compras, pe
             : { sexo, edad, altura, peso: pesosLocales.at(-1).kg, actividad, meta, reparto },
         perfilOmitido: fila.perfil_omitido,
         pesos: pesosLocales,
+        alergias: fila.alergias,
     };
 }
 
@@ -232,5 +235,5 @@ export function aplicarCambio(filas, { tabla, accion, filas: cambiadas }) {
 
 // Personas y "Ahora no" no cuentan: no vale la pena preguntar qué hacer con eso
 export function tieneDatos({ perfiles: [perfil], favoritos, plan, compras, pesos }) {
-    return perfil.sexo != null || [favoritos, plan, compras, pesos].some(filas => filas.length > 0);
+    return perfil.sexo != null || perfil.alergias.length > 0 || [favoritos, plan, compras, pesos].some(filas => filas.length > 0);
 }

@@ -7,6 +7,8 @@ delete process.env.DEEPL_KEY;
 // Como en producción: sin leer ni escribir mocks
 process.env.VERCEL_ENV = "production";
 
+const { ALERGIAS } = await import("../src/lib/alergias.js");
+const { agregarIngrediente, conAlergias, DIETAS, filtrosElegidos, limpiarIngrediente, MAXIMO_INGREDIENTES, parametrosDeFiltros, repartirAlergias, SIN_FILTROS } = await import("../src/lib/filtros.js");
 const { separarDieta } = await import("../api/_lib/dietas.js");
 const { default: buscar } = await import("../api/buscar.js");
 
@@ -46,14 +48,14 @@ await caso("la dieta sale del texto", () => {
 });
 
 async function pedido(query) {
-    let direccion;
+    let direccion = null;
     axios.defaults.adapter = async config => {
         direccion = new URL(config.url);
         return { status: 200, statusText: "OK", headers: {}, config, data: { totalResults: 1, results: [{ id: 1, title: "Rice", cookingMinutes: 20, vegan: true, readyInMinutes: 45 }] } };
     };
     const respuesta = { setHeader() {}, status(codigo) { this.codigo = codigo; return this; }, json(datos) { this.datos = datos; return this; } };
     await buscar({ query }, respuesta);
-    return { parametros: Object.fromEntries(direccion.searchParams), ...respuesta };
+    return { parametros: direccion && Object.fromEntries(direccion.searchParams), ...respuesta };
 }
 
 await caso("el filtro llega a Spoonacular, y la búsqueda traducida también", async () => {
@@ -67,6 +69,65 @@ await caso("solo la dieta va sin texto, y sin dieta no hay filtros", async () =>
     assert.deepEqual(Object.keys((await pedido({ query: "Vegano" })).parametros), ["diet", "number", "offset", "addRecipeNutrition", "apiKey"]);
     assert.equal((await pedido({ query: "Pollo" })).parametros.query, "chicken");
     assert.equal((await pedido({ query: "Pollo" })).parametros.diet, undefined);
+});
+
+// Como lo arma la app: { ...filtros } y las alergias propias
+const pedirCon = (query, filtros, propias = []) => pedido({ query, desde: "0", ...Object.fromEntries(new URLSearchParams(parametrosDeFiltros({ ...SIN_FILTROS, ...filtros }, propias))) });
+
+await caso("cada alergia y cada dieta de los botones llega a Spoonacular", async () => {
+    const esperadas = { gluten: "gluten", lacteos: "dairy", huevo: "egg", mani: "peanut", "frutos-secos": "tree nut", mariscos: "shellfish", pescado: "seafood", soja: "soy", sesamo: "sesame" };
+    assert.deepEqual(ALERGIAS.map(alergia => alergia.valor), Object.keys(esperadas));
+    for (const [valor, ingles] of Object.entries(esperadas)) assert.equal((await pedirCon("pollo", {}, [valor])).parametros.intolerances, ingles);
+    assert.equal((await pedirCon("pollo", {}, ["pescado"])).parametros.excludeIngredients, "fish");
+    assert.match((await pedirCon("pollo", {}, ["lacteos"])).parametros.excludeIngredients, /cream of mushroom soup/);
+    const dietas = [];
+    for (const { valor } of DIETAS) dietas.push((await pedirCon("", { dieta: valor })).parametros.diet);
+    assert.deepEqual(dietas, ["vegetarian", "vegan", "ketogenic"]);
+});
+
+await caso("todos los filtros juntos, con los del texto y sin repetir", async () => {
+    const { parametros } = await pedirCon("pollo sin huevo", { dieta: "keto", ingredientes: ["cebolla", "ajo"] }, ["mani", "huevo", "pescado"]);
+    assert.deepEqual(parametros, {
+        query: "chicken", intolerances: "egg,peanut,seafood", diet: "ketogenic", excludeIngredients: "fish,garlic,onion",
+        number: "10", offset: "0", addRecipeNutrition: "true", apiKey: "clave-de-prueba",
+    });
+});
+
+await caso("un filtro que no se puede aplicar da error: nunca se ignora", async () => {
+    for (const query of [{ sin: "kiwi" }, { sin: "mani,constructor" }, { dieta: "paleo" }, { excluir: "x".repeat(41) }, { excluir: Array(11).fill("ajo").join() }]) {
+        const { codigo, parametros } = await pedido({ query: "pollo", ...query });
+        assert.deepEqual([codigo, parametros], [400, null], JSON.stringify(query));
+    }
+    // Sin traducción no se sacaría nada
+    const error = console.error;
+    console.error = () => {};
+    const { codigo, parametros } = await pedirCon("pollo", { ingredientes: ["cúrcuma"] });
+    console.error = error;
+    assert.deepEqual([codigo, parametros], [500, null]);
+});
+
+await caso("alergias propias y las de otra persona", () => {
+    const propias = ["lacteos", "mani"];
+    assert.deepEqual(repartirAlergias(SIN_FILTROS, propias), { aplicadas: propias, propias, ignoradas: [], sumadas: [] });
+    const paraOtro = conAlergias(SIN_FILTROS, ["mani", "gluten"], propias);
+    assert.deepEqual(repartirAlergias(paraOtro, propias), { aplicadas: ["gluten", "mani"], propias: ["mani"], ignoradas: ["lacteos"], sumadas: ["gluten"] });
+    // Las propias no cuentan como filtro elegido, y al volver a ellas se siguen las de Mi progreso
+    const [gluten, ...otros] = filtrosElegidos(paraOtro, propias);
+    assert.deepEqual([gluten.texto, otros], ["Sin gluten (TACC)", []]);
+    assert.deepEqual(gluten.sinEsto.alergias, ["mani"]);
+    assert.equal(conAlergias(paraOtro, ["mani", "lacteos"], propias).alergias, null);
+    assert.equal(parametrosDeFiltros(SIN_FILTROS, []), "");
+});
+
+await caso("ingredientes escritos de cualquier forma", () => {
+    for (const [escrito, limpio] of [["  Sin Cebolla ", "cebolla"], ["queso,  crema", "queso crema"], ["Ají", "ají"], [" ,, ", ""], ["12", ""], ["sin", "sin"], ["a".repeat(60), "a".repeat(40)]]) assert.equal(limpiarIngrediente(escrito), limpio);
+    const lista = ["ajo"];
+    assert.equal(agregarIngrediente(lista, "AJO"), lista);
+    const llena = Array.from({ length: MAXIMO_INGREDIENTES }, (_, i) => `uno ${i}`);
+    assert.equal(agregarIngrediente(llena, "ajo"), llena);
+    // El orden en que se cargan no cambia la dirección
+    const con = ingredientes => parametrosDeFiltros({ ...SIN_FILTROS, ingredientes }, []);
+    assert.equal(con(["cebolla", "ajo"]), con(["ajo", "cebolla"]));
 });
 
 console.log(fallas === 0 ? "\nTodo bien" : `\n${fallas} caso(s) con fallas`);

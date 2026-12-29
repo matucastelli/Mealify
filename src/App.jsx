@@ -3,7 +3,8 @@ import { buscarRecetas, obtenerRecetasRandom } from "./lib/api.js";
 import { leerReceta, obtenerRecetaCacheada } from "./lib/cacheRecetas.js";
 import { armarListaCompras, porcionesEnElPlan } from "./lib/listaCompras.js";
 import { porcionesACocinar } from "./lib/porciones.js";
-import { crearPlanVacio } from "./lib/storage.js";
+import { parametrosDeFiltros, filtrosElegidos, repartirAlergias, SIN_FILTROS } from "./lib/filtros.js";
+import { crearPlanVacio, getAlergias } from "./lib/storage.js";
 import { comidaEnFrase, contarRecetas, describirCantidad, diaDeHoy, diaSiguiente, rangoDeSemana, sugerirFranja, ultimaSemanaConRecetas } from "./lib/semana.js";
 import { esSimple, nombreSimple } from "./lib/simples.js";
 import { CLAVE_SESION, cuentasPrendidas } from "./lib/supabase.js";
@@ -15,6 +16,7 @@ import { usePlanSemanal } from "./hooks/usePlanSemanal.js";
 import { useSemana } from "./hooks/useSemana.js";
 import { useCompras } from "./hooks/useCompras.js";
 import { useRecetasDetalle } from "./hooks/useRecetasDetalle.js";
+import { useAlergias } from "./hooks/useAlergias.js";
 import { usePerfil } from "./hooks/usePerfil.js";
 import { useNavegacion } from "./hooks/useNavegacion.js";
 import { useSesion } from "./hooks/useSesion.js";
@@ -30,6 +32,7 @@ import Bienvenida from "./components/Bienvenida.jsx";
 import ModalReceta from "./components/ModalReceta.jsx";
 import ModalAsignar from "./components/ModalAsignar.jsx";
 import ModalElegirReceta from "./components/ModalElegirReceta.jsx";
+import ModalFiltros from "./components/ModalFiltros.jsx";
 import ModalSimple from "./components/ModalSimple.jsx";
 import ModalIngreso from "./components/ModalIngreso.jsx";
 import ModalContrasena from "./components/ModalContrasena.jsx";
@@ -41,13 +44,23 @@ import InvitacionCuenta from "./components/InvitacionCuenta.jsx";
 import Aviso from "./components/Aviso.jsx";
 import Cortina from "./components/Cortina.jsx";
 
+const CANTIDAD_INICIAL = 4;
+
+// Las recetas al azar no se pueden pedir sin una alergia. Son las primeras de una búsqueda sin texto: cambian
+// cada día y la CDN las guarda, así casi no gastan cuota
+async function cargarInicialesSin(alergias) {
+    const desde = (new Date().getDate() % 5) * 10;
+    const { recetas } = await buscarRecetas("", desde, parametrosDeFiltros(SIN_FILTROS, alergias));
+    return recetas.slice(0, CANTIDAD_INICIAL);
+}
+
 async function cargarRecetasIniciales() {
     const claveCache = "recetasIniciales";
     const recetasGuardadas = JSON.parse(sessionStorage.getItem(claveCache) ?? "[]");
     if (recetasGuardadas.length > 0) {
         return recetasGuardadas;
     }
-    const recetasRandoms = await obtenerRecetasRandom(4);
+    const recetasRandoms = await obtenerRecetasRandom(CANTIDAD_INICIAL);
     // Si la API no devolvió nada no se guarda la lista vacía, así se reintenta en la próxima carga
     if (recetasRandoms.length > 0) {
         sessionStorage.setItem(claveCache, JSON.stringify(recetasRandoms));
@@ -55,16 +68,21 @@ async function cargarRecetasIniciales() {
     return recetasRandoms;
 }
 
-// Se piden apenas carga la página, mientras el usuario todavía está en la landing
-let promesaRecetasIniciales = cargarRecetasIniciales();
-// Evita el aviso de "promesa rechazada sin manejar" si falla antes de que alguien la espere
-promesaRecetasIniciales.catch(() => {});
+const recetasIniciales = new Map();
 
-// Si el pedido anterior falló, se vuelve a intentar
-function obtenerRecetasIniciales() {
-    promesaRecetasIniciales = promesaRecetasIniciales.catch(cargarRecetasIniciales);
-    return promesaRecetasIniciales;
+// Un pedido por cada lista de alergias. Si el anterior falló, se vuelve a intentar
+function obtenerRecetasIniciales(alergias) {
+    const clave = alergias.join();
+    const cargar = () => alergias.length > 0 ? cargarInicialesSin(alergias) : cargarRecetasIniciales();
+    const promesa = recetasIniciales.get(clave)?.catch(cargar) ?? cargar();
+    // Evita el aviso de "promesa rechazada sin manejar" si falla antes de que alguien la espere
+    promesa.catch(() => {});
+    recetasIniciales.set(clave, promesa);
+    return promesa;
 }
+
+// Se piden apenas carga la página, mientras el usuario todavía está en la landing
+obtenerRecetasIniciales(getAlergias());
 
 // Al volver de la página de Google, o con una sesión guardada, se abre directo la app, sin pasar
 // por la portada
@@ -90,7 +108,12 @@ export default function App() {
     // Una comida del plan es siempre { semana, dia, franja }.
     // Comida para la que se busca, si se llegó desde "+ Agregar" del plan, o null
     const [destinoBusqueda, setDestinoBusqueda] = useState(null);
+    // Filtros de Buscar: no se guardan, valen hasta cerrar la app
+    const [filtros, setFiltros] = useState(SIN_FILTROS);
+    const [filtrosAbiertos, setFiltrosAbiertos] = useState(false);
     const ultimaBusqueda = useRef(0);
+    // Filtros y alergias con los que se pidió lo que se ve en Buscar
+    const pedidoCon = useRef(null);
 
     const [recetaDetalle, setRecetaDetalle] = useState(null);
     const [porcionesDetalle, setPorcionesDetalle] = useState(null);
@@ -138,6 +161,7 @@ export default function App() {
     const { planes, plan, asignar, eliminar, restaurar: restaurarEnPlan, mover, elegirPorciones, reemplazar: reemplazarPlan } = usePlanSemanal(semana);
     const { marcadas, ocultas, personas, alternarCompra, pasar: pasarCompras, mostrar, borrar: borrarCompras, reponer, cambiarPersonas, revisar: revisarCompras, faltaMas, volverATildar } = useCompras(usuario?.id, semana);
     const { perfil, objetivo, pesos, omitido, guardar: guardarPerfil, cargarPeso, borrarPeso, omitir: omitirPerfil } = usePerfil();
+    const { alergias, alternar: alternarAlergia } = useAlergias();
 
     const enElPlan = porcionesEnElPlan(plan);
     // Sin cuenta el plan no se ve: no hace falta pedir sus recetas
@@ -170,12 +194,13 @@ export default function App() {
         if (faltan != null) avisarFaltantes(faltan);
     });
 
-    async function mostrarRecetasIniciales() {
+    async function mostrarRecetasIniciales(conFiltros = filtros) {
         const idBusqueda = ++ultimaBusqueda.current;
+        pedidoCon.current = parametrosDeFiltros(conFiltros, alergias);
         setEstadoBusqueda("inicial");
         try {
-            const recetasIniciales = await obtenerRecetasIniciales();
-            if (idBusqueda === ultimaBusqueda.current) setRecetas(recetasIniciales);
+            const iniciales = await obtenerRecetasIniciales(repartirAlergias(conFiltros, alergias).aplicadas);
+            if (idBusqueda === ultimaBusqueda.current) setRecetas(iniciales);
         } catch (error) {
             if (idBusqueda !== ultimaBusqueda.current) return;
             setRecetas([]);
@@ -192,6 +217,14 @@ export default function App() {
         mostrarRecetasIniciales();
         if (faseCortina == null) ofrecerPrimerosDatos();
     }, [mostrarApp]);
+
+    // Cambiaron las alergias propias (en Mi progreso, o llegaron con la cuenta): lo que se ve en Buscar puede
+    // tener algo que ya no va. Se espera a volver ahí, así tocar varias seguidas es un solo pedido
+    const pedidoActual = parametrosDeFiltros(filtros, alergias);
+    useEffect(() => {
+        if (!appAbierta.current || seccionActiva !== "buscar" || pedidoCon.current === pedidoActual) return;
+        actualizarBusqueda(terminoBuscado);
+    }, [pedidoActual, seccionActiva]);
 
     // La primera vez se piden los datos para el objetivo (se puede saltear). Con cuentas, después
     // de entrar
@@ -212,7 +245,7 @@ export default function App() {
     // pudo guardar el "Ahora no", no insiste
     const bienvenidaOfrecidaA = useRef(null);
     const hayVentana = ventanaCuenta != null || migracion != null || modalRecetaAbierto
-        || recetaParaAsignar != null || movimiento != null || franjaParaAgregar != null || vaciado != null || calendario != null;
+        || recetaParaAsignar != null || movimiento != null || franjaParaAgregar != null || vaciado != null || calendario != null || filtrosAbiertos;
     const puedeSeguir = cargada && mostrarApp && faseCortina == null && !hayVentana && !bienvenidaAbierta;
     const faltaPerfil = perfil == null && !omitido;
     useEffect(() => {
@@ -255,21 +288,25 @@ export default function App() {
         setVaciado(null);
         setCalendario(null);
         setDestinoBusqueda(null);
+        setFiltros(SIN_FILTROS);
+        setFiltrosAbiertos(false);
         elegirSemana(actual);
         // Un "Deshacer" de antes escribiría en el dispositivo datos de la cuenta que se cerró
         setAviso(actual => actual?.accion ? null : actual);
     }, [sinCuenta]);
 
-    async function buscar(texto) {
+    // Sin texto se puede buscar solo con los filtros
+    async function buscar(texto, conFiltros = filtros) {
         const termino = texto.trim();
-        if (termino === "") return;
+        if (termino === "" && filtrosElegidos(conFiltros, alergias).length === 0) return;
         // Si llega la respuesta de una búsqueda vieja (o ya se volvió al inicio), se descarta
         const idBusqueda = ++ultimaBusqueda.current;
+        pedidoCon.current = parametrosDeFiltros(conFiltros, alergias);
         setMostrarSugerencias(false);
         setTerminoBuscado(termino);
         setEstadoBusqueda("buscando");
         try {
-            const resultado = await buscarRecetas(termino);
+            const resultado = await buscarRecetas(termino, 0, pedidoCon.current);
             if (idBusqueda !== ultimaBusqueda.current) return;
             setRecetas(resultado.recetas);
             setTotalBusqueda(resultado.total);
@@ -288,7 +325,7 @@ export default function App() {
         const idBusqueda = ultimaBusqueda.current;
         setCargandoMas(true);
         try {
-            const resultado = await buscarRecetas(terminoBuscado, recetas.length);
+            const resultado = await buscarRecetas(terminoBuscado, recetas.length, pedidoCon.current);
             if (idBusqueda !== ultimaBusqueda.current) return false;
             const nuevas = resultado.recetas.filter(({ id }) => !recetas.some(receta => receta.id === id));
             setRecetas([...recetas, ...nuevas]);
@@ -647,13 +684,32 @@ export default function App() {
 
     function volverAlInicio() {
         irA("buscar");
-        limpiarBusqueda();
+        setTextoBusqueda("");
+        setFiltros(SIN_FILTROS);
+        actualizarBusqueda("", SIN_FILTROS);
     }
 
     function limpiarBusqueda() {
         setTextoBusqueda("");
+        actualizarBusqueda("");
+    }
+
+    // Busca con ese texto y esos filtros o, si no hay ninguno, vuelve a las recetas del principio
+    function actualizarBusqueda(texto, conFiltros = filtros) {
+        if (texto.trim() !== "" || filtrosElegidos(conFiltros, alergias).length > 0) {
+            buscar(texto, conFiltros);
+            return;
+        }
         setMostrarSugerencias(true);
-        mostrarRecetasIniciales();
+        setTerminoBuscado("");
+        setRecetas([]);
+        mostrarRecetasIniciales(conFiltros);
+    }
+
+    function cambiarFiltros(nuevos) {
+        setFiltros(nuevos);
+        setFiltrosAbiertos(false);
+        actualizarBusqueda(textoBusqueda, nuevos);
     }
 
     // Favoritos guarda la misma forma que traen los resultados de búsqueda, no la receta
@@ -764,6 +820,10 @@ export default function App() {
                     total={totalBusqueda}
                     cargandoMas={cargandoMas}
                     onVerMas={verMasRecetas}
+                    filtros={filtros}
+                    alergias={alergias}
+                    onAbrirFiltros={() => setFiltrosAbiertos(true)}
+                    onCambiarFiltros={cambiarFiltros}
                     destino={destinoBusqueda}
                     onCancelarDestino={() => setDestinoBusqueda(null)}
                     onReintentar={reintentarBusqueda}
@@ -773,13 +833,14 @@ export default function App() {
                 />
                 {sinCuenta ? (
                     seccionActiva !== "buscar" && (
-                        <InvitacionCuenta seccion={seccionActiva} datos={{ favoritos, planes, pesos, perfil }} onEntrar={pedirIngreso} />
+                        <InvitacionCuenta seccion={seccionActiva} datos={{ favoritos, planes, pesos, perfil, alergias }} onEntrar={pedirIngreso} />
                     )
                 ) : (
                     <>
                         <Favoritos
                             oculto={seccionActiva !== "favoritos"}
                             favoritos={favoritos}
+                            alergias={alergias}
                             destino={destinoBusqueda}
                             onCancelarDestino={() => setDestinoBusqueda(null)}
                             idCargandoDetalle={idCargandoDetalle}
@@ -839,6 +900,8 @@ export default function App() {
                             perfil={perfil}
                             objetivo={objetivo}
                             pesos={pesos}
+                            alergias={alergias}
+                            onAlternarAlergia={alternarAlergia}
                             onGuardar={guardarPerfil}
                             onCargarPeso={cargarPeso}
                             onBorrarPeso={borrarPeso}
@@ -851,12 +914,16 @@ export default function App() {
             <ModalReceta
                 abierto={modalRecetaAbierto}
                 receta={recetaDetalle}
+                alergias={alergias}
                 porcionesPlan={porcionesDetalle && porcionesACocinar(porcionesDetalle, personas, recetaDetalle?.macros?.calorias)}
                 esFavorito={favoritos.some(fav => fav.id === recetaDetalle?.id)}
                 onToggleFavorito={sinCuenta ? () => pedirIngresoPara("favorito")(recetaDetalle) : alternarFavoritoDetalle}
                 onAgregarPlan={sinCuenta ? () => pedirIngresoPara("plan")(recetaDetalle) : agregarAlPlanDesdeDetalle}
                 onCerrar={() => setModalRecetaAbierto(false)}
             />
+            {filtrosAbiertos && (
+                <ModalFiltros filtros={filtros} propias={alergias} sinCuenta={sinCuenta} onAplicar={cambiarFiltros} onCerrar={() => setFiltrosAbiertos(false)} />
+            )}
             {recetaParaAsignar && (
                 <ModalAsignar
                     etiqueta="Agregar al plan"

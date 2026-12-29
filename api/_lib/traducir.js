@@ -23,7 +23,10 @@ const PALABRAS = {
     pizza: "pizza", hamburguesa: "burger", taco: "taco", tarta: "pie", torta: "cake", pastel: "cake",
     galletita: "cookie", galleta: "cookie", postre: "dessert", chocolate: "chocolate",
     manzana: "apple", banana: "banana", platano: "banana", frutilla: "strawberry", fresa: "strawberry",
-    limon: "lemon", naranja: "orange",
+    limon: "lemon", naranja: "orange", coco: "coconut", miel: "honey", almendra: "almond",
+    morron: "bell pepper", pimiento: "bell pepper", pepino: "cucumber", apio: "celery", repollo: "cabbage",
+    coliflor: "cauliflower", remolacha: "beet", aceituna: "olive", cilantro: "cilantro", perejil: "parsley",
+    albahaca: "basil", jengibre: "ginger", canela: "cinnamon", mostaza: "mustard", mayonesa: "mayonnaise",
     desayuno: "breakfast", almuerzo: "lunch", cena: "dinner",
     horno: "baked", frito: "fried", asado: "roast", parrilla: "grilled", picante: "spicy", dulce: "sweet",
     salsa: "sauce",
@@ -67,7 +70,7 @@ function traducirConDiccionario(texto) {
 const MAXIMO_TEXTOS_POR_PEDIDO = 50;
 
 // Traduce varios textos con DeepL en un solo pedido (en tandas de 50). Lanza un error si falla.
-async function traducirConDeepL(textos, { origen, destino, html = false, timeout = 2000 }) {
+async function traducirConDeepL(textos, { origen, destino, contexto, html = false, timeout = 2000 }) {
     const key = process.env.DEEPL_KEY;
     if (!key) throw new Error("Falta DEEPL_KEY");
     const host = key.endsWith(":fx") ? "api-free.deepl.com" : "api.deepl.com";
@@ -82,6 +85,7 @@ async function traducirConDeepL(textos, { origen, destino, html = false, timeout
             text: tanda,
             target_lang: destino,
             ...(origen && { source_lang: origen }),
+            ...(contexto && { context: contexto }),
             ...(html && { tag_handling: "html" }),
         },
         { headers: { Authorization: `DeepL-Auth-Key ${key}` }, timeout }
@@ -117,4 +121,21 @@ export async function traducirAIngles(texto) {
         console.error("No se pudo traducir con DeepL:", error.message);
         return diccionario.texto;
     }
+}
+
+// Un ingrediente que no se quiere. A diferencia de la búsqueda, si no se puede traducir lanza un error:
+// con la palabra en español no se sacaría nada, y nadie se enteraría
+export async function traducirIngrediente(texto) {
+    const diccionario = traducirConDiccionario(texto);
+    if (diccionario.completo) return diccionario.texto;
+
+    const clave = `ingrediente_${normalizar(texto).replace(/[^a-z0-9]/g, "_")}`;
+    if (cache.has(clave)) return cache.get(clave);
+    const datos = await withMock(clave, async () => {
+        const [traducido] = await traducirConDeepL([texto], { origen: "ES", destino: "EN-US", contexto: "Ingrediente de una receta de cocina" });
+        // La coma separa un ingrediente de otro
+        return { texto: traducido.toLowerCase().replace(/[^\p{L}\p{N} -]/gu, " ").replace(/\s+/g, " ").trim() };
+    });
+    cache.set(clave, datos.texto);
+    return datos.texto;
 }

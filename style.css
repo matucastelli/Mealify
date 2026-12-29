@@ -2372,6 +2372,252 @@ footer {
     flex-shrink: 0;
 }
 
+/*-------- Alergias y filtros de Buscar --------*/
+
+/* El buscador y "Filtros" */
+.buscador-fila {
+    display: flex;
+    align-items: center;
+    max-width: 640px;
+    margin: 0 auto;
+    padding-right: var(--espaciado-chico);
+}
+
+.buscador-fila .buscador-wrapper {
+    flex: 1;
+    min-width: 0;
+    max-width: none;
+}
+
+.btn-filtros {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding-inline: 14px;
+}
+
+.filtros-cantidad {
+    min-width: 22px;
+    padding: 0 6px;
+    font-size: 0.8rem;
+    line-height: 22px;
+    text-align: center;
+    color: var(--color-fondo);
+    background-color: var(--color-primario);
+    border-radius: 999px;
+}
+
+.franja-alergias {
+    display: flex;
+    gap: var(--espaciado-chico);
+    max-width: 624px;
+    margin: 0 auto var(--espaciado-chico);
+    padding: 10px 14px;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    background-color: var(--color-suave);
+    border-radius: var(--radio-borde);
+}
+
+.franja-alergias.alerta {
+    background-color: #FFF4D6;
+}
+
+.franja-alergias i {
+    margin-top: 4px;
+    color: var(--color-primario);
+}
+
+.franja-alergias .btn-link {
+    display: block;
+}
+
+@media (max-width: 660px) {
+    #buscar .franja-alergias,
+    #favoritos .franja-alergias {
+        margin-inline: var(--espaciado-chico);
+    }
+}
+
+#modal-receta .franja-alergias {
+    margin-top: var(--espaciado-medio);
+}
+
+#buscador {
+    text-overflow: ellipsis;
+}
+
+/* Lo elegido, que se saca tocándolo */
+.filtros-elegidos {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--espaciado-chico);
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 0 var(--espaciado-chico);
+}
+
+.filtro-elegido {
+    max-width: 100%;
+    min-height: 44px;
+    padding: 8px 16px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+    color: var(--color-primario);
+    background-color: var(--color-suave);
+    border: none;
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+.filtro-elegido i {
+    margin-left: 6px;
+}
+
+.opciones-filtro {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espaciado-chico);
+}
+
+.opciones-filtro .btn-filtro {
+    padding-inline: 14px;
+    background-color: var(--color-fondo);
+}
+
+.opciones-filtro .btn-filtro.elegido {
+    background-color: var(--color-primario);
+}
+
+.opciones-filtro .fa-check {
+    margin-right: 6px;
+}
+
+/* Al pasar el mouse no se pinta entero: parecería elegido */
+@media (hover: hover) {
+    .opciones-filtro .btn-filtro:not(.elegido):hover {
+        color: var(--color-primario);
+        background-color: var(--color-suave);
+    }
+
+    .opciones-filtro .btn-filtro:hover {
+        transform: none;
+    }
+
+    .filtro-elegido:hover {
+        text-decoration: underline;
+    }
+}
+
+.aviso-revisar {
+    margin-top: var(--espaciado-chico-medio);
+    font-size: 0.85rem;
+    line-height: 1.5;
+}
+
+.aviso-revisar i {
+    color: var(--color-primario);
+}
+
+@media (min-width: 768px) {
+    .tarjeta-alergias {
+        grid-column: 1 / -1;
+    }
+
+    #favoritos > .franja-alergias {
+        grid-column: 1 / -1;
+        width: 100%;
+        max-width: none;
+    }
+}
+
+#modal-filtros .modal-contenido {
+    max-width: 460px;
+}
+
+#modal-filtros h3 {
+    font-size: 1.25rem;
+}
+
+#modal-filtros h4,
+.filtros-ingrediente label {
+    display: block;
+    margin: var(--espaciado-medio) 0 6px;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.filtros-ingrediente label {
+    margin-top: var(--espaciado-chico);
+}
+
+.filtros-ingrediente > div {
+    display: flex;
+    gap: var(--espaciado-chico);
+}
+
+/* 16px como mínimo: con menos, el iPhone hace zoom al tocar el campo */
+.filtros-ingrediente input {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    padding: 6px 16px;
+    font-size: 1rem;
+    border: 1px solid var(--color-borde-campo);
+    border-radius: 999px;
+}
+
+#modal-filtros .filtros-elegidos {
+    justify-content: flex-start;
+    margin-top: var(--espaciado-chico);
+    padding: 0;
+}
+
+.modal-contenido .filtros-ayuda {
+    margin: 0 0 var(--espaciado-chico);
+    font-size: 0.85rem;
+    line-height: 1.5;
+}
+
+.modal-contenido .filtros-ingrediente ~ #ingredientes-completos {
+    margin-top: var(--espaciado-chico);
+}
+
+.modal-contenido .aviso-revisar {
+    font-size: 0.85rem;
+    line-height: 1.5;
+}
+
+#modal-filtros .btn-principal {
+    width: 100%;
+    margin-top: var(--espaciado-medio);
+}
+
+/* Celular: hoja desde abajo, como la de la receta */
+@media (max-width: 767px) {
+    #modal-filtros {
+        align-items: flex-end;
+    }
+
+    #modal-filtros .modal-contenido {
+        --relleno: var(--espaciado-medio);
+        width: 100%;
+        max-width: none;
+        max-height: calc(100% - 44px);
+        padding-bottom: calc(var(--espaciado-medio) + env(safe-area-inset-bottom));
+        border-radius: 18px 18px 0 0;
+    }
+}
+
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+    #modal-filtros .modal-contenido {
+        animation: hoja-subir 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+}
+
 /* Comida del plan para la que se está eligiendo */
 .destino-elegido {
     display: flex;

@@ -90,12 +90,13 @@ export function crearNube(cliente) {
     }
 
     // Sube todo a una cuenta vacía, de una vez. Si ya tiene datos lanza "cuenta_con_datos"
-    async function importar({ perfiles: [{ personas, perfil_omitido, ...perfil }], favoritos, plan, compras, pesos }) {
+    async function importar({ perfiles: [{ personas, perfil_omitido, alergias, ...perfil }], favoritos, plan, compras, pesos }) {
         await pedir(cliente.rpc("importar_datos", {
             datos: {
                 perfil: perfil.sexo == null ? null : perfil,
                 personas,
                 perfil_omitido,
+                alergias,
                 favoritos: favoritos.map(fila => fila.receta),
                 plan,
                 compras,

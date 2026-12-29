@@ -1,3 +1,4 @@
+import { ordenarAlergias } from "./alergias.js";
 import { DIAS, FRANJAS, MAX_PERSONAS } from "./constantes.js";
 import { actualizarClaves } from "./ingredientes.js";
 import { PASOS_PORCIONES } from "./porciones.js";
@@ -276,6 +277,24 @@ export function guardarPesos(pesos) {
     }
 }
 
+// Alergias propias: ["lacteos", "mani"] (ver alergias.js)
+export function getAlergias() {
+    try {
+        const alergias = JSON.parse(localStorage.getItem("alergias") ?? "[]");
+        return Array.isArray(alergias) ? ordenarAlergias(alergias) : [];
+    } catch {
+        return [];
+    }
+}
+
+export function guardarAlergias(alergias) {
+    try {
+        localStorage.setItem("alergias", JSON.stringify(alergias));
+    } catch {
+        // localStorage lleno o no disponible: quedan solo en memoria
+    }
+}
+
 // Con cuenta, lo de localStorage es una copia. Acá va el id de su dueño; null si son datos
 // de antes de tener cuenta
 export function getCuentaLocal() {
@@ -295,15 +314,17 @@ export function leerDatosLocales() {
         perfil: getPerfil(),
         perfilOmitido: getPerfilOmitido(),
         pesos: getPesos(),
+        alergias: getAlergias(),
     };
 }
 
-export function escribirDatosLocales({ favoritos, planes, compras, personas, perfil, perfilOmitido, pesos }) {
+export function escribirDatosLocales({ favoritos, planes, compras, personas, perfil, perfilOmitido, pesos, alergias }) {
     localStorage.setItem("favoritos", JSON.stringify(favoritos));
     guardarPlanes(planes);
     guardarComprasPorSemana(compras);
     localStorage.setItem("personas", String(personas));
     localStorage.setItem("pesos", JSON.stringify(pesos));
+    localStorage.setItem("alergias", JSON.stringify(alergias));
     if (perfil == null) localStorage.removeItem("perfil");
     else localStorage.setItem("perfil", JSON.stringify(perfil));
     if (perfilOmitido) localStorage.setItem("perfilOmitido", "true");
@@ -312,6 +333,6 @@ export function escribirDatosLocales({ favoritos, planes, compras, personas, per
 
 // El cache de recetas queda: no es personal
 export function borrarDatosLocales() {
-    ["favoritos", "planes", "comprasPorSemana", "plan", "comprasMarcadas", "comprasOcultas", "personas", "perfil", "perfilOmitido", "pesos", "cuentaLocal"]
+    ["favoritos", "planes", "comprasPorSemana", "plan", "comprasMarcadas", "comprasOcultas", "personas", "perfil", "perfilOmitido", "pesos", "alergias", "cuentaLocal"]
         .forEach(clave => localStorage.removeItem(clave));
 }

@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { useEsMovil } from "../hooks/useEsMovil.js";
 import Modal from "./Modal.jsx";
 import Estrella from "./Estrella.jsx";
+import FranjaAlergias from "./FranjaAlergias.jsx";
 import ImagenReceta from "./ImagenReceta.jsx";
 import BarrasMacros, { NumeroAnimado } from "./BarrasMacros.jsx";
+import { nombrarAlergias } from "../lib/alergias.js";
 import { escalarIngrediente } from "../lib/cantidades.js";
 import { siguienteParaCocinar, textoPorciones } from "../lib/porciones.js";
 import { citaIngredientesPorNumero, minutosDeReceta } from "../lib/textoReceta.js";
@@ -12,7 +14,7 @@ import { traducirCategorias } from "../lib/traducciones.js";
 import { textoDesdeHtml } from "../lib/textoHtml.js";
 
 // `porcionesPlan` son las que hay que cocinar para esa comida, o null si no se abrió desde el plan
-export default function ModalReceta({ abierto, receta, porcionesPlan, esFavorito, onToggleFavorito, onAgregarPlan, onCerrar }) {
+export default function ModalReceta({ abierto, receta, porcionesPlan, alergias, esFavorito, onToggleFavorito, onAgregarPlan, onCerrar }) {
     const esMovil = useEsMovil();
     const titulo = receta?.title;
     // Celular: fijas al pie de la hoja, con la ★ sola. Escritorio: junto a los datos
@@ -45,6 +47,9 @@ export default function ModalReceta({ abierto, receta, porcionesPlan, esFavorito
                     </span>
                     {!esMovil && acciones}
                 </div>
+                {alergias.length > 0 && (
+                    <FranjaAlergias>Revisá los ingredientes antes de cocinar, por tus alergias: {nombrarAlergias(alergias)}.</FranjaAlergias>
+                )}
                 <Cocina receta={receta} porcionesPlan={porcionesPlan} />
                 {receta?.sourceUrl && (
                     <a className="link-receta-original" href={receta.sourceUrl} target="_blank" rel="noopener noreferrer">

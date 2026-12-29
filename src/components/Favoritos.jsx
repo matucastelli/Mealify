@@ -1,8 +1,10 @@
 import { useRef } from "react";
 import DestinoElegido from "./DestinoElegido.jsx";
+import FranjaAlergias from "./FranjaAlergias.jsx";
 import RecetaCard from "./RecetaCard.jsx";
+import { nombrarAlergias } from "../lib/alergias.js";
 
-export default function Favoritos({ oculto, favoritos, destino, onCancelarDestino, idCargandoDetalle, accionesReceta, onQuitar, onIrABuscar }) {
+export default function Favoritos({ oculto, favoritos, alergias, destino, onCancelarDestino, idCargandoDetalle, accionesReceta, onQuitar, onIrABuscar }) {
     const lista = useRef(null);
     const titulo = useRef(null);
 
@@ -33,6 +35,9 @@ export default function Favoritos({ oculto, favoritos, destino, onCancelarDestin
             </div>
             {/* El botón desaparece: el foco pasa al título */}
             <DestinoElegido destino={destino} onCancelar={() => { onCancelarDestino(); titulo.current.focus(); }} />
+            {alergias.length > 0 && favoritos.length > 0 && (
+                <FranjaAlergias alerta>Acá no filtramos por tus alergias ({nombrarAlergias(alergias)}). Revisá los ingredientes de cada receta.</FranjaAlergias>
+            )}
             <div id="listaFavoritos" ref={lista}>
                 {favoritos.length === 0 ? (
                     <div className="estado-vacio">
