@@ -11,7 +11,7 @@ const CAMPOS = ["sexo", "edad", "altura", "peso", "actividad", "meta"];
 
 // Las alergias arriba, a lo ancho. Después el peso y el objetivo, con "Tus datos" plegado al final. Sin perfil todavía no hay nada que
 // mostrar: el formulario va antes
-export default function MiProgreso({ oculto, perfil, objetivo, pesos, alergias, onAlternarAlergia, onGuardar, onCargarPeso, onBorrarPeso, onAviso }) {
+export default function MiProgreso({ oculto, perfil, objetivo, pesos, alergias, onAlternarAlergia, onSumarAlergias, onGuardar, onCargarPeso, onBorrarPeso, onAviso }) {
     // El formulario se pliega y cambia de lugar: el foco pasa al objetivo recién calculado
     function guardarPrimeros(valores) {
         onGuardar(valores);
@@ -30,7 +30,7 @@ export default function MiProgreso({ oculto, perfil, objetivo, pesos, alergias, 
                 </div>
             </div>
             <div className="progreso-grilla">
-                <TarjetaAlergias alergias={alergias} onAlternar={onAlternarAlergia} />
+                <TarjetaAlergias alergias={alergias} onAlternar={onAlternarAlergia} onSumar={onSumarAlergias} onAviso={onAviso} />
                 {perfil == null ? datos : peso}
                 {/* Al volver a la sección, las barras y los números se animan de nuevo */}
                 <TarjetaObjetivo key={oculto ? "oculta" : "visible"} perfil={perfil} objetivo={objetivo} onGuardar={onGuardar} onAviso={onAviso} />

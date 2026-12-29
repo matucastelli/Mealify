@@ -41,5 +41,6 @@ La 15 y la 18 se eligieron con `prototipo-semanas-porciones.html`. El diseño co
 | 19. La receta con tus cantidades | A: − y + al lado de "Ingredientes" |
 | 20. Porciones y personas | B final: en el plan, solo lo que comés vos; en Compras, para cuántos. **Con dudas**: ver abajo |
 | 22. Alergias e ingredientes que no querés | D (nueva, idea del usuario): "Mis alergias" en Mi progreso, que se aplican solas, y "Filtros" en Buscar para esa búsqueda. Las alergias se guardan en la cuenta (`22-alergias.html`) |
+| 22b. Otra alergia | A: un botón "+ Otra" al final de la lista; lo escrito queda como un botón más (`22b-otra-alergia.html`) |
 
 La 20 (`20-porciones-y-personas.html`) quedó con dudas y puede cambiar. Las otras opciones del mismo archivo: A, las personas se eligen en el plan; C, "Los demás comen: 1 porción / lo mismo que yo"; D, una cantidad para vos y otra para los demás. La C y la D guardan un dato más por comida, así que necesitan un cambio en la base. En la app, "Cocino para 2 personas" pasó a "¿Para cuántos comprás?" y el aviso de porción chica va debajo de los botones, para que no se corran al tocarlos.

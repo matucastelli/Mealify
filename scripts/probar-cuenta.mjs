@@ -510,6 +510,7 @@ await caso("alergias: al entrar se juntan las de los dos lados, sin perder ningu
         [["mani"], [], ["mani"]],
         [[], ["gluten"], ["gluten"]],
         [["gluten"], ["gluten", "soja"], ["gluten", "soja"]],
+        [["mani", "otra:kiwi"], ["otra:apio", "otra:kiwi"], ["mani", "otra:apio", "otra:kiwi"]],
     ]) {
         const cuenta = crearCuenta({ ...vacios(), favoritos: [receta(1)], alergias: enCuenta });
         const d = crearDispositivo(cuenta, { ...vacios(), favoritos: [receta(1)], alergias: enDispositivo });

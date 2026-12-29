@@ -1,10 +1,12 @@
 import { useRef, useState } from "react";
 import AvisoRevisar from "./AvisoRevisar.jsx";
+import AyudaIngrediente from "./AyudaIngrediente.jsx";
 import Modal from "./Modal.jsx";
 import OpcionFiltro from "./OpcionFiltro.jsx";
 import OpcionesAlergias from "./OpcionesAlergias.jsx";
-import { alternarAlergia } from "../lib/alergias.js";
-import { agregarIngrediente, conAlergias, DIETAS, LARGO_INGREDIENTE, MAXIMO_INGREDIENTES, repartirAlergias } from "../lib/filtros.js";
+import { alternarAlergia, esOtra, LARGO_INGREDIENTE, ordenarAlergias } from "../lib/alergias.js";
+import { conMayuscula } from "../lib/textos.js";
+import { agregarIngrediente, conAlergias, DIETAS, MAXIMO_INGREDIENTES, repartirAlergias } from "../lib/filtros.js";
 
 // Filtros de esta búsqueda. Se aplican con "Ver recetas"; con la × queda todo como estaba.
 // `sinCuenta`: todavía no se pueden guardar las alergias en Mi progreso
@@ -55,18 +57,20 @@ function FormularioFiltros({ filtros, propias, sinCuenta, onAplicar }) {
                         autoComplete="off"
                         enterKeyHint="done"
                         value={texto}
-                        aria-describedby={completo ? "ingredientes-completos" : undefined}
+                        aria-describedby={completo ? "ingredientes-completos" : "ayuda-ingrediente"}
                         onChange={e => setTexto(e.target.value)}
                     />
                     <button type="submit" className="btn-filtro">Agregar</button>
                 </div>
+                {completo
+                    ? <p id="ingredientes-completos" className="filtros-ayuda">Podés sacar hasta {MAXIMO_INGREDIENTES} ingredientes.</p>
+                    : <AyudaIngrediente id="ayuda-ingrediente" />}
             </form>
-            {completo && <p id="ingredientes-completos" className="filtros-ayuda">Podés sacar hasta {MAXIMO_INGREDIENTES} ingredientes.</p>}
             {ingredientes.length > 0 && (
                 <div className="filtros-elegidos">
                     {ingredientes.map(ingrediente => (
                         <button key={ingrediente} type="button" className="filtro-elegido" aria-label={`Sacar el filtro: sin ${ingrediente}`} onClick={() => sacar(ingrediente)}>
-                            {ingrediente[0].toUpperCase() + ingrediente.slice(1)} <i className="fa-solid fa-xmark" aria-hidden="true"></i>
+                            {conMayuscula(ingrediente)} <i className="fa-solid fa-xmark" aria-hidden="true"></i>
                         </button>
                     ))}
                 </div>
@@ -90,6 +94,7 @@ function FormularioFiltros({ filtros, propias, sinCuenta, onAplicar }) {
             <OpcionesAlergias
                 idTitulo="titulo-filtro-alergias"
                 elegidas={aplicadas}
+                otras={ordenarAlergias([...propias, ...aplicadas]).filter(esOtra)}
                 onAlternar={valor => setElegidos(conAlergias(elegidos, alternarAlergia(aplicadas, valor), propias))}
             />
             <AvisoRevisar />

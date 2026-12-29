@@ -161,7 +161,7 @@ export default function App() {
     const { planes, plan, asignar, eliminar, restaurar: restaurarEnPlan, mover, elegirPorciones, reemplazar: reemplazarPlan } = usePlanSemanal(semana);
     const { marcadas, ocultas, personas, alternarCompra, pasar: pasarCompras, mostrar, borrar: borrarCompras, reponer, cambiarPersonas, revisar: revisarCompras, faltaMas, volverATildar } = useCompras(usuario?.id, semana);
     const { perfil, objetivo, pesos, omitido, guardar: guardarPerfil, cargarPeso, borrarPeso, omitir: omitirPerfil } = usePerfil();
-    const { alergias, alternar: alternarAlergia } = useAlergias();
+    const { alergias, alternar: alternarAlergia, sumar: sumarAlergias } = useAlergias();
 
     const enElPlan = porcionesEnElPlan(plan);
     // Sin cuenta el plan no se ve: no hace falta pedir sus recetas
@@ -902,6 +902,7 @@ export default function App() {
                             pesos={pesos}
                             alergias={alergias}
                             onAlternarAlergia={alternarAlergia}
+                            onSumarAlergias={sumarAlergias}
                             onGuardar={guardarPerfil}
                             onCargarPeso={cargarPeso}
                             onBorrarPeso={borrarPeso}

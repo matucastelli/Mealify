@@ -49,7 +49,8 @@ const ALERGIAS = {
 
 const DIETAS_ELEGIDAS = { vegetariana: { diet: "vegetarian" }, vegana: { diet: "vegan" }, keto: { diet: "ketogenic" } };
 
-const MAXIMO_INGREDIENTES = 10;
+// Los 10 de los filtros y las alergias escritas (hasta 10 por dispositivo, que se juntan al entrar a la cuenta)
+const MAXIMO_INGREDIENTES = 30;
 const LARGO_MAXIMO = 40;
 
 const lista = (valor) => String(valor ?? "").split(",").map(parte => parte.trim()).filter(Boolean);

@@ -1,7 +1,7 @@
 // Filtros de Buscar. Valen para lo que se busca en ese momento: no se guardan (funciones puras)
-import { ALERGIAS, ordenarAlergias } from "./alergias.js";
+import { esOtra, nombreAlergia, ordenarAlergias, separarIngredientes, textoDeOtra } from "./alergias.js";
 
-// Los valores también están en api/_lib/dietas.js, con los máximos de abajo
+// Los valores también están en api/_lib/dietas.js, con el máximo de abajo
 export const DIETAS = [
     { valor: "vegetariana", nombre: "Vegetariana" },
     { valor: "vegana", nombre: "Vegana" },
@@ -9,7 +9,6 @@ export const DIETAS = [
 ];
 
 export const MAXIMO_INGREDIENTES = 10;
-export const LARGO_INGREDIENTE = 40;
 
 // `alergias`: null es "las propias"; una lista, las de esa búsqueda (se cocina para otra persona)
 export const SIN_FILTROS = { ingredientes: [], dieta: null, alergias: null };
@@ -31,16 +30,10 @@ export function conAlergias(filtros, alergias, propias) {
     return { ...filtros, alergias: ordenadas.join() === ordenarAlergias(propias).join() ? null : ordenadas };
 }
 
-// "  Sin Cebolla, " → "cebolla". Sin letras no hay ingrediente
-export function limpiarIngrediente(texto) {
-    const limpio = texto.toLowerCase().replace(/,/g, " ").replace(/\s+/g, " ").trim().replace(/^sin /, "").slice(0, LARGO_INGREDIENTE).trim();
-    return /\p{L}/u.test(limpio) ? limpio : "";
-}
-
 // Devuelve la misma lista si no hay nada para sumar
 export function agregarIngrediente(ingredientes, texto) {
-    const nuevo = limpiarIngrediente(texto);
-    return nuevo === "" || ingredientes.includes(nuevo) || ingredientes.length >= MAXIMO_INGREDIENTES ? ingredientes : [...ingredientes, nuevo];
+    const todos = [...new Set([...ingredientes, ...separarIngredientes(texto)])].slice(0, MAXIMO_INGREDIENTES);
+    return todos.length === ingredientes.length ? ingredientes : todos;
 }
 
 // Lo elegido para esta búsqueda, para mostrarlo y sacarlo de a uno: [{ clave, texto, sinEsto }], donde
@@ -51,9 +44,9 @@ export function filtrosElegidos(filtros, propias) {
         ...DIETAS.filter(({ valor }) => valor === filtros.dieta).map(({ valor, nombre }) => ({
             clave: valor, texto: nombre, sinEsto: { ...filtros, dieta: null },
         })),
-        ...ALERGIAS.filter(({ valor }) => sumadas.includes(valor)).map(({ valor, nombre }) => ({
+        ...sumadas.map(valor => ({
             clave: valor,
-            texto: `Sin ${nombre[0].toLowerCase()}${nombre.slice(1)}`,
+            texto: `Sin ${nombreAlergia(valor)[0].toLowerCase()}${nombreAlergia(valor).slice(1)}`,
             sinEsto: conAlergias(filtros, aplicadas.filter(alergia => alergia !== valor), propias),
         })),
         ...filtros.ingredientes.map(ingrediente => ({
@@ -69,8 +62,10 @@ export function filtrosElegidos(filtros, propias) {
 export function parametrosDeFiltros(filtros, propias) {
     const { aplicadas } = repartirAlergias(filtros, propias);
     const parametros = new URLSearchParams();
-    if (aplicadas.length > 0) parametros.set("sin", ordenarAlergias(aplicadas).join());
+    const deLaLista = ordenarAlergias(aplicadas).filter(valor => !esOtra(valor));
+    const excluidos = [...new Set([...filtros.ingredientes, ...aplicadas.filter(esOtra).map(textoDeOtra)])].sort();
+    if (deLaLista.length > 0) parametros.set("sin", deLaLista.join());
     if (filtros.dieta != null) parametros.set("dieta", filtros.dieta);
-    if (filtros.ingredientes.length > 0) parametros.set("excluir", [...filtros.ingredientes].sort().join());
+    if (excluidos.length > 0) parametros.set("excluir", excluidos.join());
     return parametros.toString();
 }

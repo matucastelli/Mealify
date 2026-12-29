@@ -98,7 +98,7 @@ try {
         ocultas: Array.from({ length: 120 }, (_, i) => `ingrediente ${String(i).padStart(3, "0")}`),
     } };
     datos.personas = 3;
-    datos.alergias = ["gluten", "sesamo"];
+    datos.alergias = ["gluten", "sesamo", "otra:ají molido", "otra:kiwi"];
     datos.pesos = [{ fecha: "2026-10-01", kg: 80 }, { fecha: "2026-11-01", kg: 78.5 }];
     datos.perfil = { sexo: "mujer", edad: 30, altura: 165, peso: 78.5, actividad: "ligera", meta: "bajar", reparto: { proteinaPorKg: 2.1, grasasPct: 30 } };
 

@@ -110,7 +110,7 @@ try {
         await rechazado(cliente.from("perfiles").insert({ personas: 13 }), VALIDACION);
         await rechazado(cliente.from("perfiles").insert({ reparto: { proteinaPorKg: 9, grasasPct: 25 } }), VALIDACION);
         await rechazado(cliente.from("perfiles").insert({ reparto: {} }), VALIDACION);
-        for (const alergias of [["kiwi"], [null], Array(10).fill("mani")]) await rechazado(cliente.from("perfiles").insert({ alergias }), VALIDACION);
+        for (const alergias of [["kiwi"], [null], [""], ["otra:"], ["otra:a,b"], [`otra:${"a".repeat(41)}`], Array(30).fill("mani")]) await rechazado(cliente.from("perfiles").insert({ alergias }), VALIDACION);
         const comida = { semana: ESTA, dia: "lunes", franja: "cena", receta_id: "1" };
         const invalidas = [
             { dia: "feriado" }, { franja: "sobremesa" }, { receta_id: "<script>" }, { receta_id: "simple:Con Mayúscula" },
@@ -137,7 +137,7 @@ try {
         perfil: { sexo: "hombre", edad: 28, altura: 178, actividad: "moderada", meta: "bajar", reparto: null },
         personas: 2,
         perfil_omitido: false,
-        alergias: ["lacteos", "mani"],
+        alergias: ["lacteos", "mani", "otra:kiwi"],
         favoritos: [receta(663971), receta(716429)],
         plan: [
             { semana: PASADA, dia: "lunes", franja: "cena", receta_id: "663971", orden: 0, porciones: 1, simple: null },

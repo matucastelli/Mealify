@@ -127,7 +127,7 @@ export async function traducirAIngles(texto) {
 // con la palabra en español no se sacaría nada, y nadie se enteraría
 export async function traducirIngrediente(texto) {
     const diccionario = traducirConDiccionario(texto);
-    if (diccionario.completo) return diccionario.texto;
+    if (diccionario.completo && diccionario.texto !== "") return diccionario.texto;
 
     const clave = `ingrediente_${normalizar(texto).replace(/[^a-z0-9]/g, "_")}`;
     if (cache.has(clave)) return cache.get(clave);
@@ -136,6 +136,7 @@ export async function traducirIngrediente(texto) {
         // La coma separa un ingrediente de otro
         return { texto: traducido.toLowerCase().replace(/[^\p{L}\p{N} -]/gu, " ").replace(/\s+/g, " ").trim() };
     });
+    if (datos.texto === "") throw new Error("Un ingrediente quedó sin traducir");
     cache.set(clave, datos.texto);
     return datos.texto;
 }

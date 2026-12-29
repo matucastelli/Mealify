@@ -2420,6 +2420,11 @@ footer {
     border-radius: var(--radio-borde);
 }
 
+.franja-alergias > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
 .franja-alergias.alerta {
     background-color: #FFF4D6;
 }
@@ -2484,7 +2489,9 @@ footer {
 }
 
 .opciones-filtro .btn-filtro {
+    max-width: 100%;
     padding-inline: 14px;
+    overflow-wrap: anywhere;
     background-color: var(--color-fondo);
 }
 
@@ -2492,8 +2499,17 @@ footer {
     background-color: var(--color-primario);
 }
 
-.opciones-filtro .fa-check {
+.opciones-filtro .fa-check,
+.btn-otra i {
     margin-right: 6px;
+}
+
+.opciones-filtro .fa-xmark {
+    margin-left: 4px;
+}
+
+.opciones-filtro .btn-otra {
+    border-style: dashed;
 }
 
 /* Al pasar el mouse no se pinta entero: parecería elegido */
@@ -2559,9 +2575,11 @@ footer {
     gap: var(--espaciado-chico);
 }
 
-/* 16px como mínimo: con menos, el iPhone hace zoom al tocar el campo */
+/* 16px como mínimo: con menos, el iPhone hace zoom al tocar el campo. Sin `width: 0`, el ancho propio del
+   campo estira la tarjeta y se sale de la pantalla */
 .filtros-ingrediente input {
     flex: 1;
+    width: 0;
     min-width: 0;
     min-height: 44px;
     padding: 6px 16px;
@@ -2576,14 +2594,26 @@ footer {
     padding: 0;
 }
 
-.modal-contenido .filtros-ayuda {
-    margin: 0 0 var(--espaciado-chico);
+.tarjeta-alergias .filtros-ingrediente {
+    max-width: 460px;
+    margin-top: var(--espaciado-chico-medio);
+}
+
+.filtros-ingrediente .filtros-ayuda,
+.modal-contenido .filtros-ingrediente .filtros-ayuda {
+    margin: var(--espaciado-chico) 0 0;
     font-size: 0.85rem;
     line-height: 1.5;
 }
 
-.modal-contenido .filtros-ingrediente ~ #ingredientes-completos {
-    margin-top: var(--espaciado-chico);
+.filtros-ingrediente .filtros-completo {
+    font-weight: 500;
+}
+
+.modal-contenido .filtros-ayuda {
+    margin: 0 0 var(--espaciado-chico);
+    font-size: 0.85rem;
+    line-height: 1.5;
 }
 
 .modal-contenido .aviso-revisar {
@@ -2996,6 +3026,7 @@ footer {
 /* Dos columnas en escritorio (tus datos | tu objetivo); una sola en celular */
 .progreso-grilla {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--espaciado-medio);
     max-width: 900px;
     margin: 0 auto;

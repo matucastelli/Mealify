@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { alternarAlergia } from "../lib/alergias.js";
+import { alternarAlergia, sumarEscritas } from "../lib/alergias.js";
 import { getAlergias, guardarAlergias } from "../lib/storage.js";
 import { guardarEnCuenta, useDatosTraidos } from "./useSincronizacion.js";
 
@@ -14,12 +14,21 @@ export function useAlergias() {
         setAlergias(actual.current);
     });
 
-    function alternar(valor) {
-        actual.current = alternarAlergia(actual.current, valor);
-        guardarAlergias(actual.current);
-        setAlergias(actual.current);
+    function guardar(alergias) {
+        actual.current = alergias;
+        guardarAlergias(alergias);
+        setAlergias(alergias);
         guardarEnCuenta();
     }
 
-    return { alergias, alternar };
+    const alternar = (valor) => guardar(alternarAlergia(actual.current, valor));
+
+    // Las que se escriben. Devuelve qué se sumó, o si ya no hay lugar (ver sumarEscritas)
+    function sumar(texto) {
+        const resultado = sumarEscritas(actual.current, texto);
+        if (!resultado.completo && resultado.nuevas.length > 0) guardar(resultado.alergias);
+        return resultado;
+    }
+
+    return { alergias, alternar, sumar };
 }
