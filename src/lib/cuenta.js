@@ -1,9 +1,7 @@
 import { local } from "./almacen.js";
 import { CLAVE_SESION, obtenerSupabase } from "./supabase.js";
+import { irAGoogle, vuelta } from "./google.js";
 import { mensajeDeError } from "./ingreso.js";
-
-// Parámetro con el que se vuelve de Google: la app se abre sin pasar por la portada
-export const PARAMETRO_VUELTA = "ingreso";
 
 // Supabase devuelve los errores en lugar de lanzarlos: acá se lanzan, con el mensaje en español
 // y el código original en `codigo`
@@ -18,12 +16,23 @@ export function entrar(email, contrasena) {
     return pedir(auth => auth.signInWithPassword({ email, password: contrasena }));
 }
 
-// Lleva a la página de Google; al volver, la librería arma la sesión sola
-export function entrarConGoogle() {
-    return pedir(auth => auth.signInWithOAuth({
-        provider: "google",
-        options: { redirectTo: `${window.location.origin}/?${PARAMETRO_VUELTA}=google` },
-    }));
+// Lleva a la página de Google. Al volver sigue `terminarIngresoGoogle`
+export async function entrarConGoogle() {
+    try {
+        await irAGoogle();
+    } catch (causa) {
+        throw new Error("No pudimos abrir la página de Google. Probá de nuevo.", { cause: causa });
+    }
+}
+
+let ingresoGoogle = null;
+
+// Arma la sesión con lo que trajo Google. El comprobante sirve una sola vez: si se llama de nuevo, es el mismo pedido
+export function terminarIngresoGoogle() {
+    ingresoGoogle ??= vuelta?.token == null
+        ? Promise.reject(new Error("Google no confirmó el ingreso"))
+        : pedir(auth => auth.signInWithIdToken({ provider: "google", token: vuelta.token, nonce: vuelta.secreto }));
+    return ingresoGoogle;
 }
 
 // Si el mail ya tiene cuenta, Supabase responde igual pero no manda nada (no revela qué mails existen)

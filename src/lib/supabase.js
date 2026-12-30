@@ -17,7 +17,7 @@ export function escucharSesion(funcion) {
 export function obtenerSupabase() {
     pedido ??= import("./clienteSupabase.js").then(({ crearCliente }) => {
         const cliente = crearCliente();
-        // Avisa al arrancar (también al volver de Google), al entrar, al salir y al renovarse
+        // Avisa al arrancar, al entrar, al salir y al renovarse
         cliente.auth.onAuthStateChange((_evento, sesion) => alCambiarSesion?.(sesion));
         return cliente;
     }).catch(causa => {
