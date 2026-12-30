@@ -53,5 +53,8 @@ La 15 y la 18 se eligieron con `prototipo-semanas-porciones.html`. El diseño co
 | 28b. El detalle cortado en Compras | **1**: entero, en más renglones. La otra: 2, resumido y se abre (`28-compras.html`) |
 | 27b. Los íconos que tapan el nombre | **A**: flotan sobre el borde de arriba de la tarjeta. La otra: B, un botón de tres puntos con menú (`27b-tarjeta-del-plan.html`) |
 | 27c. Cerrar las porciones | **1**: un botón "Listo". La otra: 2, una × en la esquina (`27b-tarjeta-del-plan.html`) |
+| 29. La portada | Falta elegir: A, el plan y su lista juntos; B, la lista como protagonista; C, se puede probar ahí mismo (`29-portada.html`) |
+| 30. Plan y Compras sin cuenta | Falta elegir: A, un ejemplo que se recorre; B, el ejemplo de fondo (`30-primera-visita.html`) |
+| 30b. Cuándo ofrecer el objetivo | Falta elegir: 1, una tarjeta en el plan; 2, la ventana de hoy, más tarde (`30-primera-visita.html`) |
 
 La 20 (`20-porciones-y-personas.html`) quedó con dudas y puede cambiar. Las otras opciones del mismo archivo: A, las personas se eligen en el plan; C, "Los demás comen: 1 porción / lo mismo que yo"; D, una cantidad para vos y otra para los demás. La C y la D guardan un dato más por comida, así que necesitan un cambio en la base. En la app, "Cocino para 2 personas" pasó a "¿Para cuántos comprás?" y el aviso de porción chica va debajo de los botones, para que no se corran al tocarlos.
