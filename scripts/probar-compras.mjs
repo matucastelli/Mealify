@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { actualizarClaves, claveIngrediente, nombreIngrediente, seCompra } from "../src/lib/ingredientes.js";
 import { esPorcionChica, PASOS_PORCIONES, porcionesACocinar, siguienteParaCocinar, siguientePorcion, textoPorciones } from "../src/lib/porciones.js";
-import { armarListaCompras, compararPasillos, porcionesEnElPlan, revisarComprados, separarDespensa, sumarPropios, textoParaCompartir } from "../src/lib/listaCompras.js";
+import { armarListaCompras, compararPasillos, contarCompras, porcionesEnElPlan, revisarComprados, separarDespensa, sumarPropios, textoParaCompartir } from "../src/lib/listaCompras.js";
 
 let fallas = 0;
 function caso(nombre, prueba) {
@@ -141,6 +141,16 @@ caso("aceite, vinagre, sal y especias comunes van aparte; primero, los de siempr
     ]);
     assert.deepEqual(deDespensa(lista), ["oil", "salt", "apple cider vinegar", "cinnamon", "oregano", "paprika"]);
     assert.deepEqual(separarDespensa(lista, NADA).paraComprar.map(i => i.clave), ["chicken"]);
+});
+
+caso("cuántas cosas tiene la lista y cuántas faltan, sin lo que se suele tener en casa", () => {
+    const lista = adobo([conPasillo("chicken", 500, "g", "Meat"), conPasillo("rice", 200, "g", "Pasta and Rice"), conPasillo("onion", 2, "", "Produce"), conPasillo("salt", 1, "serving")]);
+    const clave = (nombre) => lista.find(i => i.clave === nombre).clave;
+    assert.deepEqual(contarCompras(lista, NADA), { total: 3, faltan: 3 });
+    // Lo tildado y lo que se limpió ya está comprado; de la sal, recién cuenta cuando se dice que falta
+    assert.deepEqual(contarCompras(lista, { marcadas: [clave("chicken")], ocultas: [clave("onion")], faltan: [] }), { total: 3, faltan: 1 });
+    assert.deepEqual(contarCompras(lista, { ...NADA, faltan: [clave("salt")] }), { total: 4, faltan: 4 });
+    assert.deepEqual(contarCompras([], NADA), { total: 0, faltan: 0 });
 });
 
 caso("lo que no es común, lo fresco y lo que se usa mucho quedan en la lista", () => {

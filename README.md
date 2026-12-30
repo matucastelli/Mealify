@@ -15,10 +15,11 @@ Aplicación web para buscar recetas, guardar tus favoritas y planificar tus comi
 - **Planificador semanal** — organizá desayuno, almuerzo, merienda, cena y colaciones para los 7 días de cada semana, con:
   - Lista de comidas sin receta (una banana, un yogur) con sus calorías, que salen de FoodData Central (USDA) y de Open Food Facts (ODbL), o escritas a mano
   - Calendario para planificar las semanas que vienen y volver a las anteriores, y copiar una semana ya armada
-  - En el celular, un día por vez; en escritorio, los siete, con drag & drop para mover recetas entre franjas y días.
+  - En el celular, un día por vez o la semana en resumen; en escritorio, los siete días, con drag & drop para mover recetas entre franjas y días.
   - Cuántas porciones comés en cada comida, desde media hasta 12: ajustan las calorías del día y la lista de compras.
   - En cada receta, los ingredientes con las cantidades para las porciones que vas a cocinar.
-  - Repetir una receta en otro día y vaciar el plan (pregunta antes), con opción de deshacer.
+  - Repetir o mover una receta a otro día o a otra semana, y vaciar el plan (pregunta antes), con opción de deshacer.
+  - Las recetas que ya están en el plan lo dicen en Buscar, en Favoritos y al abrirlas.
   - Validación de duplicados (no podés asignar la misma receta dos veces al mismo día/franja).
   - Resaltado visual de la zona de destino mientras arrastrás.
 - **Lista de compras** — genera automáticamente los ingredientes de todo el plan semanal, agrupa cantidades repetidas de un mismo ingrediente entre recetas distintas, los separa en pasillos que se pliegan y pasa lo marcado a "Ya comprados". Se le agregan cosas a mano (papel, pan) y se comparte por mensaje.

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { comprasDelEjemplo, crearPlanEjemplo, recetasEjemplo } from "../lib/ejemplo.js";
 import { describirGuardado } from "../lib/migracion.js";
+import { contarCompras } from "../lib/listaCompras.js";
 import ListaCompras from "./ListaCompras.jsx";
 import Planificador from "./Planificador.jsx";
 
@@ -16,9 +17,11 @@ const NINGUNA = new Set();
 // Lo que se ve sin cuenta en Plan y en Compras: los de verdad, con un plan ya armado. Se cambia de día, se abren
 // las recetas y se tilda la lista, sin guardar nada; para cambiar el plan pide la cuenta (`onCrearCuenta`).
 // `datos` es lo que quedó en el dispositivo de antes de las cuentas: se avisa que no se perdió
-export default function Ejemplo({ seccion, semana, diaVisible, onCambiarDia, datos, onVerReceta, onIrAlPlan, onCompartir, onCrearCuenta, onEntrar }) {
+export default function Ejemplo({ seccion, semana, diaVisible, onCambiarDia, datos, onVerReceta, onIrAlPlan, onIrACompras, onCompartir, onCrearCuenta, onEntrar }) {
     const [compras, setCompras] = useState({ marcadas: [], ocultas: [], faltan: [] });
     const [personas, setPersonas] = useState(1);
+    const [vista, setVista] = useState("dia");
+    const ingredientes = comprasDelEjemplo(PLAN, personas);
     const { marcadas, ocultas, faltan } = compras;
     const guardado = describirGuardado(datos);
 
@@ -59,6 +62,11 @@ export default function Ejemplo({ seccion, semana, diaVisible, onCambiarDia, dat
                 objetivo={null}
                 diaVisible={diaVisible}
                 onCambiarDia={onCambiarDia}
+                vista={vista}
+                onCambiarVista={setVista}
+                onVerDia={(dia) => { onCambiarDia(dia); setVista("dia"); }}
+                compras={contarCompras(ingredientes, compras)}
+                onIrACompras={onIrACompras}
                 onVerReceta={onVerReceta}
                 onIrAProgreso={pedirCuenta}
                 onEliminar={pedirCuenta}
@@ -73,7 +81,7 @@ export default function Ejemplo({ seccion, semana, diaVisible, onCambiarDia, dat
                 oculto={seccion !== "compras"}
                 semana={semana}
                 actual={semana}
-                ingredientes={comprasDelEjemplo(PLAN, personas)}
+                ingredientes={ingredientes}
                 fallidas={0}
                 noDisponibles={0}
                 marcadas={marcadas}

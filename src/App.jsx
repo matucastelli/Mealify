@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { alNoPoderGuardar, local } from "./lib/almacen.js";
 import { leerConocida, leerReceta, obtenerRecetaCacheada, recordarReceta } from "./lib/cacheRecetas.js";
-import { armarListaCompras, porcionesEnElPlan, sumarPropios } from "./lib/listaCompras.js";
+import { armarListaCompras, contarCompras, porcionesEnElPlan, sumarPropios } from "./lib/listaCompras.js";
 import { porcionesACocinar } from "./lib/porciones.js";
 import { SIN_FILTROS } from "./lib/filtros.js";
-import { crearPlanVacio, getPlanes, hayAlgoGuardado } from "./lib/storage.js";
-import { claveDeSemana, comidaEnFrase, contarRecetas, describirCantidad, diaDeHoy, diaSiguiente, proximaComida, proponerComida, rangoDeSemana, siguienteLibre, ultimaSemanaConRecetas } from "./lib/semana.js";
+import { crearPlanVacio, getPlanes, getVistaPlan, guardarVistaPlan, hayAlgoGuardado } from "./lib/storage.js";
+import { claveDeSemana, comidaEnFrase, contarRecetas, describirCantidad, diaDeHoy, diaSiguiente, lugaresDe, MAXIMO_ADELANTE, proximaComida, proponerComida, rangoDeSemana, resumirLugares, siguienteLibre, sumarSemanas, ultimaSemanaConRecetas } from "./lib/semana.js";
 import { esSimple, nombreSimple } from "./lib/simples.js";
 import { CLAVE_SESION, cuentasPrendidas } from "./lib/supabase.js";
 import { borrarCuenta, cerrarSesion, PARAMETRO_VUELTA } from "./lib/cuenta.js";
@@ -65,7 +65,8 @@ if (!vuelveDeGoogle) descartarPendiente();
 
 export default function App() {
     const [recetaDetalle, setRecetaDetalle] = useState(null);
-    const [porcionesDetalle, setPorcionesDetalle] = useState(null);
+    // { dia, franja, porciones } si la receta se abrió desde el plan, o null
+    const [lugarDetalle, setLugarDetalle] = useState(null);
     const [modalRecetaAbierto, setModalRecetaAbierto] = useState(false);
     // Sin sección se ve la portada. `termino` es lo que se buscó
     const { seccion, termino, irA } = useNavegacion({
@@ -105,6 +106,8 @@ export default function App() {
     const [seleccionAsignar, setSeleccionAsignar] = useState(() => ({ semana: actual, dia: diaDeHoy(), franja: "almuerzo" }));
     // Día que muestra el planificador en el celular
     const [diaPlan, setDiaPlan] = useState(() => diaDeHoy());
+    // En el celular, un día ("dia") o los siete en resumen ("semana"). Se recuerda la que se elige con los botones
+    const [vistaPlan, setVistaPlan] = useState(getVistaPlan);
     // { item, origen, destino } mientras está abierto "Mover receta"
     const [movimiento, setMovimiento] = useState(null);
     // { item, semana, dias, franja } mientras está abierto "Repetir receta"
@@ -170,9 +173,15 @@ export default function App() {
     const noDisponibles = idsPlan.filter(id => recetasPlan.get(id) === null && !fallidas.has(id)).length;
     const ingredientes = armarListaCompras(idsPlan.map(id => recetasPlan.get(id)), [], { enElPlan, personas });
     const lista = sumarPropios({ ingredientes, marcadas, ocultas }, propios);
-    // En "Agregar al plan" se puede elegir otra semana: hacen falta los nombres de lo que ya tiene
-    const planAsignar = planes[seleccionAsignar.semana] ?? crearPlanVacio();
-    useRecetasDetalle(recetaParaAsignar && seleccionAsignar.semana !== semana ? [...porcionesEnElPlan(planAsignar).keys()] : []);
+    // Con alguna receta sin cargar no se sabe cuánto falta comprar
+    const cuantoComprar = cargandoPlan || reintentando || fallidas.size > 0 ? null : contarCompras(lista.ingredientes, { ...lista, faltan });
+    // Al agregar, mover o repetir se puede elegir otra semana: hacen falta los nombres de lo que ya tiene
+    const planDe = (enSemana) => planes[enSemana] ?? crearPlanVacio();
+    const semanaElegida = (recetaParaAsignar && seleccionAsignar.semana) ?? movimiento?.destino.semana ?? repeticion?.semana ?? semana;
+    useRecetasDetalle(semanaElegida !== semana ? [...porcionesEnElPlan(planDe(semanaElegida)).keys()] : []);
+    // Dónde está en el plan la receta abierta: primero, el lugar desde el que se abrió
+    const esElLugar = ({ dia, franja }) => dia === lugarDetalle?.dia && franja === lugarDetalle?.franja;
+    const lugaresDetalle = sinCuenta || recetaDetalle == null ? [] : lugaresDe(recetaDetalle.id, plan).sort((a, b) => esElLugar(b) - esElLugar(a));
 
     // Empezó otra semana con la app abierta: si se pasó a ella, se ve el día de hoy
     const semanaActual = useRef(actual);
@@ -265,8 +274,8 @@ export default function App() {
         irA("buscar", nuevo);
     }
 
-    // `porciones` son las de esa comida, si se abre desde el plan. Devuelve false si no se pudo abrir
-    async function abrirDetalleReceta(id, porciones = null) {
+    // `lugar` es { dia, franja, porciones }, si se abre desde el plan. Devuelve false si no se pudo abrir
+    async function abrirDetalleReceta(id, lugar = null) {
         // Si se toca otra receta mientras carga, la respuesta vieja se descarta
         const idPedido = ++ultimoDetalle.current;
         setIdCargandoDetalle(id);
@@ -282,13 +291,13 @@ export default function App() {
         if (receta === undefined) {
             setAviso({
                 texto: "No pudimos cargar la receta.",
-                accion: { texto: "Reintentar", onClick: () => abrirDetalleReceta(id, porciones) },
+                accion: { texto: "Reintentar", onClick: () => abrirDetalleReceta(id, lugar) },
             });
         } else if (receta === null) {
             setAviso({ texto: "No encontramos el detalle de esta receta." });
         } else {
             setRecetaDetalle(receta);
-            setPorcionesDetalle(porciones);
+            setLugarDetalle(lugar);
             setModalRecetaAbierto(true);
             return true;
         }
@@ -309,12 +318,26 @@ export default function App() {
         return seAbrio;
     }
 
-    function verSemana(enSemana, dia) {
-        elegirSemana(enSemana);
+    // En el celular se abre ese día, aunque se estuviera viendo la semana entera
+    function verDia(dia) {
         setDiaPlan(dia);
+        setVistaPlan("dia");
     }
 
-    const volverAEstaSemana = () => verSemana(actual, diaDeHoy());
+    function verSemana(enSemana, dia) {
+        elegirSemana(enSemana);
+        verDia(dia);
+    }
+
+    function volverAEstaSemana() {
+        elegirSemana(actual);
+        setDiaPlan(diaDeHoy());
+    }
+
+    function elegirVistaPlan(vista) {
+        setVistaPlan(vista);
+        guardarVistaPlan(vista);
+    }
 
     const comoItem = (idReceta) => ({ id: String(idReceta), porciones: 1 });
 
@@ -323,7 +346,7 @@ export default function App() {
         if (!asignar(item, comida)) return false;
         // Desde otra sección, el plan se abre en ese día
         if (seccionActiva !== "planificador") setDiaPlan(comida.dia);
-        if (!esSimple(item.id)) volverAMostrarIngredientes(item.id, comida.semana);
+        volverAMostrarIngredientes(item.id, comida.semana);
         return true;
     }
 
@@ -343,6 +366,7 @@ export default function App() {
     // Si alguno de sus ingredientes se había tildado o limpiado, vuelve a pendientes. En la semana que
     // se ve, solo los que no estaban en la lista: de los demás se sabe si lo comprado alcanza
     async function volverAMostrarIngredientes(idReceta, enSemana) {
+        if (esSimple(idReceta)) return;
         const enLaLista = enSemana === semana ? ingredientes.map(ingrediente => ingrediente.clave) : [];
         const receta = await obtenerRecetaCacheada(idReceta).catch(() => null);
         if (receta == null) return;
@@ -435,9 +459,18 @@ export default function App() {
         setMovimiento({ item, origen, destino: origen });
     }
 
-    // Empieza con la misma comida del día siguiente, en la misma semana
+    // Empieza con la misma comida del día siguiente: después del domingo, el lunes de la otra semana
     function abrirRepetir(item, dia, franja) {
-        setRepeticion({ item, semana, dias: [diaSiguiente(dia)], franja });
+        const siguiente = sumarSemanas(semana, 1);
+        const enLaOtra = dia === "domingo" && siguiente <= sumarSemanas(actual, MAXIMO_ADELANTE);
+        setRepeticion({ item, semana: enLaOtra ? siguiente : semana, dias: [diaSiguiente(dia)], franja });
+    }
+
+    // Se cierra el detalle antes, como en agregarAlPlanDesdeDetalle
+    function desdeDetalle(abrir) {
+        const [{ item, dia, franja }] = lugaresDetalle;
+        setModalRecetaAbierto(false);
+        abrir(item, dia, franja);
     }
 
     function cambiarRepeticion(cambios) {
@@ -447,16 +480,17 @@ export default function App() {
 
     // `dias` son los elegidos donde todavía no está
     function confirmarRepeticion(dias) {
-        const { item, semana, franja } = repeticion;
+        const { item, semana: enSemana, franja } = repeticion;
         if (dias.length === 0) {
             setErrorAsignar("Elegí al menos un día.");
             return;
         }
-        const comidas = dias.map(dia => ({ semana, dia, franja }));
+        const comidas = dias.map(dia => ({ semana: enSemana, dia, franja }));
         asignarVarios(item, comidas);
+        if (enSemana !== semana) volverAMostrarIngredientes(item.id, enSemana);
         cerrarRepetir();
         setAviso({
-            texto: `${esSimple(item.id) ? `Repetimos ${nombreSimple(item)}` : "Repetida"} ${dias.length === 1 ? `el ${comidaEnFrase(comidas[0], actual)}` : `en ${dias.length} días`}`,
+            texto: `${esSimple(item.id) ? `Repetimos ${nombreSimple(item)}` : "Repetida"} ${dias.length === 1 ? `el ${comidaEnFrase(comidas[0], actual)}` : `en ${dias.length} días${enSemana === semana ? "" : ` de la semana del ${rangoDeSemana(enSemana)}`}`}`,
             accion: { texto: "Deshacer", onClick: () => eliminarVarios(item.id, comidas) },
         });
     }
@@ -470,20 +504,23 @@ export default function App() {
 
     function confirmarMovimiento() {
         const { item, origen, destino } = movimiento;
-        if (origen.dia === destino.dia && origen.franja === destino.franja) {
+        if (["semana", "dia", "franja"].every(parte => origen[parte] === destino[parte])) {
             setErrorAsignar("Ya está ahí. Elegí otro día u otra comida.");
             return;
         }
         const indice = lugarEnPlan(item.id, origen);
-        const alFinal = plan[destino.dia][destino.franja].length;
+        const alFinal = planDe(destino.semana)[destino.dia][destino.franja].length;
         if (!mover(item.id, origen, destino)) {
             setErrorAsignar(textoYaEsta(item));
             return;
         }
         cerrarModalMover();
         avisarMovida(item, origen, destino, indice);
-        // El botón que abrió la ventana se fue con la receta
-        enfocarEnPlan({ ...destino, indice: alFinal }, { ...origen, indice });
+        // El botón que abrió la ventana se fue con la receta. A otra semana no se la sigue: se ve la que estaba
+        if (destino.semana !== semana) {
+            volverAMostrarIngredientes(item.id, destino.semana);
+            enfocarEnPlan({ ...origen, indice });
+        } else enfocarEnPlan({ ...destino, indice: alFinal }, { ...origen, indice });
     }
 
     const lugarEnPlan = (id, { dia, franja }) => plan[dia][franja].findIndex(item => item.id === id);
@@ -858,6 +895,7 @@ export default function App() {
         : null;
 
     const accionesReceta = {
+        enPlanDe: (id) => sinCuenta ? "" : resumirLugares(lugaresDe(id, plan), semana, actual),
         onToggleFavorito: sinCuenta ? pedirIngresoPara("favorito") : alternarConAviso,
         onVerReceta: abrirDetalleReceta,
         onAgregarPlan: sinCuenta ? pedirIngresoPara("plan") : pedirAsignar,
@@ -901,6 +939,7 @@ export default function App() {
                                 datos={delDispositivo}
                                 onVerReceta={abrirDetalleReceta}
                                 onIrAlPlan={() => irA("planificador")}
+                                onIrACompras={() => irA("compras")}
                                 onCompartir={compartirCompras}
                                 onCrearCuenta={pedirCuentaNueva}
                                 onEntrar={pedirIngreso}
@@ -942,6 +981,11 @@ export default function App() {
                                 onAbrirRepetir={abrirRepetir}
                                 diaVisible={diaPlan}
                                 onCambiarDia={setDiaPlan}
+                                vista={vistaPlan}
+                                onCambiarVista={elegirVistaPlan}
+                                onVerDia={verDia}
+                                compras={cuantoComprar}
+                                onIrACompras={() => irA("compras")}
                                 onVaciar={setVaciado}
                                 onAbrirAgregar={abrirAgregar}
                             />
@@ -995,7 +1039,10 @@ export default function App() {
                 abierto={modalRecetaAbierto}
                 receta={recetaDetalle}
                 alergias={alergias}
-                porcionesPlan={porcionesDetalle && porcionesACocinar(porcionesDetalle, personas, recetaDetalle?.macros?.calorias)}
+                porcionesPlan={lugarDetalle && porcionesACocinar(lugarDetalle.porciones, personas, recetaDetalle?.macros?.calorias)}
+                enPlan={lugaresDetalle.map(({ dia, franja }) => comidaEnFrase({ semana, dia, franja }, actual))}
+                onRepetir={() => desdeDetalle(abrirRepetir)}
+                onMover={() => desdeDetalle(abrirMover)}
                 esFavorito={favoritos.some(fav => fav.id === recetaDetalle?.id)}
                 onToggleFavorito={sinCuenta ? () => pedirIngresoPara("favorito")(recetaDetalle) : alternarFavoritoDetalle}
                 onAgregarPlan={sinCuenta ? () => pedirIngresoPara("plan")(recetaDetalle) : agregarAlPlanDesdeDetalle}
@@ -1009,10 +1056,9 @@ export default function App() {
                     etiqueta="Agregar al plan"
                     accion="Agregar"
                     receta={recetaParaAsignar}
-                    conSemana
                     conVarios
                     actual={actual}
-                    plan={planAsignar}
+                    plan={planDe(seleccionAsignar.semana)}
                     nombreDe={nombreEnPlan}
                     seleccion={seleccionAsignar}
                     error={errorAsignar}
@@ -1028,7 +1074,7 @@ export default function App() {
                     receta={recetaEnPlan(movimiento.item)}
                     actual={actual}
                     origen={movimiento.origen}
-                    plan={planes[movimiento.origen.semana] ?? crearPlanVacio()}
+                    plan={planDe(movimiento.destino.semana)}
                     nombreDe={nombreEnPlan}
                     seleccion={movimiento.destino}
                     error={errorAsignar}
@@ -1041,7 +1087,8 @@ export default function App() {
                 <ModalRepetir
                     {...repeticion}
                     receta={recetaEnPlan(repeticion.item)}
-                    plan={planes[repeticion.semana] ?? crearPlanVacio()}
+                    plan={planDe(repeticion.semana)}
+                    actual={actual}
                     nombreDe={nombreEnPlan}
                     error={errorAsignar}
                     onCambiar={cambiarRepeticion}

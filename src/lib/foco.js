@@ -8,6 +8,11 @@ export function enfocarTitulo() {
     titulo?.focus({ preventScroll: true });
 }
 
+// En el celular, el día que se ve. Espera a que se dibuje la tira
+export function enfocarDiaDelPlan() {
+    requestAnimationFrame(() => document.querySelector("#planificador:not(.oculto) .plan-tira-dia.elegido")?.focus());
+}
+
 // Una receta del plan o, si ahí ya no hay ninguna, "+ Agregar" de esa comida. Cada lugar es
 // { dia, franja, indice }: se usa el primero que esté a la vista, porque en el celular se ve un solo día.
 // Espera a que se dibuje el cambio

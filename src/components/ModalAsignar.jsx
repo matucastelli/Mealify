@@ -10,17 +10,17 @@ import VariosDias, { cuantosDias, detalleDeDias, diasPosibles } from "./VariosDi
 // cada comida. `accion` es el comienzo del botón ("Agregar") y `nombreDe` da el título de un item.
 // `receta` es { title, image, icono? }.
 // La selección ({ semana, dia, franja }) vive en App, así se puede preelegir desde afuera. `plan` es
-// el de esa semana, que se puede cambiar solo con `conSemana`. Con `conVarios` se puede pasar a elegir varios
+// el de esa semana. Con `conVarios` se puede pasar a elegir varios
 // días: van en `seleccion.dias`, que es null mientras se elige uno solo, y `onConfirmar` recibe los elegidos.
 // `origen`: al mover, de dónde sale. Mientras no se elija otro lugar, el botón lo pide
-export default function ModalAsignar({ etiqueta, accion, receta, plan, actual, origen, conSemana, conVarios, nombreDe, seleccion, error, onCambiarSeleccion, onConfirmar, onCerrar }) {
+export default function ModalAsignar({ etiqueta, accion, receta, plan, actual, origen, conVarios, nombreDe, seleccion, error, onCambiarSeleccion, onConfirmar, onCerrar }) {
     const dias = fechasDeLaSemana(seleccion.semana);
     const franja = FRANJAS.find(f => f.valor === seleccion.franja);
     const yaEstaEn = (valor) => plan[seleccion.dia][valor].some(item => item.id === String(receta.id));
     const varios = conVarios && seleccion.dias != null;
     const elegidos = varios ? diasPosibles(seleccion.dias, receta.id, plan, seleccion.franja) : [seleccion.dia];
 
-    const sinDestino = origen != null && origen.dia === seleccion.dia && origen.franja === seleccion.franja;
+    const sinDestino = origen != null && ["semana", "dia", "franja"].every(parte => origen[parte] === seleccion[parte]);
 
     // Se pasa de uno a varios con el que estaba, y de varios a uno con el primero
     const alternarVarios = () => onCambiarSeleccion({ ...seleccion, dia: elegidos[0] ?? seleccion.dia, dias: varios ? null : [seleccion.dia] });
@@ -40,9 +40,7 @@ export default function ModalAsignar({ etiqueta, accion, receta, plan, actual, o
     return (
         <Modal id="modal-asignar" abierto onCerrar={onCerrar} idTitulo="titulo-modal-asignar" idBotonCerrar="btnCerrarAsignar">
             <CabeceraAsignar etiqueta={etiqueta} receta={receta} />
-            {conSemana && (
-                <SelectorSemana semana={seleccion.semana} actual={actual} onCambiar={(semana) => onCambiarSeleccion({ ...seleccion, semana })} />
-            )}
+            <SelectorSemana semana={seleccion.semana} actual={actual} onCambiar={(semana) => onCambiarSeleccion({ ...seleccion, semana })} />
             <fieldset className={`asignar-grupo ${conVarios ? "con-varios" : ""}`}>
                 <legend>{varios ? "Días" : "Día"}</legend>
                 {conVarios && (

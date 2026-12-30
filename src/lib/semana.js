@@ -76,6 +76,39 @@ export function comidaEnFrase(comida, actual) {
     return describirComida(comida, actual).toLowerCase().replace(" · ", ", ");
 }
 
+// Dónde está una receta esa semana, en orden: [{ dia, franja, item }]
+export function lugaresDe(id, plan) {
+    return DIAS.flatMap(({ valor: dia }) => FRANJAS.flatMap(({ valor: franja }) =>
+        plan[dia][franja].filter(item => item.id === String(id)).map(item => ({ dia, franja, item }))));
+}
+
+// "mié, almuerzo", "mié, almuerzo y 2 más" o, si no es de la semana actual, "mié 6, almuerzo". `lugares` sale de lugaresDe
+export function resumirLugares(lugares, semana, actual) {
+    if (lugares.length === 0) return "";
+    const { nombre, fecha } = fechasDeLaSemana(semana).find(({ valor }) => valor === lugares[0].dia);
+    const comida = FRANJAS.find(({ valor }) => valor === lugares[0].franja).nombre.toLowerCase();
+    return `${nombre.slice(0, 3).toLowerCase()}${semana === actual ? "" : ` ${fecha.getDate()}`}, ${comida}${lugares.length > 1 ? ` y ${lugares.length - 1}\u00a0más` : ""}`;
+}
+
+// A dónde se pasa en el calendario con cada tecla, o null si no es de moverse
+export function fechaConTecla(fecha, tecla) {
+    const [anio, mes, dia] = [fecha.getFullYear(), fecha.getMonth(), fecha.getDate()];
+    const masDias = (dias) => new Date(anio, mes, dia + dias);
+    // El 31 pasa al último día de los meses más cortos
+    const masMeses = (meses) => new Date(anio, mes + meses, Math.min(dia, new Date(anio, mes + meses + 1, 0).getDate()));
+    switch (tecla) {
+        case "ArrowLeft": return masDias(-1);
+        case "ArrowRight": return masDias(1);
+        case "ArrowUp": return masDias(-7);
+        case "ArrowDown": return masDias(7);
+        case "Home": return masDias(-indiceDelDia(fecha));
+        case "End": return masDias(6 - indiceDelDia(fecha));
+        case "PageUp": return masMeses(-1);
+        case "PageDown": return masMeses(1);
+        default: return null;
+    }
+}
+
 // Al volver a la app pudo empezar otra semana: quien veía la actual pasa a la nueva
 export function semanaAlVolver({ elegida, actualAnterior, actualNueva }) {
     return elegida === actualAnterior ? actualNueva : elegida;

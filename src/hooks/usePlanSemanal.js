@@ -44,9 +44,8 @@ export function usePlanSemanal(semana) {
         return seRestauro;
     }
 
-    // Dentro de la misma semana
     function mover(id, origen, destino, indiceDestino) {
-        const seMovio = moverReceta(id, origen.semana, origen.dia, origen.franja, destino.dia, destino.franja, indiceDestino);
+        const seMovio = moverReceta(id, origen, destino, indiceDestino);
         actualizar();
         return seMovio;
     }

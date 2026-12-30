@@ -16,11 +16,12 @@ function datosDe(receta) {
     ].filter(Boolean);
 }
 
-// El título y la foto abren la receta
-export default function RecetaCard({ receta, esFavorito, cargandoDetalle, onToggleFavorito, onVerReceta, onAgregarPlan }) {
+// El título y la foto abren la receta. `enPlanDe(id)` dice en qué día y comida del plan ya está ("mié, almuerzo"), o ""
+export default function RecetaCard({ receta, esFavorito, cargandoDetalle, enPlanDe, onToggleFavorito, onVerReceta, onAgregarPlan }) {
     const idTitulo = useId();
     const titulo = useRef(null);
     const datos = datosDe(receta);
+    const enPlan = enPlanDe(receta.id);
 
     // Con el foco en el título, al cerrar la receta se vuelve a esta tarjeta
     function abrirDesdeFoto() {
@@ -52,6 +53,7 @@ export default function RecetaCard({ receta, esFavorito, cargandoDetalle, onTogg
                         ))}
                     </ul>
                 )}
+                {enPlan && <p className="receta-en-plan"><i className="fa-solid fa-check" aria-hidden="true"></i> En tu plan: {enPlan}</p>}
             </div>
             <button
                 className={`btn-favorito ${esFavorito ? "activo" : ""}`}
@@ -61,8 +63,8 @@ export default function RecetaCard({ receta, esFavorito, cargandoDetalle, onTogg
             >
                 <Estrella llena={esFavorito} />
             </button>
-            <button className="btn-agregar-plan" aria-describedby={idTitulo} onClick={() => onAgregarPlan(receta)}>
-                <i className="fa-solid fa-plus" aria-hidden="true"></i> Agregar al plan
+            <button className={`btn-agregar-plan ${enPlan ? "otra-vez" : ""}`} aria-describedby={idTitulo} onClick={() => onAgregarPlan(receta)}>
+                <i className="fa-solid fa-plus" aria-hidden="true"></i> {enPlan ? "Agregar otra vez" : "Agregar al plan"}
             </button>
         </div>
     );

@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { claveDeSemana, comidaEnFrase } from "../lib/semana.js";
 import { mostrarErrores } from "../lib/errores.js";
 import { formatearNumero } from "../lib/macros.js";
-import { MAXIMO_NOMBRE, buscarSimples, crearSimple, crearSimpleEscrito, validarSimple } from "../lib/simples.js";
+import { MAXIMO_NOMBRE, SIMPLES, buscarSimples, crearSimple, crearSimpleEscrito, validarSimple } from "../lib/simples.js";
 import { FranjaSinFiltrar } from "./FranjaAlergias.jsx";
 import Modal from "./Modal.jsx";
 
@@ -49,11 +49,16 @@ export default function ModalSimple({ destino, alergias, onElegir, onElegirRecet
                             ref={buscador}
                             type="search"
                             aria-label="Buscar en la lista"
-                            placeholder="Buscar: banana, yogur…"
+                            placeholder={`Buscá entre ${SIMPLES.length}`}
                             autoComplete="off"
                             value={texto}
                             onChange={e => { setTexto(e.target.value); setRepetida(""); }}
                         />
+                    </div>
+                    {/* Antes de la lista: con el teclado, después habría que pasar por todas */}
+                    <div className="simple-otras simple-antes">
+                        <button className="btn-secundario" onClick={() => setEscribiendo(true)}>Escribir otra</button>
+                        <button className="btn-secundario" onClick={onElegirReceta}>Elegir una receta</button>
                     </div>
                     {repetida && <p className="mensaje-error" role="alert">{repetida}</p>}
                     <p className="sr-only" role="status">
@@ -62,22 +67,21 @@ export default function ModalSimple({ destino, alergias, onElegir, onElegirRecet
                     {encontradas.length === 0 ? (
                         <p className="modal-vacio">No está en la lista. La podés escribir vos.</p>
                     ) : (
-                        <ul className="lista-simples">
-                            {encontradas.map(simple => (
-                                <li key={simple.clave}>
-                                    <button onClick={() => elegir(simple)}>
-                                        <span>{simple.nombre}</span>
-                                        <span className="simple-calorias">{formatearNumero(simple.calorias)} kcal</span>
-                                        <i className="fa-solid fa-plus" aria-hidden="true"></i>
-                                    </button>
-                                </li>
-                            ))}
-                        </ul>
+                        <>
+                            {texto.trim() === "" && <h4 className="simple-titulo">Las más comunes</h4>}
+                            <ul className="lista-simples">
+                                {encontradas.map(simple => (
+                                    <li key={simple.clave}>
+                                        <button onClick={() => elegir(simple)}>
+                                            <span>{simple.nombre}</span>
+                                            <span className="simple-calorias">{formatearNumero(simple.calorias)} kcal</span>
+                                            <i className="fa-solid fa-plus" aria-hidden="true"></i>
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        </>
                     )}
-                    <div className="simple-otras">
-                        <button className="btn-link" onClick={() => setEscribiendo(true)}>Escribir otra</button>
-                        <button className="btn-link" onClick={onElegirReceta}>Elegir una receta</button>
-                    </div>
                 </>
             )}
         </Modal>

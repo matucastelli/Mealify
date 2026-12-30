@@ -124,6 +124,12 @@ export function separarDespensa(ingredientes, { marcadas, ocultas, faltan }) {
     };
 }
 
+// Cuántas cosas tiene la lista y cuántas falta comprar, sin lo que se da por hecho que hay en casa
+export function contarCompras(ingredientes, { marcadas, ocultas, faltan }) {
+    const { paraComprar } = separarDespensa(ingredientes, { marcadas, ocultas, faltan });
+    return { total: paraComprar.length, faltan: paraComprar.filter(({ clave }) => !marcadas.includes(clave) && !ocultas.includes(clave)).length };
+}
+
 // Suma lo agregado a mano (`propios`, ver getAgregados) a la lista de las recetas: se tilda, se cuenta y se limpia igual
 export function sumarPropios({ ingredientes, marcadas, ocultas }, propios) {
     const con = (estado) => propios.filter(propio => propio.estado === estado).map(({ nombre }) => clavePropia(nombre));

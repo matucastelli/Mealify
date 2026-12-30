@@ -65,5 +65,12 @@ La 15 y la 18 se eligieron con `prototipo-semanas-porciones.html`. El diseño co
 | 33b. Agregar cosas propias a Compras | **2**, un campo al final. La otra: 1, un botón arriba (`33-compras.html`). Ver 33d |
 | 33c. Todo comprado | **1**: un cierre "¡Listo!" y lo comprado plegado. La otra: 2, solo una frase arriba. El mensaje de "Compartir", aprobado como está (`33-compras.html`) |
 | 33d. La 33 y la 33b juntas | **D**, agregar al final. Las otras: E, en el primer renglón de la lista; F, en un renglón con "Compartir" (`33d-compras-junto.html`) |
+| 34. Repetir, mover y quitar, en la compu | **A**: tres puntos siempre a la vista, y los íconos al pasar el mouse. Las otras: B, los tres íconos siempre; C, como estaba (`34-plan-compu.html`) |
+| 34b. El "+" para sumar otra comida | **1**: "+ Otra" debajo de la tarjeta. La otra: 2, un "+" al costado (`34-plan-compu.html`) |
+| 35. Ver la semana entera en el celular | **A**: dos vistas, "Día" y "Semana". La otra: B, la semana debajo del día (`35-plan-celular.html`) |
+| 35b. Las comidas vacías en el celular | **1**: "+ Agregar" en el renglón del título. El usuario no la nombró: se hizo así porque el 35c, que aprobó, ya la mostraba (`35-plan-celular.html`) |
+| 35c. "Vaciar" con texto y el camino a la lista | Aprobado como está (`35-plan-celular.html`) |
+| 36. Las recetas que ya están en el plan | **A**: dice cuándo, y el botón pasa a "Agregar otra vez". La otra: B, una marca sobre la foto (`36-en-tu-plan.html`) |
+| 36b. Al abrir una que ya está en el plan | **1**: dice dónde está, con "Repetir" y "Mover". La otra: 2, solo dice dónde está (`36-en-tu-plan.html`) |
 
 La 20 (`20-porciones-y-personas.html`) quedó con dudas y puede cambiar. Las otras opciones del mismo archivo: A, las personas se eligen en el plan; C, "Los demás comen: 1 porción / lo mismo que yo"; D, una cantidad para vos y otra para los demás. La C y la D guardan un dato más por comida, así que necesitan un cambio en la base. En la app, "Cocino para 2 personas" pasó a "¿Para cuántos comprás?" y el aviso de porción chica va debajo de los botones, para que no se corran al tocarlos.
