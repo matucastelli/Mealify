@@ -1,16 +1,28 @@
-import { createClient } from "@supabase/supabase-js";
-
-// Las cuentas se prenden con VITE_CUENTAS=si. Apagadas, `supabase` es null y la app funciona como antes
+// Las cuentas se prenden con VITE_CUENTAS=si. Apagadas, la app funciona solo con lo del dispositivo
 export const cuentasPrendidas = import.meta.env.VITE_CUENTAS === "si";
 
 // Dónde guarda la librería la sesión en localStorage
 export const CLAVE_SESION = "sesionCuenta";
 
-// La clave publicable está hecha para el navegador: lo que protege los datos son los permisos
-// por usuario de la base (supabase/migraciones). PKCE: al volver de Google, los datos de la
-// sesión no viajan en la dirección de la página
-export const supabase = cuentasPrendidas
-    ? createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_CLAVE_PUBLICABLE, {
-        auth: { flowType: "pkce", storageKey: CLAVE_SESION },
-    })
-    : null;
+let pedido = null;
+let alCambiarSesion = null;
+
+// Quién se entera de cada cambio de la sesión, desde que se crea el cliente
+export function escucharSesion(funcion) {
+    alCambiarSesion = funcion;
+}
+
+// El cliente, que es uno solo. La librería se baja la primera vez que hace falta: sin una sesión guardada, al
+// abrir el ingreso
+export function obtenerSupabase() {
+    pedido ??= import("./clienteSupabase.js").then(({ crearCliente }) => {
+        const cliente = crearCliente();
+        // Avisa al arrancar (también al volver de Google), al entrar, al salir y al renovarse
+        cliente.auth.onAuthStateChange((_evento, sesion) => alCambiarSesion?.(sesion));
+        return cliente;
+    }).catch(causa => {
+        pedido = null;
+        throw Object.assign(new Error("No pudimos conectarnos. Revisá tu conexión y probá de nuevo.", { cause: causa }), { sinConexion: true });
+    });
+    return pedido;
+}

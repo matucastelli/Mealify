@@ -2,12 +2,15 @@
 // compara con lo último que se sabe de la cuenta (`base`) y se manda la diferencia.
 // Hace una cosa por vez: así los cambios llegan en orden y nunca se trae a mitad de un guardado.
 //   nube:   { traer(usuarioId), guardar(usuarioId, cambio) }
-//   copia:  { leer(), escribir(datos), dueno(), cambiarDueno(usuarioId), danada() }
-//   alTraer: la copia cambió, hay que volver a leerla. alFallar: no se pudo guardar un cambio
+//   copia:  { leer(), escribir(datos), dueno(), cambiarDueno(usuarioId), danada(), leerBase(), anotarBase(base) }
+//   alTraer: la copia cambió, hay que volver a leerla. alFallar: la cuenta rechazó un cambio
 //   alCargar(usuarioId): la copia ya es la de la cuenta (una vez por conexión)
-import { aplicarCambio, diferencias, filasDesdeLocal, localDesdeFilas } from "./datosCuenta.js";
+//   alEsperar(si): empezó o terminó de esperar la conexión
+// Sin conexión (un error con `sinConexion`) los cambios quedan en la copia y se mandan cuando vuelve, aunque se
+// haya cerrado la app: mientras falta mandar algo, la base queda anotada al lado de la copia
+import { aplicarCambio, diferencias, filasDesdeLocal, localDesdeFilas, repararFilas } from "./datosCuenta.js";
 
-export function crearSincronizador({ nube, copia, alTraer, alFallar, alCargar = () => {} }) {
+export function crearSincronizador({ nube, copia, alTraer, alFallar, alCargar = () => {}, alEsperar = () => {} }) {
     let conexion = null;
 
     // Otra pestaña pudo cerrar sesión o entrar con otra cuenta, y la copia es de todas
@@ -20,6 +23,23 @@ export function crearSincronizador({ nube, copia, alTraer, alFallar, alCargar = 
     // vaciar la cuenta. Se mira después de leer la copia: al leerla se descubre el daño
     function copiaBorrada(c) {
         return c.cargada && (copia.dueno() == null || copia.danada());
+    }
+
+    function anotarBase(c) {
+        copia.anotarBase({ usuarioId: c.usuarioId, filas: c.base });
+    }
+
+    // Lo que quedó sin mandar la última vez. Si la copia está dañada no se puede saber qué era
+    function baseAnotada(usuarioId) {
+        const anotada = copia.leerBase();
+        if (anotada?.usuarioId !== usuarioId || copia.dueno() !== usuarioId || copia.danada()) return null;
+        return repararFilas(anotada.filas);
+    }
+
+    function esperar(c, si) {
+        if (c.esperando === si) return;
+        c.esperando = si;
+        alEsperar(si);
     }
 
     function cambiosPendientes(c) {
@@ -48,6 +68,8 @@ export function crearSincronizador({ nube, copia, alTraer, alFallar, alCargar = 
         c.cargada = true;
         c.hayCambios = pendientes.length > 0;
         copia.cambiarDueno(c.usuarioId);
+        // Lo que trajo ya está en la copia: con la base de antes parecería un cambio de este dispositivo
+        if (c.hayCambios) anotarBase(c);
         if (primeraVez) alCargar(c.usuarioId);
     }
 
@@ -62,7 +84,7 @@ export function crearSincronizador({ nube, copia, alTraer, alFallar, alCargar = 
         }
     }
 
-    // No se pudo guardar: se vuelve a lo último que se sabe de la cuenta y se avisa
+    // La cuenta lo rechazó: se vuelve a lo último que se sabe de la cuenta y se avisa
     function deshacer(c) {
         const cambios = cambiosPendientes(c);
         const borrada = copiaBorrada(c);
@@ -81,8 +103,17 @@ export function crearSincronizador({ nube, copia, alTraer, alFallar, alCargar = 
             const guardando = c.cargada && c.hayCambios;
             try {
                 await (guardando ? guardar(c) : traer(c));
-            } catch {
+            } catch (error) {
                 if (!sigueVigente(c)) break;
+                if (error.sinConexion) {
+                    // Quizás llegó una parte: se guarda lo que falte y se mira cómo quedó la cuenta
+                    if (guardando) c.hayCambios = true;
+                    c.faltaTraer = true;
+                    if (c.hayCambios) anotarBase(c);
+                    c.trabajando = false;
+                    esperar(c, true);
+                    return;
+                }
                 // Si solo falló traer lo último, lo que falte guardar se intenta igual
                 if (guardando || !c.cargada) deshacer(c);
                 // Quizás se guardó una parte: se mira cómo quedó la cuenta
@@ -90,6 +121,9 @@ export function crearSincronizador({ nube, copia, alTraer, alFallar, alCargar = 
             }
         }
         c.trabajando = false;
+        if (!sigueVigente(c)) return;
+        copia.anotarBase(null);
+        esperar(c, false);
     }
 
     function despertar(c) {
@@ -98,14 +132,18 @@ export function crearSincronizador({ nube, copia, alTraer, alFallar, alCargar = 
         c.tarea = procesar(c);
     }
 
-    // `base`: lo que tiene la cuenta, si ya se sabe. Si no, se toma la copia como punto de partida
-    function conectar(usuarioId, base = filasDesdeLocal(copia.leer())) {
+    // `base`: lo que tiene la cuenta, si ya se sabe. Si no, lo que se sabía la última vez si quedó algo sin mandar, o
+    // la copia
+    function conectar(usuarioId, base) {
         if (conexion?.usuarioId === usuarioId) return;
+        const deLaCopia = filasDesdeLocal(copia.leer());
+        const anotada = base == null ? baseAnotada(usuarioId) : null;
         conexion = {
             usuarioId,
-            base,
+            base: base ?? anotada ?? deLaCopia,
             cargada: false,
-            hayCambios: false,
+            hayCambios: anotada != null,
+            esperando: false,
             faltaTraer: true,
             trabajando: false,
             tarea: null,
@@ -115,6 +153,7 @@ export function crearSincronizador({ nube, copia, alTraer, alFallar, alCargar = 
     }
 
     function desconectar() {
+        if (conexion?.esperando) alEsperar(false);
         conexion = null;
     }
 
@@ -125,6 +164,8 @@ export function crearSincronizador({ nube, copia, alTraer, alFallar, alCargar = 
     // La app cambió la copia
     function cambiar() {
         if (conexion == null) return;
+        // Antes de mandarlo: si se cierra la app en el medio, se manda la próxima vez
+        if (!conexion.hayCambios && sigueVigente(conexion)) anotarBase(conexion);
         conexion.hayCambios = true;
         despertar(conexion);
     }
@@ -142,8 +183,13 @@ export function crearSincronizador({ nube, copia, alTraer, alFallar, alCargar = 
         if (c == null) return true;
         const fallasAntes = c.fallas;
         await c.tarea;
-        return c.fallas === fallasAntes;
+        return c.fallas === fallasAntes && !c.hayCambios;
     }
 
-    return { conectar, desconectar, conectadaA, cambiar, refrescar, terminar };
+    // Si hay cambios que esperan la conexión
+    function faltaMandar() {
+        return conexion?.esperando === true && conexion.hayCambios;
+    }
+
+    return { conectar, desconectar, conectadaA, cambiar, refrescar, terminar, faltaMandar };
 }

@@ -8,11 +8,18 @@ const MAXIMO_POR_PEDIDO = 50;
 // Supabase no devuelve más filas que estas por pedido, y no avisa si quedaron otras
 const FILAS_POR_PARTE = 1000;
 
+// Ver sincronizar.js: el cambio queda guardado y se manda después
+export const errorSinConexion = (causa) => Object.assign(new Error("Sin conexión", { cause: causa }), { sinConexion: true });
+
+// 0: el pedido no llegó o no hubo respuesta. Con 429 o 5xx la cuenta no rechazó el cambio: no pudo atenderlo ahora
+export const esPasajero = (status) => status === 0 || status === 429 || status >= 500;
+
 // Supabase devuelve los errores en lugar de lanzarlos
 async function pedir(consulta) {
     // Sin internet se avisa en el momento: con la sesión vencida, la librería reintenta 20 segundos
-    if (globalThis.navigator?.onLine === false) throw new Error("Sin conexión");
-    const { data, error } = await consulta.abortSignal(AbortSignal.timeout(ESPERA_MAXIMA));
+    if (globalThis.navigator?.onLine === false) throw errorSinConexion();
+    const { data, error, status } = await consulta.abortSignal(AbortSignal.timeout(ESPERA_MAXIMA));
+    if (error && esPasajero(status)) throw errorSinConexion(error);
     if (error) throw Object.assign(new Error(error.message), { codigo: error.code });
     return data;
 }

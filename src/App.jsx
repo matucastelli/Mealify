@@ -20,34 +20,38 @@ import { useCompras } from "./hooks/useCompras.js";
 import { useRecetasDetalle } from "./hooks/useRecetasDetalle.js";
 import { useAlergias } from "./hooks/useAlergias.js";
 import { usePerfil } from "./hooks/usePerfil.js";
+import { useConexion } from "./hooks/useConexion.js";
 import { useNavegacion } from "./hooks/useNavegacion.js";
 import { useSesion } from "./hooks/useSesion.js";
-import { terminarDeGuardar, useSincronizacion } from "./hooks/useSincronizacion.js";
+import { haySinSubir, terminarDeGuardar, useSincronizacion } from "./hooks/useSincronizacion.js";
 import Landing from "./components/Landing.jsx";
 import EnlacesPie from "./components/EnlacesPie.jsx";
 import Header from "./components/Header.jsx";
-import Buscar from "./components/Buscar.jsx";
-import Favoritos from "./components/Favoritos.jsx";
-import Planificador from "./components/Planificador.jsx";
-import ListaCompras from "./components/ListaCompras.jsx";
-import MiProgreso from "./components/MiProgreso.jsx";
-import Bienvenida from "./components/Bienvenida.jsx";
-import ModalReceta from "./components/ModalReceta.jsx";
-import ModalAsignar from "./components/ModalAsignar.jsx";
-import ModalRepetir from "./components/ModalRepetir.jsx";
-import ModalElegirReceta from "./components/ModalElegirReceta.jsx";
-import ModalFiltros from "./components/ModalFiltros.jsx";
-import ModalSimple from "./components/ModalSimple.jsx";
-import ModalIngreso from "./components/ModalIngreso.jsx";
-import ModalContrasena from "./components/ModalContrasena.jsx";
-import ModalCalendario from "./components/ModalCalendario.jsx";
-import ModalVaciarPlan from "./components/ModalVaciarPlan.jsx";
-import ModalBorrarCuenta from "./components/ModalBorrarCuenta.jsx";
-import ModalMigracion from "./components/ModalMigracion.jsx";
-import InvitacionCuenta from "./components/InvitacionCuenta.jsx";
-import Ejemplo from "./components/Ejemplo.jsx";
 import Aviso from "./components/Aviso.jsx";
 import Cortina from "./components/Cortina.jsx";
+import SinConexion from "./components/SinConexion.jsx";
+import { adelantarPartes, cargarAparte } from "./components/Aparte.jsx";
+
+const Buscar = cargarAparte(() => import("./components/Buscar.jsx"));
+const Favoritos = cargarAparte(() => import("./components/Favoritos.jsx"));
+const Planificador = cargarAparte(() => import("./components/Planificador.jsx"));
+const ListaCompras = cargarAparte(() => import("./components/ListaCompras.jsx"));
+const MiProgreso = cargarAparte(() => import("./components/MiProgreso.jsx"));
+const Ejemplo = cargarAparte(() => import("./components/Ejemplo.jsx"));
+const InvitacionCuenta = cargarAparte(() => import("./components/InvitacionCuenta.jsx"));
+const Bienvenida = cargarAparte(() => import("./components/Bienvenida.jsx"), { esVentana: true });
+const ModalReceta = cargarAparte(() => import("./components/ventanas.js"), { nombre: "ModalReceta", esVentana: true });
+const ModalAsignar = cargarAparte(() => import("./components/ventanas.js"), { nombre: "ModalAsignar", esVentana: true });
+const ModalRepetir = cargarAparte(() => import("./components/ventanas.js"), { nombre: "ModalRepetir", esVentana: true });
+const ModalElegirReceta = cargarAparte(() => import("./components/ventanas.js"), { nombre: "ModalElegirReceta", esVentana: true });
+const ModalFiltros = cargarAparte(() => import("./components/ventanas.js"), { nombre: "ModalFiltros", esVentana: true });
+const ModalSimple = cargarAparte(() => import("./components/ventanas.js"), { nombre: "ModalSimple", esVentana: true });
+const ModalCalendario = cargarAparte(() => import("./components/ventanas.js"), { nombre: "ModalCalendario", esVentana: true });
+const ModalVaciarPlan = cargarAparte(() => import("./components/ventanas.js"), { nombre: "ModalVaciarPlan", esVentana: true });
+const ModalIngreso = cargarAparte(() => import("./components/ventanasCuenta.js"), { nombre: "ModalIngreso", esVentana: true });
+const ModalContrasena = cargarAparte(() => import("./components/ventanasCuenta.js"), { nombre: "ModalContrasena", esVentana: true });
+const ModalBorrarCuenta = cargarAparte(() => import("./components/ventanasCuenta.js"), { nombre: "ModalBorrarCuenta", esVentana: true });
+const ModalMigracion = cargarAparte(() => import("./components/ventanasCuenta.js"), { nombre: "ModalMigracion", esVentana: true });
 
 const vuelveDeGoogle = cuentasPrendidas && new URLSearchParams(window.location.search).has(PARAMETRO_VUELTA);
 
@@ -86,6 +90,15 @@ export default function App() {
         seccionEnfocada.current = seccion;
         enfocarTitulo();
     }, [seccion]);
+
+    // Lo demás se baja después de lo que se ve
+    useEffect(() => {
+        const cuandoPueda = window.requestIdleCallback ?? (funcion => setTimeout(funcion, 1000));
+        const alCargar = () => cuandoPueda(adelantarPartes);
+        if (document.readyState === "complete") alCargar();
+        else window.addEventListener("load", alCargar, { once: true });
+        return () => window.removeEventListener("load", alCargar);
+    }, []);
 
     // Lo escrito en el buscador. Con Atrás vuelve lo que se había buscado
     const [textoBusqueda, setTextoBusqueda] = useState(termino);
@@ -138,7 +151,8 @@ export default function App() {
     useEffect(() => alNoPoderGuardar(() => {
         if (estadoSesion !== "conCuenta") setAviso({ texto: "No pudimos guardar en este dispositivo. Lo que cargues se va a perder al cerrar la página.", largo: true });
     }), [estadoSesion]);
-    const { migracion, cargada, elegirPlan } = useSincronizacion({ estado: estadoSesion, usuario }, setAviso);
+    const conRed = useConexion();
+    const { migracion, cargada, esperando, elegirPlan } = useSincronizacion({ estado: estadoSesion, usuario }, setAviso);
     // Sin cuenta solo se puede buscar y ver recetas. Mientras se lee la sesión todavía no se sabe
     const sinCuenta = cuentasPrendidas && estadoSesion === "sinCuenta";
     const faltaAvisarVuelta = useRef(vuelveDeGoogle);
@@ -281,7 +295,8 @@ export default function App() {
         setIdCargandoDetalle(id);
         let receta;
         try {
-            receta = await obtenerRecetaCacheada(id);
+            // La ventana también puede faltar bajarse. Si no llega, lo dice ella
+            [receta] = await Promise.all([obtenerRecetaCacheada(id), ModalReceta.cargar().catch(() => {})]);
         } catch {
             receta = undefined;
         }
@@ -836,8 +851,11 @@ export default function App() {
 
     // Devuelve si se cerró
     async function cerrarLaSesion(texto) {
-        // Si lo último no se pudo guardar, ya salió el aviso: no se cierra para que se pueda repetir
-        if (!await terminarDeGuardar()) return false;
+        // Si la cuenta rechazó lo último, ya salió el aviso: no se cierra para que se pueda repetir
+        if (!await terminarDeGuardar()) {
+            if (haySinSubir()) setAviso({ texto: "Tenés cambios sin subir a tu cuenta. Cerrá sesión cuando vuelva la conexión, así no los perdés.", largo: true });
+            return false;
+        }
         try {
             await cerrarSesion();
             setAviso({ texto });
@@ -911,6 +929,10 @@ export default function App() {
                 {/* Un botón y no un enlace: la dirección es la de la sección */}
                 <button type="button" className="saltar-contenido" onClick={enfocarTitulo}>Ir al contenido</button>
                 <Header seccionActiva={seccionActiva} onCambiarSeccion={irA} onClickMarca={volverAlInicio} cuenta={cuenta} />
+                <SinConexion visible={!conRed || esperando} titulo={conRed ? "No podemos conectar con tu cuenta." : "Sin conexión."}>
+                    {sinCuenta ? "Podés seguir viendo lo que ya se cargó."
+                        : `Podés seguir: lo que cambies se guarda${cuentasPrendidas ? " y se sube cuando vuelva" : " en este dispositivo"}.`}
+                </SinConexion>
                 <main>
                     <Buscar
                         oculto={seccionActiva !== "buscar"}
@@ -1038,6 +1060,7 @@ export default function App() {
             </div>
 
             <ModalReceta
+                oculto={!modalRecetaAbierto}
                 abierto={modalRecetaAbierto}
                 receta={recetaDetalle}
                 alergias={alergias}
@@ -1142,6 +1165,7 @@ export default function App() {
             <Bienvenida
                 // Con otra cuenta arranca de cero, sin lo que cargó la anterior
                 key={usuario?.id}
+                oculto={!bienvenidaAbierta}
                 abierta={bienvenidaAbierta}
                 objetivo={objetivo}
                 ultimoPeso={pesos.at(-1)?.kg}

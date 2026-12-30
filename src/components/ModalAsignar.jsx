@@ -1,5 +1,5 @@
 import { FRANJAS } from "../lib/constantes.js";
-import { fechasDeLaSemana } from "../lib/semana.js";
+import { etiquetaDeDia, fechasDeLaSemana } from "../lib/semana.js";
 import CabeceraAsignar from "./CabeceraAsignar.jsx";
 import Modal from "./Modal.jsx";
 import OpcionesComida from "./OpcionesComida.jsx";
@@ -57,7 +57,7 @@ export default function ModalAsignar({ etiqueta, accion, receta, plan, actual, o
                                 <input
                                     type="radio"
                                     name="asignar-dia"
-                                    aria-label={`${d.nombre} ${d.fecha.getDate()}`}
+                                    aria-label={etiquetaDeDia(d)}
                                     checked={d.valor === seleccion.dia}
                                     onChange={() => onCambiarSeleccion({ ...seleccion, dia: d.valor })}
                                 />

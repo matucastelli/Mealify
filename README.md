@@ -24,6 +24,7 @@ Aplicación web para buscar recetas, guardar tus favoritas y planificar tus comi
   - Resaltado visual de la zona de destino mientras arrastrás.
 - **Lista de compras** — genera automáticamente los ingredientes de todo el plan semanal, agrupa cantidades repetidas de un mismo ingrediente entre recetas distintas, los separa en pasillos que se pliegan y pasa lo marcado a "Ya comprados". Se le agregan cosas a mano (papel, pan) y se comparte por mensaje.
 - **Landing page** — sección de presentación con animaciones de scroll, mockup de la app con imágenes reales, y diseño responsive.
+- **Sin conexión** — la app abre sin internet y deja seguir usando lo que ya está en el dispositivo; con cuenta, los cambios se suben cuando vuelve la conexión.
 - **Últimas búsquedas** — al tocar el buscador aparecen las últimas tres. Quedan solo en el dispositivo y se pueden borrar.
 - **Estado inicial inteligente** — la sección de búsqueda abre con recetas que cambian cada día, para que nunca se sienta vacía.
 - **Header sticky** y microinteracciones (hover, transiciones) en toda la interfaz.
@@ -47,7 +48,7 @@ Mealify/
 ├── privacidad.html      # Página de privacidad
 ├── terminos.html        # Términos de uso
 ├── style.css
-├── vite.config.js       # Incluye el plugin que sirve /api en desarrollo
+├── vite.config.js       # Los plugins que sirven /api en desarrollo y arman /sw.js
 ├── public/              # Logo, íconos e imagen para compartir
 ├── api/
 │   ├── buscar.js        # Proxy a Spoonacular complexSearch
@@ -61,6 +62,7 @@ Mealify/
 ├── mocks/               # Respuestas de Spoonacular cacheadas para desarrollo
 └── src/
     ├── main.jsx         # Punto de entrada
+    ├── sin-conexion.js  # Service worker: guarda la app para abrirla sin internet
     ├── App.jsx          # Estado de la app y composición de secciones
     ├── components/      # Landing, Header, Buscar, Favoritos, Planificador, ListaCompras, modales
     ├── hooks/           # useFavoritos, usePlanSemanal, useCompras, useRecetasDetalle

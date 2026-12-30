@@ -132,12 +132,12 @@ Es la que más cambia cómo se ve Mealify. Va antes de la parte 7 para no ajusta
 
 # Parte 7. Letra grande, accesibilidad y velocidad
 
-- [ ] **F67, F68, F71, F72, F73, F74, F75** Con la letra del teléfono o del navegador al 200 %, nada se corta, se pisa ni se sale. Medido a 390 y 1366 px, y con el espaciado de WCAG 1.4.12.
-- [ ] **F82, F83** El nombre para lectores de pantalla y control por voz empieza con lo que se ve.
-- [ ] **F84, F85** Áreas de 44 px, también a 320 px. Donde no entra (siete días en 320 px), 40 px como mínimo, y se anota.
-- [ ] **F86** Lo elegido se distingue con colores forzados.
-- [ ] **F88** Las ventanas, las secciones y Supabase se bajan cuando hacen falta. Se mide antes y después. Si una parte no llega a bajar, "Reintentar".
-- [ ] **F64** La app abre sin conexión. Se guarda la app, no las recetas: los términos de Spoonacular solo dejan guardarlas una hora. Que la lista completa ande sin señal se decide con la cuota (paso siguiente). Una versión nueva se tiene que ver al recargar, sin quedar trabada en la vieja.
+- [x] **F67, F68, F71, F72, F73, F74, F75** Con la letra del teléfono o del navegador al 200 %, nada se corta, se pisa ni se sale. Medido a 390 y 1366 px, y con el espaciado de WCAG 1.4.12.
+- [x] **F82, F83** El nombre para lectores de pantalla y control por voz empieza con lo que se ve.
+- [x] **F84, F85** Áreas de 44 px, también a 320 px. Donde no entra (siete días en 320 px), 40 px como mínimo, y se anota. Quedó así: la tira de días mide 40 × 58 px a 320 px; lo demás del celular, 44 o más.
+- [x] **F86** Lo elegido se distingue con colores forzados.
+- [x] **F88** Las ventanas, las secciones y Supabase se bajan cuando hacen falta. Se mide antes y después. Si una parte no llega a bajar, "Reintentar". Medido (comprimido): el código que se baja al entrar pasó de 200 a 117 KB con cuentas, y de 138 a 111 KB sin cuentas.
+- [x] **F64** La app abre sin conexión. Se guarda la app, no las recetas: los términos de Spoonacular solo dejan guardarlas una hora. Que la lista completa ande sin señal se decide con la cuota (paso siguiente). Una versión nueva se tiene que ver al recargar, sin quedar trabada en la vieja.
 
 ---
 

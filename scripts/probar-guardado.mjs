@@ -8,7 +8,7 @@ import { filasDesdeLocal } from "../src/lib/datosCuenta.js";
 import { calcularObjetivo } from "../src/lib/macros.js";
 import { siguientePorcion } from "../src/lib/porciones.js";
 import { crearSincronizador } from "../src/lib/sincronizar.js";
-import { agregarFavorito, agregarPropio, asignarReceta, borrarDatosLocales, cambiarCuentaLocal, cambiarPropios, clavePropia, escribirDatosLocales, getAgregados, getBusquedasRecientes, getCuentaLocal, getFavoritos, getPasillosPlegados, getPlan, guardarCompras, guardarPesos, leerDatosLocales, olvidarBusquedas, quitarPropio, recordarBusqueda, reponerPropio } from "../src/lib/storage.js";
+import { agregarFavorito, agregarPropio, anotarBaseCuenta, asignarReceta, borrarDatosLocales, cambiarCuentaLocal, cambiarPropios, clavePropia, escribirDatosLocales, getAgregados, getBaseCuenta, getBusquedasRecientes, getCuentaLocal, getFavoritos, getPasillosPlegados, getPlan, guardarCompras, guardarPesos, leerDatosLocales, olvidarBusquedas, quitarPropio, recordarBusqueda, reponerPropio } from "../src/lib/storage.js";
 
 const guardado = new Map();
 let bloqueado = false;
@@ -191,7 +191,7 @@ function conectarCuenta(datos) {
     escribirDatosLocales(datos);
     const filas = filasDesdeLocal(leerDatosLocales());
     cambiarCuentaLocal("ana");
-    const copia = { leer: leerDatosLocales, escribir: escribirDatosLocales, dueno: getCuentaLocal, cambiarDueno: id => { olvidarDanados(); cambiarCuentaLocal(id); }, danada: estaDanada };
+    const copia = { leer: leerDatosLocales, escribir: escribirDatosLocales, dueno: getCuentaLocal, cambiarDueno: id => { olvidarDanados(); cambiarCuentaLocal(id); }, danada: estaDanada, leerBase: getBaseCuenta, anotarBase: anotarBaseCuenta };
     const avisosCuenta = [];
     const sinc = crearSincronizador({ nube: { traer: async () => structuredClone(filas), guardar: async (_, cambio) => { cambios.push(cambio); } }, copia, alTraer: () => {}, alFallar: () => avisosCuenta.push(1) });
     return { sinc, cambios, avisosCuenta, filas };
@@ -225,6 +225,23 @@ await caso("dañado con la app abierta: no se borra nada de la cuenta, y despué
     sinc.cambiar();
     await sinc.terminar();
     assert.deepEqual(cambios.map(({ tabla, accion }) => `${accion} ${tabla}`), ["poner compras"]);
+});
+
+await caso("lo que falta mandar a la cuenta se anota, se descarta si está dañado y se borra al cerrar sesión", () => {
+    guardado.clear();
+    assert.equal(getBaseCuenta(), null);
+    const base = { usuarioId: "ana", filas: { plan: [] } };
+    anotarBaseCuenta(base);
+    assert.deepEqual(getBaseCuenta(), base);
+    borrarDatosLocales();
+    assert.equal(guardado.has("baseCuenta"), false);
+    for (const roto of ["{roto", "3", "[]"]) {
+        guardado.set("baseCuenta", roto);
+        assert.equal(getBaseCuenta(), null);
+        assert.equal(guardado.has("baseCuenta"), false);
+    }
+    // Se puede volver a armar: no cuenta como un dato perdido
+    assert.equal(guardado.has("danado:baseCuenta"), false);
 });
 
 await caso("un pedido que no llega es sin conexión, y uno que tarda demasiado, una falla nuestra", async () => {

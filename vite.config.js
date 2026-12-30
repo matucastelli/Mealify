@@ -1,5 +1,6 @@
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
+import { createHash } from "crypto";
 import fs from "fs";
 import path from "path";
 import { pathToFileURL } from "url";
@@ -51,12 +52,32 @@ function apiLocal() {
     };
 }
 
+// Lo que se guarda para abrir sin internet, además de lo que arma Vite
+const DE_PUBLIC = ["logo.svg", "icono-96.png", "icono-180.png"];
+
+// Escribe /sw.js con la lista de archivos de esta versión. La versión sale del contenido: si no cambió nada, es la misma
+function sinConexion() {
+    return {
+        name: "sin-conexion",
+        apply: "build",
+        writeBundle({ dir }, bundle) {
+            const archivos = [...Object.keys(bundle), ...DE_PUBLIC].sort();
+            const codigo = fs.readFileSync("src/sin-conexion.js", "utf8");
+            const huella = createHash("sha256").update(codigo);
+            archivos.forEach(archivo => huella.update(archivo).update(fs.readFileSync(path.join(dir, archivo))));
+            fs.writeFileSync(path.join(dir, "sw.js"), codigo
+                .replace("__VERSION__", huella.digest("hex").slice(0, 12))
+                .replace("__ARCHIVOS__", JSON.stringify(archivos.map(archivo => `/${archivo}`))));
+        },
+    };
+}
+
 export default defineConfig(({ mode }) => {
     // Carga SPOONACULAR_KEY (y FORCE_REAL) desde .env para los handlers de /api
     Object.assign(process.env, loadEnv(mode, process.cwd(), ""));
 
     return {
-        plugins: [react(), apiLocal()],
+        plugins: [react(), apiLocal(), sinConexion()],
         // Privacidad y términos son páginas aparte de la app: Google pide direcciones propias
         build: { rollupOptions: { input: ["index.html", "privacidad.html", "terminos.html"] } },
     };

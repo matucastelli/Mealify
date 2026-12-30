@@ -436,8 +436,19 @@ export function escribirDatosLocales({ favoritos, planes, compras, agregados, pe
     else local.borrar("perfilOmitido");
 }
 
+// Con cambios que todavía no llegaron a la cuenta, lo último que se sabe de ella: { usuarioId, filas }, o null.
+// Se compara con la copia para saber qué falta mandar (ver sincronizar.js)
+export function getBaseCuenta() {
+    return local.leerDatos("baseCuenta", null, dato => esObjeto(dato) ? dato : undefined, { callado: true });
+}
+
+export function anotarBaseCuenta(base) {
+    if (base == null) local.borrar("baseCuenta");
+    else escribirDatos("baseCuenta", base, { callado: true });
+}
+
 // El cache de recetas queda: no es personal
 export function borrarDatosLocales() {
-    ["favoritos", "planes", "comprasPorSemana", "agregadosPorSemana", "plan", "comprasMarcadas", "comprasOcultas", "pasillosPlegados", "vistaPlan", "busquedasRecientes", "personas", "perfil", "perfilOmitido", "pesos", "alergias", "cuentaLocal"]
+    ["favoritos", "planes", "comprasPorSemana", "agregadosPorSemana", "plan", "comprasMarcadas", "comprasOcultas", "pasillosPlegados", "vistaPlan", "busquedasRecientes", "personas", "perfil", "perfilOmitido", "pesos", "alergias", "cuentaLocal", "baseCuenta"]
         .forEach(clave => local.borrarConDanado(clave));
 }

@@ -5,6 +5,7 @@ import {
     cambiarContrasena, confirmarCodigoContrasena, confirmarCuenta, crearCuenta, entrar,
     entrarConGoogle, pedirCodigoContrasena, reenviarCodigoCuenta,
 } from "../lib/cuenta.js";
+import { obtenerSupabase } from "../lib/supabase.js";
 import { mostrarErrores } from "../lib/errores.js";
 import { AVISO_CUENTA_CREADA, LARGO_CODIGO, validarCodigo, validarContrasena, validarEmail, validarNuevaYRepetida } from "../lib/ingreso.js";
 
@@ -51,6 +52,8 @@ export default function ModalIngreso({ pendiente, crear = false, onCerrar, onLis
     const montada = useRef(true);
     useEffect(() => {
         montada.current = true;
+        // Se baja mientras se escribe. Si no llega, el error sale al enviar
+        obtenerSupabase().catch(() => {});
         return () => { montada.current = false; };
     }, []);
 

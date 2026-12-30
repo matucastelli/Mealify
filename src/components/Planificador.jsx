@@ -3,7 +3,7 @@ import { FRANJAS, describirFranja } from "../lib/constantes.js";
 import { leerConocida } from "../lib/cacheRecetas.js";
 import { enfocarDiaDelPlan, enfocarEnPlan, idFranja } from "../lib/foco.js";
 import { useEsMovil, usePlanEnTabla } from "../hooks/useEsMovil.js";
-import { contarRecetas, describirCantidad, diaDeHoy, fechasDeLaSemana, ultimaSemanaConRecetas } from "../lib/semana.js";
+import { contarRecetas, describirCantidad, diaDeHoy, etiquetaDeDia, fechasDeLaSemana, ultimaSemanaConRecetas } from "../lib/semana.js";
 import { esSimple, nombreSimple } from "../lib/simples.js";
 import { esPorcionChica } from "../lib/porciones.js";
 import { enumerar } from "../lib/textos.js";
@@ -180,10 +180,10 @@ export default function Planificador({ ejemplo = false, alergias = [], ofertaObj
                             key={dia.valor}
                             className={`plan-tira-dia ${dia.valor === diaVisible ? "elegido" : ""} ${dia.valor === hoy ? "hoy" : ""}`}
                             aria-pressed={dia.valor === diaVisible}
-                            aria-label={`${dia.nombre} ${dia.fecha.getDate()}${dia.valor === hoy ? ", hoy" : ""}${tieneRecetas(plan[dia.valor]) ? ", con recetas" : ""}`}
+                            aria-label={`${etiquetaDeDia(dia)}${dia.valor === hoy ? ", hoy" : ""}${tieneRecetas(plan[dia.valor]) ? ", con recetas" : ""}`}
                             onClick={() => onCambiarDia(dia.valor)}
                         >
-                            {dia.nombre.slice(0, 3)}
+                            <span>{dia.nombre[0]}<span className="plan-tira-resto">{dia.nombre.slice(1, 3)}</span></span>
                             <strong>{dia.fecha.getDate()}</strong>
                             <PuntoRecetas hay={tieneRecetas(plan[dia.valor])} />
                         </button>
@@ -224,7 +224,10 @@ export default function Planificador({ ejemplo = false, alergias = [], ofertaObj
                             const claveFranja = `${dia.valor}|${franja.valor}`;
                             const items = plan[dia.valor][franja.valor];
                             const enFrase = describirFranja(dia.valor, franja.valor).toLowerCase().replace(" · ", ", ");
-                            const agregar = `Agregar ${items.length > 0 ? "otra " : ""}al ${enFrase}`;
+                            const texto = textoAgregar(items, franja);
+                            // Con lo mismo que se ve, en el mismo orden: es lo que se dice con el control por voz
+                            const otra = items.length > 0 && texto !== "Agregar colación" ? "otra " : "";
+                            const agregar = `Agregar ${otra}${franja.opcional ? `colación al ${dia.nombre.toLowerCase()}` : `al ${enFrase}`}`;
                             const botonAgregar = (
                                 <button
                                     className={`btn-agregar-franja ${franja.opcional ? "btn-agregar-opcional" : ""}`}
@@ -232,7 +235,7 @@ export default function Planificador({ ejemplo = false, alergias = [], ofertaObj
                                     title={enTabla ? agregar : undefined}
                                     onClick={() => onAbrirAgregar(dia.valor, franja.valor)}
                                 >
-                                    <i className="fa-solid fa-plus" aria-hidden="true"></i> {textoAgregar(items, franja)}
+                                    <i className="fa-solid fa-plus" aria-hidden="true"></i> {texto}
                                 </button>
                             );
 
@@ -307,8 +310,8 @@ function SemanaCompacta({ dias, hoy, plan, nombreDe, onElegir }) {
                     <li key={dia}>
                         <button type="button" className={dia === hoy ? "hoy" : ""} onClick={() => onElegir(dia)}>
                             <span className="semana-compacta-dia">
-                                <span aria-hidden="true">{nombre.slice(0, 3)}</span>
-                                <span className="sr-only">{nombre}</span> <strong>{fecha.getDate()}</strong>
+                                <span>{nombre.slice(0, 3)}</span> <strong>{fecha.getDate()}</strong>
+                                <span className="sr-only">, {nombre.toLowerCase()}</span>
                                 {dia === hoy && <span className="sr-only">, hoy</span>}
                             </span>
                             <span className="semana-compacta-comidas">

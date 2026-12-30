@@ -32,13 +32,15 @@
     --espaciado-medio: 1rem;
     --espaciado-grande: 2rem;
     --radio-borde: 8px;
-    /* Barra de secciones del celular. En los iPhone sin botón, más la franja del gesto de inicio */
-    --alto-barra: calc(60px + env(safe-area-inset-bottom));
+    /* Barra de secciones del celular: crece con la letra, hasta donde entran los nombres. En los iPhone sin botón,
+       más la franja del gesto de inicio */
+    --alto-barra: calc(max(60px, min(3.75rem, 76px)) + env(safe-area-inset-bottom));
 }
 
 /* Lo que recibe el foco con el teclado no queda detrás del encabezado ni de la barra del celular */
 html {
-    scroll-padding: 70px 0 calc(var(--alto-barra) + 12px);
+    /* Con la letra grande el encabezado es más alto, y en la compu tiene dos renglones */
+    scroll-padding: max(70px, 8.1rem - 60px) 0 calc(var(--alto-barra) + 12px);
 }
 
 body {
@@ -147,7 +149,8 @@ h1 {
     gap: 3px;
     min-width: 0;
     padding: 0;
-    font-size: 0.8125rem;
+    /* Con la letra del teléfono más grande, crece hasta donde entran los cinco */
+    font-size: min(0.8125rem, max(13px, 3.8vw));
     color: #555;
     white-space: nowrap;
     background: none;
@@ -156,7 +159,7 @@ h1 {
 }
 
 .tab i {
-    font-size: 1.2rem;
+    font-size: min(1.2rem, 30px);
 }
 
 .tab.activo {
@@ -179,6 +182,7 @@ h1 {
 @media (max-width: 340px) {
     .tab {
         flex: 1 1 auto;
+        min-width: 44px;
         letter-spacing: -0.02em;
     }
 }
@@ -228,7 +232,7 @@ h1 {
     min-height: 44px;
     border-radius: 999px;
     border: 1px solid var(--color-borde-campo);
-    padding: 6px 48px 6px 36px;
+    padding: 6px 48px 6px max(36px, 2.4rem);
     font-size: 1rem;
     /* Sin esto, Safari le pone su propia forma */
     appearance: none;
@@ -338,7 +342,9 @@ h1 {
 
 @media (min-width: 768px) {
     #header-principal {
+        container: encabezado / inline-size;
         display: flex;
+        flex-wrap: wrap;
         justify-content: space-between;
         align-items: center;
     }
@@ -366,6 +372,15 @@ h1 {
         background-color: var(--color-secundario);
         box-shadow: inset 0 -2px 0 var(--color-primario);
     }
+
+    /* Con la letra grande no entra todo en un renglón: las secciones van abajo */
+    @container encabezado (max-width: 45rem) {
+        #nav-principal {
+            flex-basis: 100%;
+            justify-content: space-between;
+            order: 1;
+        }
+    }
 }
 
 @media (min-width: 768px) and (hover: hover) {
@@ -376,6 +391,37 @@ h1 {
 
 
 /*-------- Ends Header --------*/
+
+/* Sin internet: debajo del encabezado, mientras dura */
+.sin-conexion {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px var(--espaciado-medio);
+    font-size: 0.9rem;
+    line-height: 1.4;
+    background-color: var(--color-secundario);
+    border-bottom: 1px solid #ccc;
+}
+
+.sin-conexion i {
+    margin-top: 3px;
+    color: #595959;
+}
+
+/* Con la letra grande en el celular hay palabras que no entran en un renglón: se cortan con guion */
+@media (max-width: 19.9em) {
+    main,
+    .modal-contenido {
+        hyphens: auto;
+    }
+}
+
+@media (max-width: 20em) {
+    .receta-info h3 {
+        hyphens: auto;
+    }
+}
 
 /*-------- Seccion Tarjetas --------*/
 
@@ -496,7 +542,8 @@ h1 {
 /* Subrayado, para que se note que se toca */
 .receta-abrir {
     display: inline;
-    padding: 4px 0;
+    /* Con un solo renglón, 44px para tocar */
+    padding: 11px 0;
     font-size: inherit;
     font-weight: inherit;
     line-height: inherit;
@@ -559,7 +606,7 @@ h1 {
     border: none;
     background: none;
     cursor: pointer;
-    font-size: 22px;
+    font-size: min(1.375rem, 34px);
     color: #6b6b6b;
 }
 
@@ -784,7 +831,7 @@ h1 {
     justify-content: center;
     width: 44px;
     height: 44px;
-    font-size: 20px;
+    font-size: min(1.25rem, 34px);
     font-weight: 800;
     color: var(--color-primario);
     background: none;
@@ -888,13 +935,15 @@ h1 {
 
 .ingredientes-porciones {
     display: flex;
+    max-width: 100%;
     align-items: center;
 }
 
 /* El ancho no cambia de 1 a 144: si no, los botones se correrían al tocarlos */
 .ingredientes-porciones > span {
-    min-width: 9.5rem;
-    font-size: 0.95rem;
+    width: 8.75rem;
+    min-width: 0;
+    font-size: 0.875rem;
     font-weight: 600;
     text-align: center;
 }
@@ -1054,16 +1103,17 @@ h1 {
     }
 
     .receta-barra {
+        --alto: max(50px, 2.4rem);
         position: sticky;
         top: 0;
         z-index: 1;
-        height: 50px;
-        margin: 0 calc(-1 * var(--relleno)) -50px;
+        height: var(--alto);
+        margin: 0 calc(-1 * var(--relleno)) calc(-1 * var(--alto));
         padding: 0 60px 0 var(--relleno);
         background-color: var(--color-fondo);
         border-bottom: 1px solid var(--color-terciario);
         font-weight: 600;
-        line-height: 50px;
+        line-height: var(--alto);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -1094,7 +1144,7 @@ h1 {
 
     #modal-receta .btn-favorito-detalle {
         flex: 0 0 50px;
-        font-size: 20px;
+        font-size: min(1.25rem, 30px);
     }
 }
 
@@ -1205,6 +1255,7 @@ label {
 }
 
 .asignar-grupo {
+    container-type: inline-size;
     min-width: 0;
     margin-top: 10px;
     border: none;
@@ -1296,10 +1347,29 @@ label {
 }
 
 .asignar-marca {
-    height: 16px;
+    min-height: 1rem;
     font-size: 0.8125rem;
-    line-height: 16px;
-    white-space: nowrap;
+    line-height: 1rem;
+    text-align: center;
+}
+
+/* Con la letra grande no entran los siete nombres en un renglón: van en dos */
+@container (max-width: 17rem) {
+    .asignar-dias {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .asignar-dias label:nth-child(4n + 1) {
+        border-left: none;
+    }
+
+    .asignar-dias label:nth-child(n + 5) {
+        border-top: 1px solid #e3c4b3;
+    }
+
+    .con-varios legend {
+        line-height: inherit;
+    }
 }
 
 .asignar-marca i {
@@ -1674,6 +1744,7 @@ p.selector-semana-fecha {
 }
 
 .calendario-flecha {
+    flex: none;
     width: 44px;
     height: 44px;
     font-size: 1.1rem;
@@ -1709,6 +1780,14 @@ p.selector-semana-fecha {
 
 .calendario td {
     padding: 0;
+}
+
+/* A 320px, cada día llega a 44px de ancho */
+@media (max-width: 359px) {
+    #modal-calendario .calendario {
+        width: calc(100% + 24px);
+        margin-inline: -12px;
+    }
 }
 
 .calendario td button {
@@ -1759,6 +1838,7 @@ p.selector-semana-fecha {
 
 /* Celular: los siete días de la semana, para elegir cuál se ve */
 .plan-tira {
+    container-type: inline-size;
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 5px;
@@ -1787,6 +1867,13 @@ p.selector-semana-fecha {
     border: 1px solid #8a8a8a;
     border-radius: var(--radio-borde);
     cursor: pointer;
+}
+
+/* Con la letra grande no entran los siete nombres: queda la inicial */
+@container (max-width: 17rem) {
+    .plan-tira-resto {
+        display: none;
+    }
 }
 
 .plan-tira-dia.hoy {
@@ -1937,6 +2024,19 @@ p.selector-semana-fecha {
 /* "y 1 más" no se corta: se achica el nombre */
 .semana-compacta-nombre + span {
     flex: none;
+}
+
+/* Con la letra grande se cortaría casi todo: va entero, en los renglones que haga falta */
+@media (max-width: 19.9em) {
+    .semana-compacta-comidas > span {
+        flex-wrap: wrap;
+    }
+
+    .semana-compacta-nombre {
+        flex: 1;
+        overflow-wrap: anywhere;
+        white-space: normal;
+    }
 }
 
 .semana-compacta small {
@@ -2219,7 +2319,7 @@ button.receta-plan-ver {
 }
 
 .btn-eliminar-plan {
-    font-size: 20px;
+    font-size: min(1.25rem, 34px);
     font-weight: 800;
 }
 
@@ -2429,7 +2529,7 @@ button.receta-plan-ver {
 .simple-buscador input {
     width: 100%;
     min-height: 46px;
-    padding: 0 16px 0 42px;
+    padding: 0 16px 0 max(42px, 2.4rem);
     font-size: 1rem;
     background-color: var(--color-fondo);
     border: 1px solid #8a8a8a;
@@ -2475,6 +2575,18 @@ button.receta-plan-ver {
 
 .lista-simples i {
     color: var(--color-primario);
+}
+
+/* Con la letra grande, las calorías van debajo del nombre */
+@media (max-width: 19.9em) {
+    .lista-simples button {
+        flex-wrap: wrap;
+        justify-content: space-between;
+    }
+
+    .lista-simples button > span:first-child {
+        flex-basis: 100%;
+    }
 }
 
 /* El contorno del foco, adentro: la lista recorta lo que sobresale */
@@ -2602,7 +2714,7 @@ button.receta-plan-ver {
 }
 
 .resumen-breve .btn-link {
-    min-height: 32px;
+    min-height: 44px;
     font-size: 0.875rem;
 }
 
@@ -2672,7 +2784,8 @@ button.dia-kcal[aria-expanded="true"] i {
 
     .plan-dias {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        /* Tres en tablet y hasta cuatro; con la letra grande, los que entren */
+        grid-template-columns: repeat(auto-fill, minmax(max(14rem, 23%), 1fr));
         align-items: start;
         max-width: 1600px;
         margin: 0 auto;
@@ -2689,7 +2802,8 @@ button.dia-kcal[aria-expanded="true"] i {
     }
 }
 
-@media (min-width: 1024px) {
+/* En em, como usePlanEnTabla: con la letra del navegador más grande hace falta más ancho */
+@media (min-width: 64em) {
     .plan-cabecera {
         grid-template-columns: 1fr minmax(0, 24rem) 1fr;
     }
@@ -2702,10 +2816,6 @@ button.dia-kcal[aria-expanded="true"] i {
     /* A la derecha también en el ejemplo, que no tiene la semana en el medio */
     .plan-cabecera .resumen-breve {
         grid-column: 3;
-    }
-
-    .plan-dias {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 }
 
@@ -2724,7 +2834,7 @@ button.dia-kcal[aria-expanded="true"] i {
 /* Debajo del encabezado, que también queda fijo: al bajar se sigue sabiendo qué comida es cada columna */
 .en-tabla .plan-comidas {
     position: sticky;
-    top: 60px;
+    top: max(60px, 3.75rem);
     z-index: 5;
     padding: 6px 0;
     background-color: var(--color-fondo);
@@ -3032,7 +3142,7 @@ button.dia-kcal[aria-expanded="true"] i {
 }
 
 /* Con columnas angostas el nombre necesita el lugar de la foto */
-@media (max-width: 1199px) {
+@media (max-width: 74.9em) {
     .en-tabla .receta-plan-ver img,
     .en-tabla .receta-plan-ver .imagen-reemplazo {
         display: none;
@@ -3734,6 +3844,8 @@ button.dia-kcal[aria-expanded="true"] i {
 /* El buscador y "Filtros" */
 .buscador-fila {
     display: flex;
+    /* Con la letra grande "Filtros" baja, para que se lea lo que se escribe */
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--espaciado-chico);
     max-width: 672px;
@@ -3742,7 +3854,7 @@ button.dia-kcal[aria-expanded="true"] i {
 }
 
 .buscador-fila .buscador-wrapper {
-    flex: 1;
+    flex: 1 1 8.5rem;
     min-width: 0;
 }
 
@@ -4069,7 +4181,7 @@ button.dia-kcal[aria-expanded="true"] i {
 
 .btn-ver-mas {
     display: block;
-    min-width: 13rem;
+    min-width: min(13rem, 100%);
     margin: var(--espaciado-medio) auto var(--espaciado-grande);
 }
 
@@ -4112,7 +4224,8 @@ button.dia-kcal[aria-expanded="true"] i {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: var(--espaciado-medio);
+    flex-wrap: wrap;
+    gap: 0 var(--espaciado-medio);
     padding: var(--espaciado-medio);
 }
 
@@ -4281,6 +4394,8 @@ button.dia-kcal[aria-expanded="true"] i {
 /* Renglón "¿Para cuántos?", alineado con la lista */
 .para-cuantos {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     align-items: center;
     gap: var(--espaciado-chico-medio);
     max-width: calc(900px - 2 * var(--espaciado-medio));
@@ -4291,8 +4406,9 @@ button.dia-kcal[aria-expanded="true"] i {
     border-radius: var(--radio-borde);
 }
 
+/* Si el texto y los botones no entran al lado, los botones bajan */
 .para-cuantos-titulo {
-    flex: 1;
+    flex: 1 1 6.5rem;
     font-size: 0.95rem;
     font-weight: 500;
 }
@@ -4317,13 +4433,14 @@ button.dia-kcal[aria-expanded="true"] i {
 }
 
 .btn-paso {
+    flex: none;
     width: 44px;
     height: 44px;
     background-color: var(--color-fondo);
     border: 1px solid var(--color-primario);
     border-radius: 50%;
     color: var(--color-primario);
-    font-size: 1.25rem;
+    font-size: min(1.25rem, 26px);
     line-height: 1;
     cursor: pointer;
 }
@@ -5055,6 +5172,18 @@ button.dia-kcal[aria-expanded="true"] i {
     }
 }
 
+/* Con la letra grande no entran al lado */
+@media (max-width: 19.9em) {
+    .peso-actual {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .tarjeta-progreso .peso-actual .btn-principal {
+        grid-area: auto;
+        margin-top: var(--espaciado-chico);
+    }
+}
+
 /* La línea se estira con la tarjeta; los puntos y los números son HTML para que no se deformen */
 .peso-grafico-area {
     position: relative;
@@ -5155,7 +5284,70 @@ button.dia-kcal[aria-expanded="true"] i {
 }
 
 /* Con colores forzados, como en iconos.css */
+/* Con los colores del sistema (alto contraste de Windows) se pierden los fondos: lo elegido usa el de la selección,
+   y las barras se dibujan con el color del texto */
 @media (forced-colors: active) {
+    .tab.activo,
+    .plan-tira-dia.elegido,
+    .plan-vistas .elegida,
+    .asignar-dias .elegida,
+    .asignar-comidas .elegida,
+    .opciones-botones label.elegida,
+    .opciones-lista label.elegida,
+    .btn-filtro.elegido,
+    .opciones-filtro .btn-filtro.elegido,
+    .calendario .hoy button > span:first-child {
+        forced-color-adjust: none;
+        color: HighlightText;
+        background-color: Highlight;
+    }
+
+    .plan-tira-dia.elegido *,
+    .asignar-dias .elegida *,
+    .asignar-comidas .elegida *,
+    .opciones-lista label.elegida * {
+        color: inherit;
+    }
+
+    .btn-principal,
+    .btn-agregar-plan,
+    .btn-pill {
+        border: 1px solid ButtonText;
+    }
+
+    .calendario .elegida td,
+    .semana-compacta .hoy {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+    }
+
+    .macro-barra,
+    .dia-barra,
+    .compras-avance > div {
+        border: 1px solid CanvasText;
+    }
+
+    .dia-barra {
+        height: 6px;
+    }
+
+    .macro-barra div,
+    .dia-barra div,
+    .compras-avance > div > div,
+    .barra-seguridad .cumplida,
+    .punto-recetas.hay {
+        forced-color-adjust: none;
+        background-color: CanvasText;
+    }
+
+    .barra-seguridad span:not(.cumplida) {
+        border: 1px solid GrayText;
+    }
+
+    .plan-tira-dia.elegido .punto-recetas.hay {
+        background-color: HighlightText;
+    }
+
     .grupo-compras summary::after,
     .peso-registros summary::before {
         forced-color-adjust: none;
@@ -6238,4 +6430,58 @@ form + .ingreso-ayuda {
 .btn-google:active,
 .btn-entrar:active {
     transform: scale(0.97);
+}
+
+/* Celular con la letra grande: la marca deja lugar para "Entrar" */
+@media (max-width: 19.9em) {
+    .marca {
+        font-size: min(1.5rem, 7.5vw);
+    }
+
+    .btn-entrar {
+        padding-inline: var(--espaciado-chico);
+    }
+}
+
+/* En un celular angosto con la letra al doble no entran ni los títulos: crecen menos */
+@media (max-width: 11.9em) {
+    .hero h1 {
+        font-size: 1.4rem;
+    }
+
+    .hero-contenido {
+        width: 100%;
+    }
+
+    .hero-contenido .btn-pill {
+        min-width: 0;
+        max-width: 100%;
+        padding-inline: var(--espaciado-chico);
+    }
+
+    .hero-contenido .btn-pill br {
+        display: none;
+    }
+
+    .selector-semana-fecha strong {
+        font-size: 0.8rem;
+    }
+
+    .portada-barra,
+    .macro-texto {
+        flex-wrap: wrap;
+    }
+
+    .portada-dia h2,
+    .portada-dia h3 {
+        font-size: 0.65rem;
+    }
+
+    .footer-links {
+        padding-inline: var(--espaciado-chico);
+    }
+
+    .enlace-compras {
+        flex-wrap: wrap;
+    }
 }

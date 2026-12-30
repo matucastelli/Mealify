@@ -40,6 +40,9 @@ export function fechasDeLaSemana(semana) {
     return DIAS.map((dia, i) => ({ ...dia, fecha: fechaEn(semana, i) }));
 }
 
+// Para lectores de pantalla y control por voz, un día que se ve como "Lun 28": empieza igual que lo que se ve
+export const etiquetaDeDia = ({ nombre, fecha }) => `${nombre.slice(0, 3)} ${fecha.getDate()}, ${nombre.toLowerCase()}`;
+
 export function nombreDeSemana(semana, actual) {
     if (semana === actual) return "Esta semana";
     if (semana === sumarSemanas(actual, -1)) return "Semana pasada";
