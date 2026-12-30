@@ -4,8 +4,8 @@ import { leerConocida, leerReceta, obtenerRecetaCacheada, recordarReceta } from 
 import { armarListaCompras, porcionesEnElPlan } from "./lib/listaCompras.js";
 import { porcionesACocinar } from "./lib/porciones.js";
 import { SIN_FILTROS } from "./lib/filtros.js";
-import { crearPlanVacio, hayAlgoGuardado } from "./lib/storage.js";
-import { comidaEnFrase, contarRecetas, describirCantidad, diaDeHoy, diaSiguiente, proximaComida, rangoDeSemana, siguienteLibre, sugerirFranja, ultimaSemanaConRecetas } from "./lib/semana.js";
+import { crearPlanVacio, getPlanes, hayAlgoGuardado } from "./lib/storage.js";
+import { claveDeSemana, comidaEnFrase, contarRecetas, describirCantidad, diaDeHoy, diaSiguiente, proximaComida, rangoDeSemana, siguienteLibre, sugerirFranja, ultimaSemanaConRecetas } from "./lib/semana.js";
 import { esSimple, nombreSimple } from "./lib/simples.js";
 import { CLAVE_SESION, cuentasPrendidas } from "./lib/supabase.js";
 import { borrarCuenta, cerrarSesion, PARAMETRO_VUELTA } from "./lib/cuenta.js";
@@ -51,13 +51,13 @@ import Cortina from "./components/Cortina.jsx";
 
 const vuelveDeGoogle = cuentasPrendidas && new URLSearchParams(window.location.search).has(PARAMETRO_VUELTA);
 
-// Con qué se abre la app: null es la portada. Quien ya la usa la saltea: va al plan si tiene algo guardado y, si no
+// Con qué se abre la app: null es la portada. Quien ya la usa la saltea: va al plan si esta semana tiene algo y, si no
 // (o al volver de la página de Google), a Buscar. Con las cuentas prendidas y sin sesión, el plan es el de ejemplo
 function seccionInicial() {
     if (vuelveDeGoogle) return "buscar";
     if (cuentasPrendidas && local.leer(CLAVE_SESION) == null) return null;
-    if (hayAlgoGuardado()) return "planificador";
-    return cuentasPrendidas ? "buscar" : null;
+    if (contarRecetas(getPlanes()[claveDeSemana()]) > 0) return "planificador";
+    return cuentasPrendidas || hayAlgoGuardado() ? "buscar" : null;
 }
 const inicio = seccionInicial();
 // Si se recargó o se volvió atrás en medio del ingreso, no se retoma nada

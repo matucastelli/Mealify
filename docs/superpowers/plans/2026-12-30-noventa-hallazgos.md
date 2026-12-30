@@ -64,7 +64,7 @@ Se preguntan de nuevo en su parte, con "dejarlo como está" entre las opciones. 
 - [x] **F7** (boceto 32, elegido C: dejarlo como está. No se programa nada) Usar el plan sin cuenta. Si se elige: ★, plan, compras y progreso andan en el dispositivo; la cuenta se ofrece cuando ya hay algo armado; `privacidad.html` y sus fechas se actualizan; se revisan `Ejemplo`, `InvitacionCuenta`, `pendiente.js` y la migración. Es el cambio más grande de esta parte.
 - [x] **F50** (con F7) Los mismos botones para crear la cuenta en las cuatro secciones.
 - [x] **F60** (queda como estaba; se le avisó al usuario que puede cambiarlo) Reglas de la contraseña. Si cambian, también en el panel de Supabase, que lo hace el usuario.
-- [x] **F40** Quien ya tiene plan, favoritos o perfil en el dispositivo entra directo al Plan, sin pasar por la portada. El logo sigue como hoy, y a la portada se llega desde el enlace que sume F37.
+- [x] **F40** Quien ya tiene plan, favoritos o perfil en el dispositivo entra directo, sin pasar por la portada: al Plan si esta semana tiene comidas y, si no, a Buscar. El logo sigue como hoy, y a la portada se llega desde el enlace que sume F37.
 - [x] **F39** "Empezar ahora" abre Buscar con "Eligiendo para hoy, almuerzo" (la próxima comida, según la hora).
 - [x] **F61** Registrar el peso sin completar antes edad, altura y meta. El objetivo sigue pidiendo todo.
 - [x] **F38** (boceto 32b, elegido 1) "¿Cómo funciona?" corto: paquetes, porciones, "Seguro ya tenés" y el objetivo.
