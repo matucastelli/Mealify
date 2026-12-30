@@ -29,7 +29,7 @@ En este orden, cuando se prendan las cuentas para todos:
 4. En producción: crear una cuenta, usarla en dos dispositivos y borrarla.
 
 ## Copia de seguridad
-El plan gratis de Supabase no hace copias. Todos los lunes las hace GitHub en un repositorio aparte y **privado**, `mealify-copias`: lee la base con un usuario que solo puede leer, cifra los datos, prueba que se puedan recuperar y guarda la copia 30 días. Cómo recuperar los datos está en su `LEEME.md`. Nunca guardar una copia en este repositorio, que es público.
+El plan gratis de Supabase no hace copias. Todos los lunes las hace GitHub en un repositorio aparte y **privado**, `mealify-copia`: lee la base con un usuario que solo puede leer, cifra los datos, prueba que se puedan recuperar y guarda la copia 30 días. Cómo recuperar los datos está en su `LEEME.md`. Nunca guardar una copia en este repositorio, que es público.
 
 El usuario se crea una sola vez, en el SQL Editor (no es una migración: la contraseña no va en ningún archivo):
 ```sql
