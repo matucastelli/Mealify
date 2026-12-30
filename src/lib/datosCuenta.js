@@ -44,14 +44,17 @@ function ordenarReparto(reparto) {
 
 const ordenarSimple = (simple) => simple == null ? null : elegir(simple, CAMPOS_SIMPLE);
 
-// Una cuenta puede tener compras guardadas con nombres de antes. Si dos pasan a ser la misma,
-// gana "oculta", igual que en filasDesdeLocal
+// Si dos claves pasan a ser la misma gana la de más peso, igual que en filasDesdeLocal
+const PESO_ESTADO = { falta: 0, marcada: 1, oculta: 2 };
+
+// Una cuenta puede tener compras guardadas con nombres de antes
 function unificarCompras(compras) {
     const porClave = new Map();
     for (const { semana, clave, estado } of compras) {
         const actual = claveIngrediente(clave);
         const unica = `${semana}|${actual}`;
-        if (porClave.get(unica)?.estado !== "oculta") porClave.set(unica, { semana, clave: actual, estado });
+        const previa = porClave.get(unica);
+        if (previa == null || PESO_ESTADO[previa.estado] <= PESO_ESTADO[estado]) porClave.set(unica, { semana, clave: actual, estado });
     }
     return [...porClave.values()];
 }
@@ -157,9 +160,10 @@ export function filasDesdeLocal(datos, previas = FILAS_VACIAS) {
         perfiles: [{ ...camposPerfil, personas, perfil_omitido: perfilOmitido, alergias }],
         favoritos: favoritos.map(receta => ({ receta_id: String(receta.id), receta: elegir(receta, CAMPOS_RECETA) })),
         plan: [...filasPlan, ...desconocidas],
-        compras: Object.entries(compras).flatMap(([semana, { marcadas, ocultas }]) => [
+        compras: Object.entries(compras).flatMap(([semana, { marcadas, ocultas, faltan = [] }]) => [
             ...ocultas.map(clave => ({ semana, clave, estado: "oculta" })),
             ...marcadas.filter(clave => !ocultas.includes(clave)).map(clave => ({ semana, clave, estado: "marcada" })),
+            ...faltan.filter(clave => !ocultas.includes(clave) && !marcadas.includes(clave)).map(clave => ({ semana, clave, estado: "falta" })),
         ]),
         // La tabla guarda un decimal
         pesos: pesos.map(({ fecha, kg }) => ({ fecha, kg: Math.round(kg * 10) / 10 })),
@@ -181,7 +185,8 @@ export function localDesdeFilas({ perfiles: [fila], favoritos, plan, compras, pe
         .sort((a, b) => a.semana.localeCompare(b.semana) || (a.clave < b.clave ? -1 : 1))
         .forEach(({ semana, clave, estado }) => {
             comprasLocales[semana] ??= { marcadas: [], ocultas: [] };
-            comprasLocales[semana][estado === "oculta" ? "ocultas" : "marcadas"].push(clave);
+            const lista = { oculta: "ocultas", falta: "faltan" }[estado] ?? "marcadas";
+            (comprasLocales[semana][lista] ??= []).push(clave);
         });
     const pesosLocales = pesos.map(({ fecha, kg }) => ({ fecha, kg })).sort((a, b) => a.fecha.localeCompare(b.fecha));
     const { sexo, edad, altura, actividad, meta, reparto } = fila;

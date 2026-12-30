@@ -88,14 +88,19 @@ await caso("compras guardadas con nombres de antes: se juntan y en la cuenta no 
             { semana: ESTA, clave: "huevo", estado: "marcada" },
             { semana: ESTA, clave: "olive oil", estado: "marcada" },
             { semana: PROXIMA, clave: "olive oil", estado: "marcada" },
+            // Comprada gana sobre "falta", esté antes o después
+            { semana: PROXIMA, clave: "sea salt", estado: "marcada" },
+            { semana: PROXIMA, clave: "salt", estado: "falta" },
+            { semana: PROXIMA, clave: "ground cumin", estado: "falta" },
         ],
     };
     const filas = filasDesdeCuenta(tablas);
     assert.deepEqual(localDesdeFilas(filas).compras, {
         [ESTA]: { marcadas: ["huevo", "ketchup"], ocultas: ["olive oil"] },
         // La misma compra en otra semana es otra
-        [PROXIMA]: { marcadas: ["olive oil"], ocultas: [] },
+        [PROXIMA]: { marcadas: ["olive oil", "salt"], ocultas: [], faltan: ["cumin"] },
     });
+    assert.deepEqual(localDesdeFilas(filasDesdeLocal({ ...vacios(), compras: localDesdeFilas(filas).compras })).compras, localDesdeFilas(filas).compras);
 
     const guardadas = limpiezaDeCompras(tablas).reduce(aplicarCambio, tablas).compras;
     const ordenadas = (compras) => [...compras].sort((a, b) => (a.semana + a.clave).localeCompare(b.semana + b.clave));
@@ -564,7 +569,7 @@ await caso("días y pérdidas en palabras", () => {
     assert.equal(dias("lunes", "miercoles", "viernes"), "lunes, miércoles y viernes");
     assert.equal(dias("sabado"), "sábado");
     const perdidas = { pesos: 1, perfil: true, compras: 2 };
-    assert.equal(describirPerdidas(perdidas, "cuenta"), "1 registro de peso, tu perfil y 2 compras tildadas u ocultas");
+    assert.equal(describirPerdidas(perdidas, "cuenta"), "1 registro de peso, tu perfil y 2 cambios en tus listas de compras");
     assert.equal(describirPerdidas(perdidas, "dispositivo"), "1 registro de peso y tu perfil");
     assert.equal(describirPerdidas({ pesos: 0, perfil: false, compras: 0 }, "cuenta"), "");
 });

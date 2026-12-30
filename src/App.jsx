@@ -131,7 +131,7 @@ export default function App() {
 
     const { favoritos, alternarFavorito, restaurarFavorito } = useFavoritos();
     const { planes, plan, asignar, asignarVarios, eliminar, eliminarVarios, restaurar: restaurarEnPlan, mover, elegirPorciones, reemplazar: reemplazarPlan } = usePlanSemanal(semana);
-    const { marcadas, ocultas, personas, alternarCompra, pasar: pasarCompras, mostrar, borrar: borrarCompras, reponer, cambiarPersonas, revisar: revisarCompras, faltaMas, volverATildar } = useCompras(usuario?.id, semana);
+    const { marcadas, ocultas, faltan, personas, alternarCompra, anotarQueFalta, anotarQueHay, pasar: pasarCompras, mostrar, borrar: borrarCompras, reponer, cambiarPersonas, revisar: revisarCompras, faltaMas, volverATildar } = useCompras(usuario?.id, semana);
     const { perfil, objetivo, pesos, omitido, guardar: guardarPerfil, cargarPeso, borrarPeso, omitir: omitirPerfil } = usePerfil();
     const { alergias, alternar: alternarAlergia, sumar: sumarAlergias } = useAlergias();
     const busqueda = useBusqueda({
@@ -545,7 +545,7 @@ export default function App() {
     // Cambia todo el plan de la semana que se ve. Lo tildado en la lista de compras era de las recetas
     // de antes: se borra
     function cambiarSemanaEntera(nuevoPlan, texto, alDeshacer) {
-        const anterior = { plan, marcadas, ocultas };
+        const anterior = { plan, marcadas, ocultas, faltan };
         reemplazarPlan(semana, nuevoPlan);
         borrarCompras(semana);
         setAviso({
@@ -602,9 +602,10 @@ export default function App() {
     }
 
     // Desmarcar no avisa, y cierra el aviso de lo último que se tildó
-    function tildarCompra({ clave, nombre }) {
+    function tildarCompra(ingrediente) {
+        const { clave, nombre, esDespensa } = ingrediente;
         const seTilda = !marcadas.includes(clave);
-        alternarCompra(clave);
+        alternarCompra(ingrediente);
         if (!seTilda) {
             setAviso(anterior => anterior?.tildado ? null : anterior);
             return;
@@ -612,7 +613,17 @@ export default function App() {
         setAviso({
             tildado: true,
             texto: `Tildaste ${nombre}`,
-            accion: { texto: "Deshacer", onClick: () => mostrar([clave], semana) },
+            accion: { texto: "Deshacer", onClick: () => mostrar([clave], semana, esDespensa ? [clave] : []) },
+        });
+    }
+
+    // De "Seguro ya tenés" a su pasillo
+    function sumarQueFalta({ clave, nombre }) {
+        anotarQueFalta(clave);
+        setAviso({
+            tildado: true,
+            texto: `Sumamos ${nombre} a tu lista`,
+            accion: { texto: "Deshacer", onClick: () => anotarQueHay(clave, semana) },
         });
     }
 
@@ -893,6 +904,8 @@ export default function App() {
                                 onReintentar={reintentar}
                                 marcadas={marcadas}
                                 ocultas={ocultas}
+                                faltan={faltan}
+                                onMeFalta={sumarQueFalta}
                                 personas={personas}
                                 faltaMas={faltaMas}
                                 onCambiarPersonas={cambiarPersonas}

@@ -70,9 +70,9 @@ Costo en Spoonacular (documentación leída el 2026-12-29): filtrar por caloría
 
 # Parte 4. Plan y compras
 
-- [ ] **F19, F20** (boceto 27) Plan en escritorio: que pese más qué se come que los números, y sin huecos entre días.
-- [ ] **F30** (boceto 28) Grupo "Seguro ya tenés" (aceite, sal, especias), aparte y sin contar en el avance.
-- [ ] **F40, F42, F58** (boceto 28) "Limpiar marcados" no mueve la lista; los pasillos plegados se recuerdan al recargar; el detalle cortado con "…" se puede leer entero.
+- [x] **F19, F20** (boceto 27 C) Plan en escritorio: que pese más qué se come que los números, y sin huecos entre días.
+- [x] **F30** (boceto 28 A) Grupo "Seguro ya tenés" (aceite, sal, especias), aparte y sin contar en el avance.
+- [x] **F40, F42, F58** (boceto 28b 1) "Limpiar marcados" no mueve la lista; los pasillos plegados se recuerdan al recargar; el detalle cortado con "…" se puede leer entero.
 
 # Parte 5. Portada, primera visita y velocidad
 

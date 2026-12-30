@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { actualizarClaves, claveIngrediente, nombreIngrediente, seCompra } from "../src/lib/ingredientes.js";
 import { esPorcionChica, PASOS_PORCIONES, porcionesACocinar, siguienteParaCocinar, siguientePorcion, textoPorciones } from "../src/lib/porciones.js";
-import { armarListaCompras, porcionesEnElPlan, revisarComprados } from "../src/lib/listaCompras.js";
+import { armarListaCompras, porcionesEnElPlan, revisarComprados, separarDespensa } from "../src/lib/listaCompras.js";
 
 let fallas = 0;
 function caso(nombre, prueba) {
@@ -124,6 +124,36 @@ caso("los restos de dividir no suman una unidad de más", () => {
 
 caso("los ocultos y las claves no cambian", () => {
     assert.deepEqual(armarListaCompras([guiso], ["chicken"], { personas: 3 }).map(i => i.clave), ["eggs"]);
+});
+
+// ---------- Seguro ya tenés ----------
+
+const conPasillo = (name, amount, unit, aisle = "Spices and Seasonings") => ({ name, amount, unit, aisle });
+const NADA = { marcadas: [], ocultas: [], faltan: [] };
+const adobo = (extendedIngredients) => armarListaCompras([{ id: 9, title: "Adobo", servings: 1, extendedIngredients }], []);
+const deDespensa = (lista, estados = NADA) => separarDespensa(lista, estados).despensa.map(i => i.clave);
+
+caso("aceite, vinagre, sal y especias comunes van aparte; primero, los de siempre", () => {
+    const lista = adobo([
+        conPasillo("chicken", 500, "g", "Meat"), conPasillo("cinnamon", 5, "ml"), conPasillo("salt", 1, "serving"), conPasillo("oregano", 5, "ml"),
+        conPasillo("vegetable oil", 30, "ml", "Oil, Vinegar, Salad Dressing"), conPasillo("tsp paprika", 1, "", "Produce"), conPasillo("cider vinegar", 15, "ml", "Oil, Vinegar, Salad Dressing"),
+    ]);
+    assert.deepEqual(deDespensa(lista), ["oil", "salt", "apple cider vinegar", "cinnamon", "oregano", "paprika"]);
+    assert.deepEqual(separarDespensa(lista, NADA).paraComprar.map(i => i.clave), ["chicken"]);
+});
+
+caso("lo que no es común, lo fresco y lo que se usa mucho quedan en la lista", () => {
+    assert.deepEqual(deDespensa(adobo([
+        conPasillo("sesame oil", 15, "ml", "Oil, Vinegar, Salad Dressing"), conPasillo("ranch dressing", 15, "ml", "Oil, Vinegar, Salad Dressing"),
+        conPasillo("cardamom", 5, "ml"), conPasillo("star anise", 2, ""), conPasillo("oregano", 5, "ml", "Produce"),
+    ])), []);
+    assert.deepEqual([250, 251].map(ml => deDespensa(adobo([conPasillo("oil", ml, "ml", "Oil")])).length), [1, 0]);
+    assert.deepEqual([60, 61].map(ml => deDespensa(adobo([conPasillo("cumin", ml, "ml")])).length), [1, 0]);
+});
+
+caso("lo que falta, se compró o se limpió va con lo demás", () => {
+    const lista = adobo([conPasillo("salt", 5, "ml"), conPasillo("pepper", 5, "ml"), conPasillo("cumin", 5, "ml"), conPasillo("nutmeg", 5, "ml")]);
+    assert.deepEqual(deDespensa(lista, { marcadas: ["salt"], ocultas: ["cumin"], faltan: ["pepper"] }), ["nutmeg"]);
 });
 
 // ---------- Nombres ----------

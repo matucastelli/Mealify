@@ -145,7 +145,8 @@ export function moverReceta(id, semana, diaOrigen, franjaOrigen, diaDestino, fra
 
 /*-------- Compras --------*/
 
-// Lo tildado y lo limpiado de cada semana: { "AAAA-MM-DD": { marcadas, ocultas } }.
+// Lo tildado y lo limpiado de cada semana: { "AAAA-MM-DD": { marcadas, ocultas, faltan? } }. `faltan` es
+// lo que se daba por hecho que había en casa (aceite, sal) y no hay; si no hay nada, no se guarda.
 // La clave de un ingrediente era "nombre|unidad" y después el nombre tal como venía en la receta;
 // ahora es el nombre limpio (ver ingredientes.js). Lo guardado de antes se pasa al leerlo
 export function getComprasPorSemana() {
@@ -156,10 +157,16 @@ export function getComprasPorSemana() {
 
 function leerCompras(guardadas) {
     const limpiar = (claves) => actualizarClaves((claves ?? []).map(clave => clave.includes("|") ? clave.slice(0, clave.lastIndexOf("|")) : clave));
-    return { marcadas: limpiar(guardadas?.marcadas), ocultas: limpiar(guardadas?.ocultas) };
+    return conFaltan({ marcadas: limpiar(guardadas?.marcadas), ocultas: limpiar(guardadas?.ocultas) }, limpiar(guardadas?.faltan));
 }
 
-const sinVacias = (compras) => Object.fromEntries(Object.entries(compras).filter(([, { marcadas, ocultas }]) => marcadas.length + ocultas.length > 0));
+// Una clave está en una sola de las tres listas: lo comprado ya no falta
+function conFaltan({ marcadas, ocultas }, faltan = []) {
+    const quedan = [...new Set(faltan)].filter(clave => !marcadas.includes(clave) && !ocultas.includes(clave));
+    return { marcadas, ocultas, ...(quedan.length > 0 && { faltan: quedan }) };
+}
+
+const sinVacias = (compras) => Object.fromEntries(Object.entries(compras).filter(([, { marcadas, ocultas, faltan = [] }]) => marcadas.length + ocultas.length + faltan.length > 0));
 
 function guardarComprasPorSemana(compras) {
     localStorage.setItem("comprasPorSemana", JSON.stringify(compras));
@@ -170,37 +177,66 @@ export function getCompras(semana) {
     return leerCompras(JSON.parse(localStorage.getItem("comprasPorSemana") ?? "{}")[semana]);
 }
 
-export function guardarCompras(semana, { marcadas, ocultas }) {
+export function guardarCompras(semana, { marcadas, ocultas, faltan }) {
     pasarAPlanesPorSemana();
     const guardadas = JSON.parse(localStorage.getItem("comprasPorSemana") ?? "{}");
-    guardarComprasPorSemana(sinVacias({ ...guardadas, [semana]: { marcadas, ocultas } }));
+    guardarComprasPorSemana(sinVacias({ ...guardadas, [semana]: conFaltan({ marcadas, ocultas }, faltan) }));
 }
 
 export function toggleCompra(semana, clave) {
-    const { marcadas, ocultas } = getCompras(semana);
+    const { marcadas, ocultas, faltan } = getCompras(semana);
     guardarCompras(semana, {
         marcadas: marcadas.includes(clave) ? marcadas.filter(item => item !== clave) : [...marcadas, clave],
         ocultas,
+        faltan,
     });
 }
 
 // Limpiar es pasar de "marcadas" a "ocultas"; restaurar, al revés
 export function pasarCompras(semana, claves, destino) {
-    const { marcadas, ocultas } = getCompras(semana);
+    const { marcadas, ocultas, faltan } = getCompras(semana);
     const quedan = (lista) => lista.filter(clave => !claves.includes(clave));
-    const compras = { marcadas: quedan(marcadas), ocultas: quedan(ocultas) };
+    const compras = { marcadas: quedan(marcadas), ocultas: quedan(ocultas), faltan };
     guardarCompras(semana, { ...compras, [destino]: [...compras[destino], ...claves] });
 }
 
-export function mostrarCompras(semana, claves) {
-    const { marcadas, ocultas } = getCompras(semana);
+// Vuelven a pendientes. Las que además están en `aFaltan` son de las que se dan por hecho que hay en casa:
+// sin anotarlas, irían a "Seguro ya tenés"
+export function mostrarCompras(semana, claves, aFaltan = []) {
+    const { marcadas, ocultas, faltan = [] } = getCompras(semana);
     const quedan = (lista) => lista.filter(clave => !claves.includes(clave));
-    guardarCompras(semana, { marcadas: quedan(marcadas), ocultas: quedan(ocultas) });
+    guardarCompras(semana, { marcadas: quedan(marcadas), ocultas: quedan(ocultas), faltan: [...faltan, ...aFaltan] });
+}
+
+// Vuelve a "Seguro ya tenés"
+export function sacarDeFaltan(semana, clave) {
+    const { faltan = [], ...compras } = getCompras(semana);
+    guardarCompras(semana, { ...compras, faltan: faltan.filter(item => item !== clave) });
 }
 
 // Para una semana que se vacía o se reemplaza
 export function borrarCompras(semana) {
     guardarCompras(semana, { marcadas: [], ocultas: [] });
+}
+
+// Los pasillos plegados de cada semana: { "AAAA-MM-DD": ["Verdulería"] }. Solo en este dispositivo
+export function getPasillosPlegados() {
+    try {
+        const plegados = JSON.parse(localStorage.getItem("pasillosPlegados") ?? "{}");
+        return Object.fromEntries(Object.entries(plegados ?? {}).filter(([, pasillos]) => Array.isArray(pasillos)));
+    } catch {
+        return {};
+    }
+}
+
+// Los de las semanas que ya pasaron se olvidan
+export function guardarPasillosPlegados(plegados, actual) {
+    const vigentes = Object.entries(plegados).filter(([semana, pasillos]) => semana >= actual && pasillos.length > 0);
+    try {
+        localStorage.setItem("pasillosPlegados", JSON.stringify(Object.fromEntries(vigentes)));
+    } catch {
+        // localStorage lleno o no disponible: queda solo en memoria
+    }
 }
 
 /*-------- Personas, perfil y pesos --------*/
@@ -333,6 +369,6 @@ export function escribirDatosLocales({ favoritos, planes, compras, personas, per
 
 // El cache de recetas queda: no es personal
 export function borrarDatosLocales() {
-    ["favoritos", "planes", "comprasPorSemana", "plan", "comprasMarcadas", "comprasOcultas", "personas", "perfil", "perfilOmitido", "pesos", "alergias", "cuentaLocal"]
+    ["favoritos", "planes", "comprasPorSemana", "plan", "comprasMarcadas", "comprasOcultas", "pasillosPlegados", "personas", "perfil", "perfilOmitido", "pesos", "alergias", "cuentaLocal"]
         .forEach(clave => localStorage.removeItem(clave));
 }

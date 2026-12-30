@@ -70,7 +70,7 @@ try {
         await assert.rejects(celular.importar(filasDesdeLocal(nuevos)), { message: "cuenta_con_datos" });
         nuevos.planes[ESTA].lunes.cena = [];
         nuevos.planes[ESTA].viernes.almuerzo = [item("3", 4)];
-        nuevos.compras[ESTA] = { marcadas: [], ocultas: ["sal"] };
+        nuevos.compras[ESTA] = { marcadas: [], ocultas: ["sal"], faltan: ["oil"] };
         const { plan, compras } = filasDesdeLocal({ ...nuevos, planes: { [ESTA]: nuevos.planes[ESTA] }, compras: { [ESTA]: nuevos.compras[ESTA] } });
         await celular.reemplazarPlan(plan, compras);
         assert.deepEqual(localDesdeFilas(await compu.traer(usuarioId)), nuevos);

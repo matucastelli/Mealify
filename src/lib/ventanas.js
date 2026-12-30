@@ -1,5 +1,5 @@
-// Ventanas abiertas (los modales). Cada una se anota al abrirse con la
-// función que la cierra, así el botón Atrás hace lo mismo que su ×
+// Lo que está abierto y Atrás tiene que cerrar: las ventanas (los modales) y las porciones del plan en la compu. Cada
+// una se anota al abrirse con la función que la cierra, así el botón Atrás hace lo mismo que su × o su "Listo"
 const abiertas = [];
 let avisar = () => {};
 const GESTOS = ["touchmove", "wheel"];
@@ -16,14 +16,16 @@ function frenarPagina(e) {
     e.preventDefault();
 }
 
-export function registrarVentana(cerrar) {
+// `tapaLaPagina`: false si se abre en la página misma, que se tiene que poder seguir moviendo
+export function registrarVentana(cerrar, { tapaLaPagina = true } = {}) {
+    const ventana = { cerrar, tapaLaPagina };
     // passive: false es lo que permite frenar el gesto. Repetirlo no suma otro
-    for (const gesto of GESTOS) document.addEventListener(gesto, frenarPagina, { passive: false });
-    abiertas.push(cerrar);
+    if (tapaLaPagina) for (const gesto of GESTOS) document.addEventListener(gesto, frenarPagina, { passive: false });
+    abiertas.push(ventana);
     avisar();
     return () => {
-        abiertas.splice(abiertas.indexOf(cerrar), 1);
-        if (!hayVentanas()) GESTOS.forEach(gesto => document.removeEventListener(gesto, frenarPagina));
+        abiertas.splice(abiertas.indexOf(ventana), 1);
+        if (!abiertas.some(abierta => abierta.tapaLaPagina)) GESTOS.forEach(gesto => document.removeEventListener(gesto, frenarPagina));
         avisar();
     };
 }
@@ -34,7 +36,7 @@ export function hayVentanas() {
 
 // Puede no cerrarse: por ejemplo, mientras se está borrando la cuenta
 export function cerrarUltimaVentana() {
-    abiertas.at(-1)?.();
+    abiertas.at(-1)?.cerrar();
 }
 
 export function alCambiarVentanas(funcion) {

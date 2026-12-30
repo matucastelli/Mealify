@@ -262,6 +262,26 @@ const claves = INGREDIENTES.map(([clave]) => clave);
 const ESPECIAS = new Set(claves.slice(claves.indexOf("pepper"), claves.indexOf("oregano")));
 export const esEspeciaConocida = (clave) => ESPECIAS.has(clave);
 
+// Lo que casi siempre hay en casa: en la lista de compras va aparte, en "Seguro ya tenés". Un aceite de
+// sésamo o un vinagre de arroz no
+const COMUNES = new Set([
+    "oil", "olive oil", "cooking spray", "salt", "salt and pepper", "pepper",
+    "vinegar", "apple cider vinegar", "balsamic vinegar", "red wine vinegar", "white wine vinegar",
+]);
+const ESPECIAS_RARAS = new Set(["garam masala", "cardamom", "sesame seeds"]);
+// En ml o g sumados: con más que esto puede no alcanzar lo que hay, y va en la lista común
+const MUCHO = 250;
+const MUCHA_ESPECIA = 60;
+
+// `esEspecia`: también por el pasillo (el orégano seco llega en el de especias y el fresco, en Verdulería).
+// Una especia que no está en el diccionario no es de las comunes
+export function esDeDespensa(clave, { esEspecia, totales }) {
+    const peso = totales.g + totales.ml;
+    // "3 unidades" de aceite son botellas
+    if (COMUNES.has(clave)) return peso <= MUCHO && totales.u === 0;
+    return esEspecia && NOMBRES.has(clave) && !ESPECIAS_RARAS.has(clave) && peso <= MUCHA_ESPECIA;
+}
+
 const CLAVES = new Map(INGREDIENTES.flatMap(([clave, , ...sinonimos]) => [clave, ...sinonimos].map(nombre => [nombre, clave])));
 
 // Lo que sobra adelante y atrás. Se saca de a una parte, y solo si el nombre todavía no se conoce:
