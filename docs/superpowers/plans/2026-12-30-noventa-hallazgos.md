@@ -103,12 +103,12 @@ Son muchos y chicos. Van en tres commits.
 
 # Parte 4. Compras
 
-- [ ] **SQL 006**, uno solo para F6 y F28: tabla de lo agregado a mano, con permisos por usuario y borrado junto con la cuenta; y porciones de medio en medio. Pruebas en `probar-rls.mjs` y `probar-nube.mjs`.
-- [ ] **F6** (boceto 33) "Agregar algo más" (papel, detergente), en su propio grupo. Clave nueva en localStorage. Se suma a la migración, a la sincronización y a `privacidad.html`.
-- [ ] **F5** (boceto 33) "Compartir lista": la ventana de compartir del teléfono y, si no hay, copiar. Solo lo que falta, por pasillo. No manda nada a ningún servidor. Pruebas del texto en `probar-compras.mjs`.
-- [ ] **F29, F10** (boceto 33) En el celular, el primer ingrediente más arriba (hoy a 509 px de 844), y un cierre cuando está todo comprado.
-- [ ] **F28** Porciones de 1½ y 2½. Va acá porque comparte el SQL.
-- [ ] **F69** Lugar reservado mientras carga la lista: el salto baja de 0,186 a menos de 0,1.
+- [x] **SQL 006**, uno solo para F6 y F28: tabla de lo agregado a mano, con permisos por usuario y borrado junto con la cuenta; y porciones de medio en medio. Pruebas en `probar-rls.mjs` y `probar-nube.mjs`.
+- [x] **F6** (boceto 33d D) "Agregar algo más" (papel, detergente), en su propio grupo. Clave nueva en localStorage. Se suma a la migración, a la sincronización y a `privacidad.html`.
+- [x] **F5** (boceto 33d D) "Compartir lista": la ventana de compartir del teléfono y, si no hay, copiar. Solo lo que falta, por pasillo. No manda nada a ningún servidor. Pruebas del texto en `probar-compras.mjs`.
+- [x] **F29, F10** (bocetos 33d D y 33c 1) En el celular, el primer ingrediente más arriba (hoy a 509 px de 844), y un cierre cuando está todo comprado.
+- [x] **F28** Porciones de 1½ y 2½. Va acá porque comparte el SQL.
+- [x] **F69** Lugar reservado mientras carga la lista: el salto baja de 0,186 a menos de 0,1.
 
 # Parte 5. El plan
 

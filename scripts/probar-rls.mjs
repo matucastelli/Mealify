@@ -50,6 +50,7 @@ const TABLAS = {
     favoritos: { fila: { receta_id: "663971", receta: receta(663971) }, cambio: { creado: "2026-01-01T00:00:00Z" } },
     plan: { fila: { semana: ESTA, dia: "lunes", franja: "cena", receta_id: "663971", orden: 0 }, cambio: { orden: 5, porciones: 2 } },
     compras: { fila: { semana: ESTA, clave: "chicken", estado: "marcada" }, cambio: { estado: "falta" } },
+    agregados: { fila: { semana: ESTA, nombre: "Pan", orden: 0 }, cambio: { estado: "marcada" } },
     pesos: { fila: { fecha: "2026-12-01", kg: 60.5 }, cambio: { kg: 61 } },
 };
 
@@ -115,11 +116,12 @@ try {
         const invalidas = [
             { dia: "feriado" }, { franja: "sobremesa" }, { receta_id: "<script>" }, { receta_id: "simple:Con Mayúscula" },
             // Un martes, y porciones que la app no ofrece
-            { semana: "2026-12-29" }, { porciones: 0 }, { porciones: 1.5 }, { porciones: 13 }, { simple: { nombre: "x".repeat(600) } },
+            { semana: "2026-12-29" }, { porciones: 0 }, { porciones: 1.2 }, { porciones: 12.5 }, { porciones: 13 }, { simple: { nombre: "x".repeat(600) } },
         ];
         for (const invalida of invalidas) await rechazado(cliente.from("plan").insert({ ...comida, ...invalida }), VALIDACION);
         await rechazado(cliente.from("compras").insert({ semana: "2026-12-29", clave: "x", estado: "marcada" }), VALIDACION);
         await rechazado(cliente.from("compras").insert({ semana: ESTA, clave: "x", estado: "otro" }), VALIDACION);
+        for (const agregado of [{ nombre: "" }, { nombre: " Pan" }, { nombre: "x".repeat(61) }, { nombre: "x", estado: "falta" }, { nombre: "x", semana: "2026-12-29" }]) await rechazado(cliente.from("agregados").insert({ semana: ESTA, ...agregado }), VALIDACION);
         await rechazado(cliente.from("favoritos").insert({ receta_id: "1", receta: receta(2) }), VALIDACION);
         await rechazado(cliente.from("pesos").insert({ fecha: "2026-12-01", kg: 5 }), VALIDACION);
     });
@@ -128,9 +130,9 @@ try {
         const banana = { nombre: "Banana", calorias: 105, proteinas: 1.3, grasas: 0.4, carbohidratos: 27 };
         const clave = { semana: ESTA, dia: "lunes", franja: "colaciones", receta_id: "simple:banana" };
         await bien(ana.cliente.from("plan").insert([{ ...clave, porciones: 0.5, simple: banana }, { ...clave, franja: "merienda", porciones: 12, simple: banana }]));
-        await bien(ana.cliente.from("plan").upsert([{ ...clave, usuario_id: ana.id, porciones: 3 }], { onConflict: "usuario_id,semana,dia,franja,receta_id" }));
+        await bien(ana.cliente.from("plan").upsert([{ ...clave, usuario_id: ana.id, porciones: 1.5 }], { onConflict: "usuario_id,semana,dia,franja,receta_id" }));
         const [fila] = await bien(ana.cliente.from("plan").select("porciones, simple").eq("franja", "colaciones"));
-        assert.deepEqual(fila, { porciones: 3, simple: banana });
+        assert.deepEqual(fila, { porciones: 1.5, simple: banana });
         await bien(ana.cliente.from("plan").delete().eq("usuario_id", ana.id));
     });
 
@@ -145,6 +147,7 @@ try {
             { semana: ESTA, dia: "lunes", franja: "cena", receta_id: "716429", orden: 1, porciones: 2, simple: null },
         ],
         compras: [{ semana: PASADA, clave: "garlic", estado: "marcada" }, { semana: ESTA, clave: "garlic", estado: "marcada" }],
+        agregados: [{ semana: ESTA, nombre: "Papel higiénico", estado: "pendiente", orden: 0 }],
         pesos: [{ fecha: "2026-12-01", kg: 79.4 }, { fecha: "2026-12-20", kg: 78.5 }],
     };
     const contar = async (cliente) => {
@@ -152,8 +155,8 @@ try {
         for (const tabla of Object.keys(TABLAS)) cuentas[tabla] = (await bien(cliente.from(tabla).select())).length;
         return cuentas;
     };
-    const VACIA = { perfiles: 0, favoritos: 0, plan: 0, compras: 0, pesos: 0 };
-    const LLENA = { perfiles: 1, favoritos: 2, plan: 2, compras: 2, pesos: 2 };
+    const VACIA = { perfiles: 0, favoritos: 0, plan: 0, compras: 0, agregados: 0, pesos: 0 };
+    const LLENA = { perfiles: 1, favoritos: 2, plan: 2, compras: 2, agregados: 1, pesos: 2 };
 
     await caso("importar_datos con un dato inválido al final no deja nada a medias", async () => {
         await rechazado(ana.cliente.rpc("importar_datos", { datos: { ...datos, pesos: [{ fecha: "2026-12-01", kg: 5 }] } }), VALIDACION);

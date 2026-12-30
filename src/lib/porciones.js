@@ -1,5 +1,6 @@
-// Las porciones que se pueden elegir para cada comida del plan: las que come quien usa la app
-export const PASOS_PORCIONES = [0.5, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+// Las porciones que se pueden elegir para cada comida del plan: las que come quien usa la app. Más allá de 3, media
+// porción cambia poco y sumaría toques
+export const PASOS_PORCIONES = [0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
 // `paso` es 1 o -1. null si ya está en el límite
 export function siguientePorcion(porciones, paso) {
@@ -7,10 +8,10 @@ export function siguientePorcion(porciones, paso) {
 }
 
 // 0,5 → "½"; 4,5 → "4½"
-const numero = (porciones) => Number.isInteger(porciones) ? String(porciones) : `${Math.floor(porciones) || ""}½`;
+export const numeroDePorciones = (porciones) => Number.isInteger(porciones) ? String(porciones) : `${Math.floor(porciones) || ""}½`;
 
 export function textoPorciones(porciones) {
-    return `${numero(porciones)} ${porciones <= 1 ? "porción" : "porciones"}`;
+    return `${numeroDePorciones(porciones)} ${porciones <= 1 ? "porción" : "porciones"}`;
 }
 
 // Hay recetas en las que una porción es una sola pieza (una empanadilla). Las calorías solas no alcanzan

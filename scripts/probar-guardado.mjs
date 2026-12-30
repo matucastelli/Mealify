@@ -8,7 +8,7 @@ import { filasDesdeLocal } from "../src/lib/datosCuenta.js";
 import { calcularObjetivo } from "../src/lib/macros.js";
 import { siguientePorcion } from "../src/lib/porciones.js";
 import { crearSincronizador } from "../src/lib/sincronizar.js";
-import { agregarFavorito, asignarReceta, borrarDatosLocales, cambiarCuentaLocal, escribirDatosLocales, getCuentaLocal, getFavoritos, getPasillosPlegados, getPlan, guardarCompras, guardarPesos, leerDatosLocales } from "../src/lib/storage.js";
+import { agregarFavorito, agregarPropio, asignarReceta, borrarDatosLocales, cambiarCuentaLocal, cambiarPropios, clavePropia, escribirDatosLocales, getAgregados, getCuentaLocal, getFavoritos, getPasillosPlegados, getPlan, guardarCompras, guardarPesos, leerDatosLocales, quitarPropio, reponerPropio } from "../src/lib/storage.js";
 
 const guardado = new Map();
 let bloqueado = false;
@@ -54,10 +54,10 @@ async function caso(nombre, prueba) {
 const SEMANA = "2026-12-28";
 const receta = { id: 1, title: "Pollo" };
 const PERFIL = { sexo: "mujer", edad: 30, altura: 165, peso: 60, actividad: "ligera", meta: "mantener", reparto: null };
-const VACIOS = { favoritos: [], planes: {}, compras: {}, personas: 1, perfil: null, perfilOmitido: false, pesos: [], alergias: [] };
+const VACIOS = { favoritos: [], planes: {}, compras: {}, agregados: {}, personas: 1, perfil: null, perfilOmitido: false, pesos: [], alergias: [] };
 
 await caso("un texto roto en cualquier clave se lee como vacío y queda aparte", () => {
-    const claves = ["favoritos", "planes", "comprasPorSemana", "perfil", "pesos", "alergias"];
+    const claves = ["favoritos", "planes", "comprasPorSemana", "agregadosPorSemana", "perfil", "pesos", "alergias"];
     claves.forEach(clave => guardado.set(clave, "{roto"));
     assert.deepEqual(leerDatosLocales(), VACIOS);
     claves.forEach(clave => assert.equal(guardado.get(`danado:${clave}`), "{roto"));
@@ -92,6 +92,32 @@ await caso("los pasillos plegados con el nombre de antes siguen plegados", () =>
     guardado.set("pasillosPlegados", JSON.stringify({ "2026-12-28": ["Verdulería", "Frutos secos", "Frutas secas"] }));
     assert.deepEqual(getPasillosPlegados(), { "2026-12-28": ["Verdulería", "Nueces y semillas", "Pasas y frutas desecadas"] });
     guardado.delete("pasillosPlegados");
+});
+
+await caso("lo agregado a mano a las compras: sin repetir, en orden y por semana", () => {
+    const S = "2026-12-28";
+    const nombres = () => (getAgregados()[S] ?? []).map(({ nombre, estado }) => `${nombre}:${estado}`);
+    assert.equal(agregarPropio(S, "  Papel   higiénico "), true);
+    assert.equal(agregarPropio(S, "Pan"), true);
+    assert.equal(agregarPropio(S, "pan"), false);
+    assert.equal(agregarPropio(S, "   "), false);
+    assert.equal(agregarPropio("2027-01-04", "Pan"), true);
+    assert.deepEqual(nombres(), ["Papel higiénico:pendiente", "Pan:pendiente"]);
+    // Comprado, se puede volver a pedir
+    cambiarPropios(S, [clavePropia("Pan")], "marcada");
+    assert.equal(agregarPropio(S, "PAN"), true);
+    assert.deepEqual(nombres(), ["Papel higiénico:pendiente", "Pan:pendiente"]);
+    const [papel] = getAgregados()[S];
+    quitarPropio(S, clavePropia(papel.nombre));
+    assert.deepEqual(nombres(), ["Pan:pendiente"]);
+    reponerPropio(S, papel);
+    assert.deepEqual(nombres(), ["Papel higiénico:pendiente", "Pan:pendiente"]);
+    agregarPropio(S, "🧻".repeat(80));
+    assert.equal(getAgregados()[S].at(-1).nombre, "🧻".repeat(60));
+    // Lo que no se entiende se descarta
+    guardado.set("agregadosPorSemana", JSON.stringify({ [S]: [{ nombre: 5 }, null, { nombre: "" }, { nombre: "Pan", estado: "otro" }, { nombre: "Pan" }], roto: [{ nombre: "x" }] }));
+    assert.deepEqual(getAgregados(), { [S]: [{ nombre: "Pan", estado: "pendiente", orden: 0 }] });
+    guardado.delete("agregadosPorSemana");
 });
 
 await caso("lo dañado también se borra al cerrar sesión", () => {

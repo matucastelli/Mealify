@@ -7,7 +7,7 @@ import handler from "../api/cuenta.js";
 
 process.loadEnvFile(".env");
 const { VITE_SUPABASE_URL, VITE_SUPABASE_CLAVE_PUBLICABLE, SUPABASE_CLAVE_SECRETA } = process.env;
-const TABLAS = ["perfiles", "favoritos", "plan", "compras", "pesos"];
+const TABLAS = ["perfiles", "favoritos", "plan", "compras", "agregados", "pesos"];
 
 const crearCliente = clave => createClient(VITE_SUPABASE_URL, clave, { auth: { persistSession: false, autoRefreshToken: false } });
 const admin = crearCliente(SUPABASE_CLAVE_SECRETA);
@@ -43,6 +43,7 @@ async function crearUsuario() {
             favoritos: [{ id: 1, title: "Prueba", image: "https://img.spoonacular.com/recipes/1-556x370.jpg", imageType: "jpg" }],
             plan: [{ semana: "2026-12-28", dia: "lunes", franja: "cena", receta_id: "1", orden: 0 }],
             compras: [{ semana: "2026-12-28", clave: "sal", estado: "marcada" }],
+            agregados: [{ semana: "2026-12-28", nombre: "Pan", estado: "pendiente", orden: 0 }],
             pesos: [{ fecha: "2026-12-27", kg: 70 }],
         },
     }));
@@ -95,7 +96,7 @@ try {
     });
 
     await caso("nada de lo anterior borró datos", async () => {
-        for (const { id } of [ana, beto, salio]) assert.deepEqual(await contarFilas(id), [1, 1, 1, 1, 1]);
+        for (const { id } of [ana, beto, salio]) assert.deepEqual(await contarFilas(id), [1, 1, 1, 1, 1, 1]);
     });
 
     await caso("si falla Supabase da 500, sin detalles y sin borrar", async () => {
@@ -109,7 +110,7 @@ try {
             process.env.SUPABASE_CLAVE_SECRETA = SUPABASE_CLAVE_SECRETA;
             console.error = errorOriginal;
         }
-        assert.deepEqual(await contarFilas(ana.id), [1, 1, 1, 1, 1]);
+        assert.deepEqual(await contarFilas(ana.id), [1, 1, 1, 1, 1, 1]);
     });
 
     await caso("borra la cuenta de la sesión y todos sus datos, aunque el pedido nombre a otro", async () => {
@@ -118,9 +119,9 @@ try {
         });
         assert.deepEqual([respuesta.codigo, respuesta.datos], [200, { ok: true }]);
         assert.equal(respuesta.encabezados["Cache-Control"], "no-store");
-        assert.deepEqual(await contarFilas(ana.id), [0, 0, 0, 0, 0]);
+        assert.deepEqual(await contarFilas(ana.id), [0, 0, 0, 0, 0, 0]);
         assert.ok((await admin.auth.admin.getUserById(ana.id)).error);
-        assert.deepEqual(await contarFilas(beto.id), [1, 1, 1, 1, 1]);
+        assert.deepEqual(await contarFilas(beto.id), [1, 1, 1, 1, 1, 1]);
     });
 
     await caso("repetir el pedido da 401, y la sesión se puede cerrar igual en el dispositivo", async () => {
@@ -136,7 +137,7 @@ try {
         });
         const { error } = await viejo.from("pesos").insert({ fecha: "2026-12-27", kg: 70 });
         assert.ok(error);
-        assert.deepEqual(await contarFilas(ana.id), [0, 0, 0, 0, 0]);
+        assert.deepEqual(await contarFilas(ana.id), [0, 0, 0, 0, 0, 0]);
     });
 } catch (error) {
     fallas++;

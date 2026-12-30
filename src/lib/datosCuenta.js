@@ -21,6 +21,8 @@ export const TABLAS = {
         orden: ["semana", "dia", "franja", "receta_id"],
     },
     compras: { clave: ["semana", "clave"], columnas: ["semana", "clave", "estado"], orden: ["semana", "clave"] },
+    // Lo que se suma a mano a la lista de compras
+    agregados: { clave: ["semana", "nombre"], columnas: ["semana", "nombre", "estado", "orden"], orden: ["semana", "nombre"] },
     pesos: { clave: ["fecha"], columnas: ["fecha", "kg"], orden: ["fecha"] },
 };
 
@@ -31,7 +33,7 @@ const PERFIL_VACIO = {
     alergias: [],
 };
 
-const FILAS_VACIAS = { perfiles: [PERFIL_VACIO], favoritos: [], plan: [], compras: [], pesos: [] };
+const FILAS_VACIAS = { perfiles: [PERFIL_VACIO], favoritos: [], plan: [], compras: [], agregados: [], pesos: [] };
 
 const iguales = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const claveDe = (tabla, fila) => JSON.stringify(TABLAS[tabla].clave.map(columna => fila[columna]));
@@ -133,7 +135,7 @@ const esConocida = ({ dia, franja }) => DIAS.some(d => d.valor === dia) && FRANJ
 
 // `previas` son las últimas filas conocidas: de ahí sale el orden de las recetas del plan
 export function filasDesdeLocal(datos, previas = FILAS_VACIAS) {
-    const { favoritos, planes, compras, personas, perfil, perfilOmitido, pesos, alergias } = datos;
+    const { favoritos, planes, compras, agregados, personas, perfil, perfilOmitido, pesos, alergias } = datos;
 
     // El perfil nunca se borra desde la app: si acá no está, queda como estaba en la cuenta.
     // El peso no va: es el último de `pesos`
@@ -165,12 +167,13 @@ export function filasDesdeLocal(datos, previas = FILAS_VACIAS) {
             ...marcadas.filter(clave => !ocultas.includes(clave)).map(clave => ({ semana, clave, estado: "marcada" })),
             ...faltan.filter(clave => !ocultas.includes(clave) && !marcadas.includes(clave)).map(clave => ({ semana, clave, estado: "falta" })),
         ]),
+        agregados: Object.entries(agregados).flatMap(([semana, propios]) => propios.map(({ nombre, estado, orden }) => ({ semana, nombre, estado, orden }))),
         // La tabla guarda un decimal
         pesos: pesos.map(({ fecha, kg }) => ({ fecha, kg: Math.round(kg * 10) / 10 })),
     };
 }
 
-export function localDesdeFilas({ perfiles: [fila], favoritos, plan, compras, pesos }) {
+export function localDesdeFilas({ perfiles: [fila], favoritos, plan, compras, agregados, pesos }) {
     // Por semana y en orden: así dos copias iguales se escriben igual
     const planes = {};
     plan.filter(esConocida)
@@ -188,6 +191,10 @@ export function localDesdeFilas({ perfiles: [fila], favoritos, plan, compras, pe
             const lista = { oculta: "ocultas", falta: "faltan" }[estado] ?? "marcadas";
             (comprasLocales[semana][lista] ??= []).push(clave);
         });
+    const agregadosLocales = {};
+    [...agregados]
+        .sort((a, b) => a.semana.localeCompare(b.semana) || a.orden - b.orden || (a.nombre < b.nombre ? -1 : 1))
+        .forEach(({ semana, nombre, estado, orden }) => (agregadosLocales[semana] ??= []).push({ nombre, estado, orden }));
     const pesosLocales = pesos.map(({ fecha, kg }) => ({ fecha, kg })).sort((a, b) => a.fecha.localeCompare(b.fecha));
     const { sexo, edad, altura, actividad, meta, reparto } = fila;
 
@@ -195,6 +202,7 @@ export function localDesdeFilas({ perfiles: [fila], favoritos, plan, compras, pe
         favoritos: favoritos.map(({ receta }) => receta),
         planes,
         compras: comprasLocales,
+        agregados: agregadosLocales,
         personas: fila.personas,
         // Sin todos los datos no se puede calcular el objetivo: es como no tener perfil
         perfil: sexo == null || pesosLocales.length === 0
@@ -239,6 +247,6 @@ export function aplicarCambio(filas, { tabla, accion, filas: cambiadas }) {
 }
 
 // Personas y "Ahora no" no cuentan: no vale la pena preguntar qué hacer con eso
-export function tieneDatos({ perfiles: [perfil], favoritos, plan, compras, pesos }) {
-    return perfil.sexo != null || perfil.alergias.length > 0 || [favoritos, plan, compras, pesos].some(filas => filas.length > 0);
+export function tieneDatos({ perfiles: [perfil], favoritos, plan, compras, agregados, pesos }) {
+    return perfil.sexo != null || perfil.alergias.length > 0 || [favoritos, plan, compras, agregados, pesos].some(filas => filas.length > 0);
 }

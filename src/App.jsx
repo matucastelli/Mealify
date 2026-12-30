@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { alNoPoderGuardar, local } from "./lib/almacen.js";
 import { leerConocida, leerReceta, obtenerRecetaCacheada, recordarReceta } from "./lib/cacheRecetas.js";
-import { armarListaCompras, porcionesEnElPlan } from "./lib/listaCompras.js";
+import { armarListaCompras, porcionesEnElPlan, sumarPropios } from "./lib/listaCompras.js";
 import { porcionesACocinar } from "./lib/porciones.js";
 import { SIN_FILTROS } from "./lib/filtros.js";
 import { crearPlanVacio, getPlanes, hayAlgoGuardado } from "./lib/storage.js";
@@ -142,7 +142,7 @@ export default function App() {
 
     const { favoritos, alternarFavorito, restaurarFavorito } = useFavoritos();
     const { planes, plan, asignar, asignarVarios, eliminar, eliminarVarios, restaurar: restaurarEnPlan, mover, elegirPorciones, reemplazar: reemplazarPlan } = usePlanSemanal(semana);
-    const { marcadas, ocultas, faltan, personas, alternarCompra, anotarQueFalta, anotarQueHay, pasar: pasarCompras, mostrar, borrar: borrarCompras, reponer, cambiarPersonas, revisar: revisarCompras, faltaMas, volverATildar } = useCompras(usuario?.id, semana);
+    const { marcadas, ocultas, faltan, propios, personas, agregar: agregarACompras, quitar: quitarDeCompras, alternarCompra, anotarQueFalta, anotarQueHay, pasar: pasarCompras, mostrar, borrar: borrarCompras, reponer, cambiarPersonas, revisar: revisarCompras, faltaMas, volverATildar } = useCompras(usuario?.id, semana);
     const { perfil, objetivo, pesos, omitido, guardar: guardarPerfil, cargarPeso, borrarPeso, omitir: omitirPerfil } = usePerfil();
     const { alergias, alternar: alternarAlergia, sumar: sumarAlergias } = useAlergias();
     const busqueda = useBusqueda({
@@ -169,6 +169,7 @@ export default function App() {
     }
     const noDisponibles = idsPlan.filter(id => recetasPlan.get(id) === null && !fallidas.has(id)).length;
     const ingredientes = armarListaCompras(idsPlan.map(id => recetasPlan.get(id)), [], { enElPlan, personas });
+    const lista = sumarPropios({ ingredientes, marcadas, ocultas }, propios);
     // En "Agregar al plan" se puede elegir otra semana: hacen falta los nombres de lo que ya tiene
     const planAsignar = planes[seleccionAsignar.semana] ?? crearPlanVacio();
     useRecetasDetalle(recetaParaAsignar && seleccionAsignar.semana !== semana ? [...porcionesEnElPlan(planAsignar).keys()] : []);
@@ -554,7 +555,7 @@ export default function App() {
 
     function vaciarSemana() {
         setVaciado(null);
-        cambiarSemanaEntera(crearPlanVacio(), "Vaciamos la semana y su lista de compras", vaciado.alDeshacer);
+        cambiarSemanaEntera(crearPlanVacio(), propios.length > 0 ? "Vaciamos la semana. Lo tuyo sigue en Compras" : "Vaciamos la semana y su lista de compras", vaciado.alDeshacer);
         vaciado.alVaciar();
     }
 
@@ -593,7 +594,7 @@ export default function App() {
     // Desmarcar no avisa, y cierra el aviso de lo último que se tildó. `enSuRenglon`: en la lista ya se ve cómo deshacerlo
     function tildarCompra(ingrediente, { enSuRenglon = false } = {}) {
         const { clave, nombre, esDespensa } = ingrediente;
-        const seTilda = !marcadas.includes(clave);
+        const seTilda = !lista.marcadas.includes(clave);
         alternarCompra(ingrediente);
         if (!seTilda || enSuRenglon) {
             setAviso(anterior => anterior?.tildado ? null : anterior);
@@ -616,25 +617,57 @@ export default function App() {
         });
     }
 
-    const contarIngredientes = (cantidad) => cantidad === 1 ? "1 ingrediente" : `${cantidad} ingredientes`;
+    // Devuelve false si ya estaba en la lista
+    function agregarCompra(nombre) {
+        const seAgrego = agregarACompras(nombre);
+        if (seAgrego) setAviso(anterior => anterior?.tildado ? null : anterior);
+        return seAgrego;
+    }
+
+    function quitarCompra({ clave, nombre }) {
+        const reponerCompra = quitarDeCompras(clave);
+        setAviso({ texto: `Quitamos ${nombre} de tu lista`, accion: { texto: "Deshacer", onClick: reponerCompra } });
+    }
+
+    // La ventana de compartir del teléfono o, si no hay, se copia. No pasa por ningún servidor nuestro
+    async function compartirCompras(texto) {
+        if (navigator.share) {
+            try {
+                await navigator.share({ text: texto });
+                return;
+            } catch (error) {
+                // Se cerró sin elegir a quién
+                if (error.name === "AbortError") return;
+            }
+        }
+        try {
+            await navigator.clipboard.writeText(texto);
+            setAviso({ texto: "Copiamos tu lista: pegala donde quieras" });
+        } catch {
+            setAviso({ texto: "Este navegador no nos deja compartir ni copiar la lista. Probá con otro." });
+        }
+    }
+
+    // Lo agregado a mano puede no ser un ingrediente
+    const contarCosas = (cantidad) => cantidad === 1 ? "1 cosa" : `${cantidad} cosas`;
 
     function limpiarCompras() {
-        const claves = marcadas;
-        const visibles = ingredientes.filter(({ clave }) => claves.includes(clave)).length;
+        const claves = lista.marcadas;
+        const visibles = lista.ingredientes.filter(({ clave }) => claves.includes(clave)).length;
         pasarCompras(claves, "ocultas");
         setAviso({
-            texto: `Limpiamos ${contarIngredientes(visibles)}`,
+            texto: `Limpiamos ${contarCosas(visibles)}`,
             accion: { texto: "Deshacer", onClick: () => pasarCompras(claves, "marcadas", semana) },
         });
     }
 
     // Lo limpiado vuelve a "Ya comprados", que es donde estaba
     function restaurarCompras() {
-        const claves = ocultas;
-        const visibles = ingredientes.filter(({ clave }) => claves.includes(clave)).length;
+        const claves = lista.ocultas;
+        const visibles = lista.ingredientes.filter(({ clave }) => claves.includes(clave)).length;
         pasarCompras(claves, "marcadas");
         setAviso({
-            texto: `${visibles === 1 ? "Volvió" : "Volvieron"} ${contarIngredientes(visibles)} a "Ya comprados"`,
+            texto: `${visibles === 1 ? "Volvió" : "Volvieron"} ${contarCosas(visibles)} a "Ya comprados"`,
             accion: { texto: "Deshacer", onClick: () => pasarCompras(claves, "ocultas", semana) },
         });
     }
@@ -867,6 +900,8 @@ export default function App() {
                                 onCambiarDia={setDiaPlan}
                                 datos={delDispositivo}
                                 onVerReceta={abrirDetalleReceta}
+                                onIrAlPlan={() => irA("planificador")}
+                                onCompartir={compartirCompras}
                                 onCrearCuenta={pedirCuentaNueva}
                                 onEntrar={pedirIngreso}
                             />
@@ -916,20 +951,23 @@ export default function App() {
                                 {...selectorSemana}
                                 sinRecetas={idsPlan.length === 0}
                                 planVacio={contarRecetas(plan) === 0}
-                                ingredientes={ingredientes}
+                                ingredientes={lista.ingredientes}
                                 cargando={cargandoPlan}
                                 fallidas={fallidas.size}
                                 noDisponibles={noDisponibles}
                                 reintentando={reintentando}
                                 onReintentar={reintentar}
-                                marcadas={marcadas}
-                                ocultas={ocultas}
+                                marcadas={lista.marcadas}
+                                ocultas={lista.ocultas}
                                 faltan={faltan}
                                 onMeFalta={sumarQueFalta}
                                 personas={personas}
                                 faltaMas={faltaMas}
                                 onCambiarPersonas={cambiarPersonas}
                                 onToggleCompra={tildarCompra}
+                                onAgregar={agregarCompra}
+                                onQuitar={quitarCompra}
+                                onCompartir={compartirCompras}
                                 onLimpiar={limpiarCompras}
                                 onRestaurar={restaurarCompras}
                                 onIrAlPlan={() => irA("planificador")}
@@ -1036,6 +1074,7 @@ export default function App() {
                     rango={semana === actual ? null : rangoDeSemana(semana)}
                     plan={plan}
                     hayComprados={marcadas.length + ocultas.length > 0}
+                    hayPropios={propios.length > 0}
                     onVaciar={vaciarSemana}
                     onCerrar={() => setVaciado(null)}
                 />

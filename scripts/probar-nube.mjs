@@ -61,6 +61,7 @@ try {
         nuevos.planes[ESTA].lunes.cena = [item("2", 0.5), item("1")];
         nuevos.planes[PROXIMA].lunes.colaciones = [banana];
         nuevos.compras = { [ESTA]: { marcadas: ["pan 1\" corte"], ocultas: [] }, [PROXIMA]: { marcadas: ["huevo"], ocultas: [] } };
+        nuevos.agregados = { [ESTA]: [{ nombre: "Papel \"doble\", 4 rollos", estado: "pendiente", orden: 0 }, { nombre: "Pan", estado: "marcada", orden: 1 }] };
         nuevos.personas = 2;
         nuevos.alergias = ["mani"];
         nuevos.pesos = [{ fecha: "2026-12-27", kg: 70.5 }];
@@ -76,7 +77,7 @@ try {
         assert.deepEqual(localDesdeFilas(await compu.traer(usuarioId)), nuevos);
     });
     // Se deja vacía otra vez para lo que sigue
-    for (const tabla of ["favoritos", "plan", "compras", "pesos"]) {
+    for (const tabla of ["favoritos", "plan", "compras", "agregados", "pesos"]) {
         const filas = (await compu.traer(usuarioId))[tabla];
         if (filas.length > 0) await compu.guardar(usuarioId, { tabla, accion: "sacar", filas });
     }
@@ -97,6 +98,7 @@ try {
         marcadas: ["huevo", "pollo, sin piel", "queso (rallado)", "pan 1\" \\ corte"].sort(),
         ocultas: Array.from({ length: 120 }, (_, i) => `ingrediente ${String(i).padStart(3, "0")}`),
     } };
+    datos.agregados = { [ESTA]: [{ nombre: "Papel", estado: "pendiente", orden: 0 }, { nombre: "Pan", estado: "pendiente", orden: 1 }] };
     datos.personas = 3;
     datos.alergias = ["gluten", "sesamo", "otra:ají molido", "otra:kiwi"];
     datos.pesos = [{ fecha: "2026-10-01", kg: 80 }, { fecha: "2026-11-01", kg: 78.5 }];
@@ -110,11 +112,13 @@ try {
     await caso("mover, reordenar, borrar y cambiar", async () => {
         const antes = await celular.traer(usuarioId);
         // Se agrega una, se mueve otra y se cambian porciones a la vez: ninguna pierde las suyas
-        datos.planes[ESTA].lunes.cena = [item("20"), item("30", 2), item("40", 3), item("10", 0.5)];
+        datos.planes[ESTA].lunes.cena = [item("20"), item("30", 2), item("40", 2.5), item("10", 0.5)];
         datos.planes[ESTA].domingo.desayuno = [item("30")];
         datos.planes[ESTA].martes.cena = [];
         delete datos.planes[PROXIMA];
         datos.favoritos = [receta(10)];
+        // Se tilda una cosa agregada a mano, se quita la otra y se suma una más
+        datos.agregados[ESTA] = [{ nombre: "Papel", estado: "marcada", orden: 0 }, { nombre: "Velas", estado: "pendiente", orden: 2 }];
         datos.compras[ESTA] = { marcadas: [], ocultas: datos.compras[ESTA].ocultas.slice(0, 5) };
         datos.pesos = [{ fecha: "2026-10-01", kg: 80 }];
         datos.perfil = { ...datos.perfil, peso: 80, reparto: null };

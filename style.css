@@ -1624,7 +1624,22 @@ p.selector-semana-fecha {
 }
 
 #compras .selector-semana {
+    margin-bottom: var(--espaciado-chico);
     padding: 0 var(--espaciado-medio);
+}
+
+/* El título con "¿Cómo funciona?" debajo y "Compartir" al costado, también en el celular */
+#compras .seccion-cabecera {
+    align-items: center;
+    flex-direction: row;
+    padding-block: var(--espaciado-chico) 4px;
+}
+
+.btn-compartir {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--espaciado-chico);
+    flex: none;
 }
 
 #btnVaciarPlan {
@@ -1841,7 +1856,7 @@ button.receta-plan-ver {
     align-items: center;
     justify-content: space-between;
     gap: var(--espaciado-chico) var(--espaciado-medio);
-    /* Alineado con el texto de la cabecera, como el resumen de la semana y "¿Para cuántos comprás?" */
+    /* Alineado con el texto de la cabecera, como el resumen de la semana y "¿Para cuántos?" */
     margin: 0 max(var(--espaciado-medio), calc((100% - 900px) / 2 + var(--espaciado-medio))) var(--espaciado-medio);
     padding: var(--espaciado-chico-medio) var(--espaciado-medio);
     background-color: #FDF3E3;
@@ -3366,7 +3381,7 @@ button.dia-kcal[aria-expanded="true"] i {
     }
 }
 
-/* Alineada con "¿Para cuántos comprás?", que va debajo */
+/* Alineada con "¿Para cuántos?", que va debajo */
 #compras > .franja-alergias {
     max-width: none;
     margin: 0 max(var(--espaciado-medio), calc((100% - 900px) / 2 + var(--espaciado-medio))) var(--espaciado-medio);
@@ -3760,9 +3775,9 @@ button.dia-kcal[aria-expanded="true"] i {
 .despensa summary {
     display: flex;
     align-items: center;
-    gap: 12px;
-    min-height: 60px;
-    padding: var(--espaciado-chico) var(--espaciado-chico-medio) var(--espaciado-chico) var(--espaciado-medio);
+    gap: var(--espaciado-chico-medio);
+    min-height: 48px;
+    padding: 4px var(--espaciado-chico-medio);
     cursor: pointer;
     list-style: none;
     border-radius: var(--radio-borde);
@@ -3773,8 +3788,9 @@ button.dia-kcal[aria-expanded="true"] i {
 }
 
 .despensa summary i {
+    width: 1.25rem;
+    text-align: center;
     color: var(--color-primario);
-    font-size: 1.2rem;
 }
 
 .despensa-texto {
@@ -3783,8 +3799,8 @@ button.dia-kcal[aria-expanded="true"] i {
 }
 
 .despensa h3 {
-    font-size: 1rem;
-    font-weight: 600;
+    font-size: 0.95rem;
+    font-weight: 500;
 }
 
 .despensa small {
@@ -3794,7 +3810,6 @@ button.dia-kcal[aria-expanded="true"] i {
     color: #595959;
 }
 
-.despensa[open] .despensa-nombres,
 .despensa:not([open]) .despensa-ayuda {
     display: none;
 }
@@ -3853,30 +3868,29 @@ button.dia-kcal[aria-expanded="true"] i {
     margin: var(--espaciado-chico) 0;
 }
 
-/* Franja "¿Para cuántos comprás?", alineada con la lista */
+/* Renglón "¿Para cuántos?", alineado con la lista */
 .para-cuantos {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: var(--espaciado-chico-medio);
     max-width: calc(900px - 2 * var(--espaciado-medio));
-    margin: 0 auto var(--espaciado-medio);
-    padding: var(--espaciado-chico) var(--espaciado-medio);
+    min-height: 48px;
+    margin: 0 auto var(--espaciado-chico);
+    padding: 2px var(--espaciado-chico-medio);
     background-color: #fff3ec;
     border-radius: var(--radio-borde);
 }
 
 .para-cuantos-titulo {
+    flex: 1;
+    font-size: 0.95rem;
     font-weight: 500;
 }
 
-.para-cuantos-titulo i {
+.para-cuantos > i {
+    width: 1.25rem;
+    text-align: center;
     color: var(--color-primario);
-}
-
-.para-cuantos-ayuda {
-    font-size: 0.8rem;
-    opacity: 0.75;
 }
 
 .para-cuantos-pasos {
@@ -3919,19 +3933,6 @@ button.dia-kcal[aria-expanded="true"] i {
 }
 
 @media (max-width: 500px) {
-    .para-cuantos {
-        padding: var(--espaciado-chico) var(--espaciado-chico-medio);
-        line-height: 1.35;
-    }
-
-    .para-cuantos-titulo {
-        font-size: 0.9rem;
-    }
-
-    .para-cuantos-ayuda {
-        font-size: 0.75rem;
-    }
-
     .para-cuantos-pasos span {
         min-width: 1.75rem;
     }
@@ -3945,15 +3946,46 @@ button.dia-kcal[aria-expanded="true"] i {
 
 /* Qué parte de la lista ya está comprada */
 .compras-avance {
-    height: 9px;
+    display: flex;
+    align-items: center;
+    gap: var(--espaciado-chico-medio);
+    min-height: 1.5rem;
     max-width: calc(900px - 2 * var(--espaciado-medio));
-    margin: 0 max(var(--espaciado-medio), calc((100% - 900px) / 2 + var(--espaciado-medio))) var(--espaciado-medio);
+    margin: 0 max(var(--espaciado-medio), calc((100% - 900px) / 2 + var(--espaciado-medio))) var(--espaciado-chico);
+}
+
+/* El contador sigue estando, para que se anuncie cuando haya algo */
+.compras-avance.sin-nada {
+    min-height: 0;
+    margin-bottom: 0;
+}
+
+.compras-avance.sin-nada > div {
+    display: none;
+}
+
+.compras-avance p {
+    min-width: 4.25rem;
+    font-size: 0.9rem;
+    font-weight: 500;
+    text-align: right;
+    white-space: nowrap;
+    color: var(--color-primario);
+}
+
+.compras-avance.sin-nada p {
+    min-width: 0;
+}
+
+.compras-avance > div {
+    flex: 1;
+    height: 9px;
     overflow: hidden;
     background-color: #e4dfdb;
     border-radius: 999px;
 }
 
-.compras-avance div {
+.compras-avance > div > div {
     height: 100%;
     background-color: var(--color-primario);
     transition: width 0.3s ease;
@@ -3977,11 +4009,110 @@ button.dia-kcal[aria-expanded="true"] i {
     flex-shrink: 0;
 }
 
-.seccion-cabecera .compras-contador {
-    margin-top: 4px;
+/* Lo agregado a mano: la × va aparte de lo que se toca para tildar */
+.item-compra-etiqueta {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    min-height: 44px;
+    margin: 0;
+    cursor: pointer;
+}
+
+.item-compra-quitar {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    margin-right: calc(-1 * var(--espaciado-chico));
+    background: none;
+    border: none;
+    border-radius: var(--radio-borde);
+    font-size: 1rem;
+    color: #595959;
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .item-compra-quitar:hover {
+        background-color: var(--color-suave);
+        color: var(--color-texto);
+    }
+}
+
+/* 16px: con menos, el celular hace zoom al tocar el campo */
+.agregar-compra {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espaciado-chico);
+    padding: var(--espaciado-chico-medio) 0;
+    border-top: 1px solid var(--color-terciario);
+}
+
+.agregar-compra input {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 var(--espaciado-chico-medio);
+    font-size: 1rem;
+    background-color: var(--color-fondo);
+    border: 1px solid var(--color-borde-campo);
+    border-radius: var(--radio-borde);
+}
+
+.agregar-compra .mensaje-error {
+    flex: 1 0 100%;
+    margin: 0;
+}
+
+.agregar-compra .mensaje-error:empty {
+    display: none;
+}
+
+.agregar-compra input::placeholder {
+    color: #595959;
     opacity: 1;
-    font-weight: 500;
+}
+
+.compras-listo {
+    margin-bottom: var(--espaciado-medio);
+    padding: var(--espaciado-medio);
+    text-align: center;
+    background-color: var(--color-suave);
+    border: 1px solid #E3B79E;
+    border-radius: var(--radio-borde);
+}
+
+.compras-listo > i {
+    font-size: 2.2rem;
     color: var(--color-primario);
+}
+
+.compras-listo h3 {
+    font-size: 1.3rem;
+}
+
+.compras-listo p {
+    margin-bottom: var(--espaciado-chico-medio);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .compras-listo > i {
+        animation: latido 0.3s ease;
+    }
+}
+
+/* Mientras carga: el lugar que va a ocupar cada renglón */
+.por-llegar {
+    min-height: 48px;
+    background-color: var(--color-secundario);
+    border-radius: var(--radio-borde);
+}
+
+.lista-por-llegar .por-llegar {
+    height: 52px;
+    margin-bottom: var(--espaciado-chico);
 }
 
 /* Pasillos que se pliegan */
