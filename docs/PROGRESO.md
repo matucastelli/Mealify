@@ -47,6 +47,7 @@ Las cinco partes están terminadas. La tercera crítica dio **29/40** con 90 hal
 - **Porciones y personas** (boceto 20): quedó la B, con las porciones propias en el plan y "¿Para cuántos comprás?" en Compras, pero al usuario no lo termina de convencer. Volver a verlo después de usarla un tiempo. Las otras opciones (personas en el plan, o elegir cuánto comen los demás en cada comida) están en `docs/bocetos/20-porciones-y-personas.html`.
 
 ## Decisiones
+- 2026-12-30: las cuentas se abren sin esperar lo legal (domicilio en Privacidad e inscripción en la AAIP), que queda para más adelante. La copia de seguridad y los avisos de errores se hacen con las cuentas ya abiertas.
 - 2026-12-30: sin cuenta solo se busca y se ven recetas, como hasta ahora (boceto 32 C, F7). La contraseña también queda como estaba (F60).
 - 2026-12-30: "¿Cómo funciona?" es un enlace en Compras y en Mi progreso que abre las cuatro respuestas juntas (boceto 32b 1).
 - 2026-12-30: quien ya usa la app se saltea la portada: abre en el Plan si esta semana tiene comidas y, si no, en Buscar (lo eligió el usuario al probarla). A la portada se vuelve con "Qué es Mealify", al pie.
