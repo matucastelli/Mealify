@@ -1,4 +1,5 @@
 import { withMock } from "./mock.js";
+import { registrarError } from "./registrarError.js";
 
 // La CDN de Vercel guarda 30 días las respuestas ya traducidas: la misma receta o búsqueda
 // no vuelve a gastar cuota de DeepL ni de Spoonacular
@@ -13,7 +14,7 @@ export async function traducirRespuesta(res, claveMock, original, traducir) {
         res.setHeader("Cache-Control", CACHE_TRADUCIDA);
         return traducida;
     } catch (error) {
-        console.error("No se pudo traducir con DeepL:", error.message);
+        await registrarError("Al traducir recetas", error);
         return original;
     }
 }

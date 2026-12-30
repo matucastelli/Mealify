@@ -53,7 +53,7 @@ export default async function handler(req, res) {
         }));
         res.status(200).json(datos);
     } catch (error) {
-        registrarError("EL ERROR REAL ES:", error);
+        await registrarError("Al buscar recetas", error);
         res.status(500).json({ error: "Hubo un error al buscar recetas" });
     }
 }

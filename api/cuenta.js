@@ -1,3 +1,4 @@
+import { registrarError } from "./_lib/registrarError.js";
 import { crearClienteAdmin } from "./_lib/supabase.js";
 
 // Borra la cuenta de quien tiene la sesión iniciada, con todos sus datos (las tablas borran en
@@ -26,7 +27,7 @@ export default async function handler(req, res) {
         if (errorAlBorrar) throw errorAlBorrar;
         res.status(200).json({ ok: true });
     } catch (error) {
-        console.error("No se pudo borrar la cuenta:", error);
+        await registrarError("Al borrar una cuenta", error);
         res.status(500).json({ error: "No se pudo borrar la cuenta" });
     }
 }

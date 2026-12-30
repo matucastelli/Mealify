@@ -1,5 +1,6 @@
 import axios from "axios";
 import { withMock } from "./mock.js";
+import { registrarError } from "./registrarError.js";
 
 // Spoonacular solo busca en inglés. Las palabras comunes se traducen acá, sin demora;
 // lo demás va a DeepL (si hay DEEPL_KEY). Las claves van en minúscula y sin tildes.
@@ -118,7 +119,7 @@ export async function traducirAIngles(texto) {
         return traducido;
     } catch (error) {
         // Si DeepL falla o tarda, se busca con lo que tradujo el diccionario
-        console.error("No se pudo traducir con DeepL:", error.message);
+        await registrarError("Al traducir la búsqueda", error);
         return diccionario.texto;
     }
 }

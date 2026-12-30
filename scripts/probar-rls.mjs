@@ -54,6 +54,13 @@ const TABLAS = {
     pesos: { fila: { fecha: "2026-12-01", kg: 60.5 }, cambio: { kg: 61 } },
 };
 
+// Los errores los escribe solo el servidor: ni con una cuenta se leen o se anotan
+async function sinAccesoAErrores(cliente) {
+    await rechazado(cliente.from("errores").select(), SIN_PERMISO);
+    await rechazado(cliente.from("errores").insert({ origen: "app", lugar: "plan", mensaje: "x" }), SIN_PERMISO);
+    await rechazado(cliente.rpc("anotar_error", { origen_nuevo: "app", lugar_nuevo: "plan", mensaje_nuevo: "x" }), SIN_PERMISO);
+}
+
 const idsCreados = [];
 async function crearUsuario(nombre) {
     const email = `prueba-rls-${nombre}-${randomUUID()}@example.com`;
@@ -69,6 +76,11 @@ try {
     const ana = await crearUsuario("a");
     const beto = await crearUsuario("b");
     const visita = crearCliente(publicable);
+
+    await caso("errores: ni con cuenta ni sin cuenta se leen o se anotan", async () => {
+        await sinAccesoAErrores(ana.cliente);
+        await sinAccesoAErrores(visita);
+    });
 
     for (const [tabla, { fila, cambio }] of Object.entries(TABLAS)) {
         const deAna = { ...fila, usuario_id: ana.id };
