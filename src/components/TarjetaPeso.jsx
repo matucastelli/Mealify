@@ -3,34 +3,24 @@ import ModalPeso from "./ModalPeso.jsx";
 import { formatearNumero, metaPara } from "../lib/macros.js";
 import { DIAS_PARA_RECORDAR, diasEntre, fechaDeHoy, formatearFecha, puntosDelGrafico, resumirCambio } from "../lib/pesos.js";
 
-// Tarjeta "Peso" de Mi progreso: el último peso grande, el cambio, el gráfico y la lista plegada
+// Tarjeta "Peso" de Mi progreso: el último peso grande, el cambio, el gráfico y la lista plegada. No necesita el
+// perfil: con él se sabe además si el cambio va para el lado de la meta
 export default function TarjetaPeso({ perfil, pesos, onCargarPeso, onBorrarPeso, onAviso }) {
     const [modalAbierto, setModalAbierto] = useState(false);
     const botonCargar = useRef(null);
     const registros = useRef(null);
 
-    if (perfil == null || pesos.length === 0) {
-        return (
-            <div className="tarjeta-progreso tarjeta-peso">
-                <h3>Peso</h3>
-                <p className="objetivo-vacio">Completá tus datos para registrar tu peso.</p>
-                <button type="button" className="btn-link" onClick={irATusDatos}>Ir a Tus datos</button>
-            </div>
-        );
-    }
-
-    const ultimo = pesos[pesos.length - 1];
-    const diasSinCargar = diasEntre(ultimo.fecha, fechaDeHoy());
-    const cambio = resumirCambio(pesos, metaPara(perfil));
-    const hayGrafico = pesos.length >= 2;
+    const enfocarCargar = () => requestAnimationFrame(() => botonCargar.current?.focus());
 
     function guardar(fecha, kg) {
         const anterior = pesos.find(peso => peso.fecha === fecha);
         onCargarPeso(fecha, kg);
         setModalAbierto(false);
+        // Con el primero, el botón que se había tocado cambia de lugar
+        if (pesos.length === 0) enfocarCargar();
         onAviso({
             texto: `${anterior && anterior.kg !== kg ? "Reemplazamos el" : "Guardamos tu"} peso del ${formatearFecha(fecha)}`,
-            accion: { texto: "Deshacer", onClick: () => anterior ? onCargarPeso(fecha, anterior.kg) : onBorrarPeso(fecha) },
+            accion: { texto: "Deshacer", onClick: () => { if (anterior) onCargarPeso(fecha, anterior.kg); else onBorrarPeso(fecha); if (pesos.length === 0) enfocarCargar(); } },
         });
     }
 
@@ -43,6 +33,24 @@ export default function TarjetaPeso({ perfil, pesos, onCargarPeso, onBorrarPeso,
         // El botón borrado desaparece: el foco vuelve a la lista o, si ya no está, a "+ Cargar peso"
         requestAnimationFrame(() => (registros.current?.querySelector("summary") ?? botonCargar.current)?.focus());
     }
+
+    const ventana = <ModalPeso abierto={modalAbierto} pesos={pesos} onGuardar={guardar} onCerrar={() => setModalAbierto(false)} />;
+
+    if (pesos.length === 0) {
+        return (
+            <div className="tarjeta-progreso tarjeta-peso">
+                <h3>Peso</h3>
+                <p className="peso-vacio">Anotalo cada tanto y mirá cómo cambia. No hace falta completar tus datos. Es opcional: al guardarlo aceptás que lo usemos para esto.</p>
+                <button ref={botonCargar} type="button" className="btn-principal" onClick={() => setModalAbierto(true)}>+ Cargar peso</button>
+                {ventana}
+            </div>
+        );
+    }
+
+    const ultimo = pesos[pesos.length - 1];
+    const diasSinCargar = diasEntre(ultimo.fecha, fechaDeHoy());
+    const cambio = resumirCambio(pesos, perfil && metaPara(perfil));
+    const hayGrafico = pesos.length >= 2;
 
     return (
         <div className="tarjeta-progreso tarjeta-peso">
@@ -65,7 +73,7 @@ export default function TarjetaPeso({ perfil, pesos, onCargarPeso, onBorrarPeso,
                 </div>
                 {hayGrafico && <GraficoPeso pesos={pesos} />}
             </div>
-            {hayGrafico && (
+            {(hayGrafico || perfil == null) && (
                 <details ref={registros} className="peso-registros">
                     <summary>Ver y borrar registros ({pesos.length})</summary>
                     <ul>
@@ -81,7 +89,7 @@ export default function TarjetaPeso({ perfil, pesos, onCargarPeso, onBorrarPeso,
                     </ul>
                 </details>
             )}
-            <ModalPeso abierto={modalAbierto} pesos={pesos} onGuardar={guardar} onCerrar={() => setModalAbierto(false)} />
+            {ventana}
         </div>
     );
 }
@@ -112,9 +120,4 @@ function GraficoPeso({ pesos }) {
             </div>
         </div>
     );
-}
-
-// Lleva al primer campo de "Tus datos", en la misma sección
-function irATusDatos() {
-    document.querySelector("#form-datos input")?.focus();
 }

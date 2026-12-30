@@ -33,9 +33,9 @@ export function cambioRaro(pesos, fecha, kg) {
     return { fecha: cercano.fecha, diferencia: Math.round((kg - cercano.kg) * 10) / 10 };
 }
 
-// El único peso no se borra: el perfil siempre tiene uno
-export function quitarPeso(pesos, fecha) {
-    if (pesos.length <= 1) return pesos;
+// Con perfil, el único peso no se borra: el objetivo sale de ahí
+export function quitarPeso(pesos, fecha, conPerfil = true) {
+    if (conPerfil && pesos.length <= 1) return pesos;
     return pesos.filter(peso => peso.fecha !== fecha);
 }
 

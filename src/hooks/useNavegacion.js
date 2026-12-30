@@ -32,12 +32,12 @@ const nuevoId = () => Math.random().toString(36).slice(2);
 // Sección actual (null = portada) y lo que se buscó, conectados con la dirección y el botón Atrás. En el historial
 // hay una entrada por cada sección o búsqueda visitada, { id }, y una más mientras hay una ventana abierta,
 // { ventana: true, fondo }: Atrás la cierra en vez de cambiar de sección. Si es la de una receta, tiene su dirección.
-//   abrirApp: sin una sección en la dirección, arranca en Buscar en lugar de la portada
+//   inicio: la sección con la que arranca si la dirección no dice ninguna, o null (la portada)
 //   receta: la que está abierta, { id, title }, o null
 //   onAbrirReceta(id): la dirección es la de una receta. Devuelve una promesa con false si no se pudo abrir
 //   onDejarDeAbrir: se fue de esa dirección antes de que cargara
-export function useNavegacion({ abrirApp, receta, onAbrirReceta, onDejarDeAbrir }) {
-    const [lugar, setLugar] = useState(() => lugarDeLaDireccion() ?? { seccion: abrirApp ? "buscar" : null, termino: "" });
+export function useNavegacion({ inicio, receta, onAbrirReceta, onDejarDeAbrir }) {
+    const [lugar, setLugar] = useState(() => lugarDeLaDireccion() ?? { seccion: inicio, termino: "" });
     const actual = useRef({});
     actual.current = { lugar, receta, onAbrirReceta, onDejarDeAbrir };
     // Receta de la dirección que todavía está cargando, { id }: cuenta como una ventana abierta

@@ -4,8 +4,8 @@ import { leerConocida, leerReceta, obtenerRecetaCacheada, recordarReceta } from 
 import { armarListaCompras, porcionesEnElPlan } from "./lib/listaCompras.js";
 import { porcionesACocinar } from "./lib/porciones.js";
 import { SIN_FILTROS } from "./lib/filtros.js";
-import { crearPlanVacio } from "./lib/storage.js";
-import { comidaEnFrase, contarRecetas, describirCantidad, diaDeHoy, diaSiguiente, rangoDeSemana, siguienteLibre, sugerirFranja, ultimaSemanaConRecetas } from "./lib/semana.js";
+import { crearPlanVacio, getPlanes, hayAlgoGuardado } from "./lib/storage.js";
+import { claveDeSemana, comidaEnFrase, contarRecetas, describirCantidad, diaDeHoy, diaSiguiente, proximaComida, rangoDeSemana, siguienteLibre, sugerirFranja, ultimaSemanaConRecetas } from "./lib/semana.js";
 import { esSimple, nombreSimple } from "./lib/simples.js";
 import { CLAVE_SESION, cuentasPrendidas } from "./lib/supabase.js";
 import { borrarCuenta, cerrarSesion, PARAMETRO_VUELTA } from "./lib/cuenta.js";
@@ -49,10 +49,17 @@ import Ejemplo from "./components/Ejemplo.jsx";
 import Aviso from "./components/Aviso.jsx";
 import Cortina from "./components/Cortina.jsx";
 
-// Al volver de la página de Google, o con una sesión guardada, se abre directo la app, sin pasar
-// por la portada
 const vuelveDeGoogle = cuentasPrendidas && new URLSearchParams(window.location.search).has(PARAMETRO_VUELTA);
-const abrirApp = vuelveDeGoogle || (cuentasPrendidas && local.leer(CLAVE_SESION) != null);
+
+// Con qué se abre la app: null es la portada. Quien ya la usa la saltea: va al plan si esta semana tiene algo y, si no
+// (o al volver de la página de Google), a Buscar. Con las cuentas prendidas y sin sesión, el plan es el de ejemplo
+function seccionInicial() {
+    if (vuelveDeGoogle) return "buscar";
+    if (cuentasPrendidas && local.leer(CLAVE_SESION) == null) return null;
+    if (contarRecetas(getPlanes()[claveDeSemana()]) > 0) return "planificador";
+    return cuentasPrendidas || hayAlgoGuardado() ? "buscar" : null;
+}
+const inicio = seccionInicial();
 // Si se recargó o se volvió atrás en medio del ingreso, no se retoma nada
 if (!vuelveDeGoogle) descartarPendiente();
 
@@ -62,7 +69,7 @@ export default function App() {
     const [modalRecetaAbierto, setModalRecetaAbierto] = useState(false);
     // Sin sección se ve la portada. `termino` es lo que se buscó
     const { seccion, termino, irA } = useNavegacion({
-        abrirApp,
+        inicio,
         receta: modalRecetaAbierto ? recetaDetalle : null,
         onAbrirReceta: abrirRecetaDeEnlace,
         onDejarDeAbrir: dejarDeCargarReceta,
@@ -208,7 +215,9 @@ export default function App() {
         if (!puedeSeguir) return;
         const retomada = tomarPendiente();
         if (retomada?.tipo === "plan") {
-            abrirAsignar(retomada.receta);
+            // Si se estaba eligiendo para una comida, va ahí
+            pedirAsignar(retomada.receta);
+            if (cuentaCreada.current) setAviso({ texto: AVISO_CUENTA_CREADA });
         } else if (retomada) guardarFavoritoPendiente(retomada.receta);
         cuentaCreada.current = false;
     }, [puedeSeguir, usuario]);
@@ -667,6 +676,8 @@ export default function App() {
 
     function terminarFaseCortina(fase) {
         if (fase === "cubriendo") {
+            // Se viene de tocar un plan: se busca para la próxima comida, que ya queda elegida
+            if (!ingresarAlLlegar.current && destinoBusqueda == null) setDestinoBusqueda(proximaComida(planes));
             irA("buscar");
             setFaseCortina("descubriendo");
             return;
@@ -682,6 +693,12 @@ export default function App() {
         setFiltros(SIN_FILTROS);
         setDestinoBusqueda(null);
         irA("buscar", "");
+    }
+
+    function verPortada() {
+        setTextoBusqueda("");
+        setDestinoBusqueda(null);
+        irA(null, "");
     }
 
     // Con los filtros nuevos, lo escrito sin buscar también cuenta
@@ -810,7 +827,7 @@ export default function App() {
 
     return (
         <>
-            <Landing oculto={mostrarApp} onEmpezar={() => empezar(false)} onYaTengoCuenta={() => empezar(true)} />
+            <Landing oculto={mostrarApp} conSesion={estadoSesion === "conCuenta"} onEmpezar={() => empezar(false)} onYaTengoCuenta={() => empezar(true)} />
 
             <div id="app" className={mostrarApp ? "" : "oculto"}>
                 {/* Un botón y no un enlace: la dirección es la de la sección */}
@@ -836,7 +853,7 @@ export default function App() {
                     {sinCuenta ? (
                         <>
                             {(seccionActiva === "favoritos" || seccionActiva === "progreso") && (
-                                <InvitacionCuenta seccion={seccionActiva} datos={delDispositivo} onEntrar={pedirIngreso} />
+                                <InvitacionCuenta seccion={seccionActiva} datos={delDispositivo} onCrearCuenta={pedirCuentaNueva} onEntrar={pedirIngreso} />
                             )}
                             <Ejemplo
                                 seccion={seccionActiva}
@@ -928,7 +945,7 @@ export default function App() {
                         </>
                     )}
                 </main>
-                <footer className="pie-app"><EnlacesPie /></footer>
+                <footer className="pie-app"><EnlacesPie onVerPortada={verPortada} /></footer>
             </div>
 
             <ModalReceta
@@ -1033,6 +1050,7 @@ export default function App() {
                 key={usuario?.id}
                 abierta={bienvenidaAbierta}
                 objetivo={objetivo}
+                ultimoPeso={pesos.at(-1)?.kg}
                 onGuardar={guardarPerfil}
                 onCerrar={() => setBienvenidaAbierta(false)}
             />

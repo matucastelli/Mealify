@@ -318,6 +318,12 @@ export function leerDatosLocales() {
     };
 }
 
+// Quien ya la usó: tiene un plan, favoritos, pesos o su perfil
+export function hayAlgoGuardado() {
+    const { favoritos, planes, perfil, pesos } = leerDatosLocales();
+    return perfil != null || favoritos.length > 0 || pesos.length > 0 || Object.keys(planes).length > 0;
+}
+
 export function escribirDatosLocales({ favoritos, planes, compras, personas, perfil, perfilOmitido, pesos, alergias }) {
     escribirDatos("favoritos", favoritos);
     guardarPlanes(planes);

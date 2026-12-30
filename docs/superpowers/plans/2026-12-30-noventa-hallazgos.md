@@ -61,14 +61,14 @@ Se preguntan de nuevo en su parte, con "dejarlo como está" entre las opciones. 
 
 # Parte 2. La cuenta y la primera visita
 
-- [ ] **F7** (boceto 32, ver "Decisiones") Usar el plan sin cuenta. Si se elige: ★, plan, compras y progreso andan en el dispositivo; la cuenta se ofrece cuando ya hay algo armado; `privacidad.html` y sus fechas se actualizan; se revisan `Ejemplo`, `InvitacionCuenta`, `pendiente.js` y la migración. Es el cambio más grande de esta parte.
-- [ ] **F50** (con F7) Los mismos botones para crear la cuenta en las cuatro secciones.
-- [ ] **F60** (ver "Decisiones") Reglas de la contraseña. Si cambian, también en el panel de Supabase, que lo hace el usuario.
-- [ ] **F40** Quien ya tiene plan, favoritos o perfil en el dispositivo entra directo al Plan, sin pasar por la portada. El logo sigue como hoy, y a la portada se llega desde el enlace que sume F37.
-- [ ] **F39** "Empezar ahora" abre Buscar con "Eligiendo para hoy, almuerzo" (la próxima comida, según la hora).
-- [ ] **F61** Registrar el peso sin completar antes edad, altura y meta. El objetivo sigue pidiendo todo.
-- [ ] **F38** (boceto 32b) "¿Cómo funciona?" corto: paquetes, porciones, "Seguro ya tenés" y el objetivo.
-- [ ] **F87, F90** Portada: sin desborde de 12 px durante la entrada, y sin una palabra sola en el último renglón.
+- [x] **F7** (boceto 32, elegido C: dejarlo como está. No se programa nada) Usar el plan sin cuenta. Si se elige: ★, plan, compras y progreso andan en el dispositivo; la cuenta se ofrece cuando ya hay algo armado; `privacidad.html` y sus fechas se actualizan; se revisan `Ejemplo`, `InvitacionCuenta`, `pendiente.js` y la migración. Es el cambio más grande de esta parte.
+- [x] **F50** (con F7) Los mismos botones para crear la cuenta en las cuatro secciones.
+- [x] **F60** (queda como estaba; se le avisó al usuario que puede cambiarlo) Reglas de la contraseña. Si cambian, también en el panel de Supabase, que lo hace el usuario.
+- [x] **F40** Quien ya tiene plan, favoritos o perfil en el dispositivo entra directo, sin pasar por la portada: al Plan si esta semana tiene comidas y, si no, a Buscar. El logo sigue como hoy, y a la portada se llega desde el enlace que sume F37.
+- [x] **F39** "Empezar ahora" abre Buscar con "Eligiendo para hoy, almuerzo" (la próxima comida, según la hora).
+- [x] **F61** Registrar el peso sin completar antes edad, altura y meta. El objetivo sigue pidiendo todo.
+- [x] **F38** (boceto 32b, elegido 1) "¿Cómo funciona?" corto: paquetes, porciones, "Seguro ya tenés" y el objetivo.
+- [x] **F87, F90** Portada: sin desborde de 12 px durante la entrada, y sin una palabra sola en el último renglón.
 
 **Después de esta parte:** abrir las cuentas, siguiendo "Después de las cinco partes, B" de `2026-12-28-hallazgos-restantes.md` y "Lanzamiento" de `supabase/README.md`.
 

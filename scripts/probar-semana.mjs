@@ -2,7 +2,7 @@
 // "Vaciar el plan" se pueda deshacer.
 // Uso: node scripts/probar-semana.mjs
 import assert from "node:assert/strict";
-import { claveDeSemana, comidaEnFrase, contarRecetas, describirComida, diaDeHoy, diaSiguiente, fechasDeLaSemana, nombreDeSemana, rangoDeSemana, semanaAlVolver, semanasDelMes, siguienteLibre, sugerirFranja, sumarSemanas, ultimaSemanaConRecetas } from "../src/lib/semana.js";
+import { claveDeSemana, comidaEnFrase, contarRecetas, describirComida, diaDeHoy, diaSiguiente, fechasDeLaSemana, nombreDeSemana, proximaComida, rangoDeSemana, semanaAlVolver, semanasDelMes, siguienteLibre, sugerirFranja, sumarSemanas, ultimaSemanaConRecetas } from "../src/lib/semana.js";
 import { asignarReceta, crearPlanVacio, getCompras, getComprasPorSemana, getPasillosPlegados, getPlan, getPlanes, guardarCompras, guardarPasillosPlegados, guardarPlan, mostrarCompras, pasarAPlanesPorSemana, pasarCompras, borrarCompras, sacarDeFaltan, toggleCompra } from "../src/lib/storage.js";
 
 const guardado = new Map();
@@ -190,6 +190,25 @@ caso("la próxima comida libre de la semana, sin merienda ni colaciones", () => 
     assert.deepEqual(desde("martes", "almuerzo"), [SEMANA, "miercoles", "almuerzo"]);
     // No vuelve a los días que ya pasaron ni sigue en otra semana
     assert.equal(desde("domingo", "cena"), null);
+});
+
+caso("la próxima comida sale de la hora, y saltea lo que ya está", () => {
+    const a = (dia, hora) => new Date(2026, 11, dia, hora, 30);
+    const comida = (planes, ahora) => {
+        const proxima = proximaComida(planes, ahora);
+        return proxima && [proxima.semana, proxima.dia, proxima.franja];
+    };
+    assert.deepEqual(comida({}, a(30, 7)), ["2026-12-28", "miercoles", "desayuno"]);
+    assert.deepEqual(comida({}, a(30, 10)), ["2026-12-28", "miercoles", "almuerzo"]);
+    assert.deepEqual(comida({}, a(30, 16)), ["2026-12-28", "miercoles", "cena"]);
+    // Tarde a la noche, mañana; el domingo, la semana que viene
+    assert.deepEqual(comida({}, a(30, 23)), ["2026-12-28", "jueves", "desayuno"]);
+    assert.deepEqual(comida({}, a(27, 22)), ["2026-12-28", "lunes", "desayuno"]);
+    const plan = crearPlanVacio();
+    plan.miercoles.almuerzo = [{ id: "1", porciones: 1 }];
+    assert.deepEqual(comida({ "2026-12-28": plan }, a(30, 12)), ["2026-12-28", "miercoles", "cena"]);
+    plan.domingo.cena = [{ id: "1", porciones: 1 }];
+    assert.equal(comida({ "2026-12-28": plan }, new Date(2027, 0, 3, 20)), null);
 });
 
 // ---------- Lo guardado antes de tener semanas ----------

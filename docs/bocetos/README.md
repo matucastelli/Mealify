@@ -59,5 +59,7 @@ La 15 y la 18 se eligieron con `prototipo-semanas-porciones.html`. El diseño co
 | 30b. Cuándo ofrecer el objetivo | **1**: una tarjeta en el plan. La otra: 2, la ventana de hoy, más tarde (`30-primera-visita.html`) |
 | 31. Tildar en Compras, en el celular | **A**: en el mismo renglón, con "Deshacer". Las otras: B, un aviso más chico; C, arriba con el avance; D, como estaba (`31-aviso-y-enlaces.html`) |
 | 31b. Privacidad y Contacto en la app | **1**: al pie de todas las secciones. Las otras: 2, en Mi progreso y en el menú de la cuenta; 3, solo en la portada (`31-aviso-y-enlaces.html`) |
+| 32. Usar la app sin cuenta | **C**: dejarlo como está (se busca y se ven recetas; Plan y Compras son un ejemplo). Las otras: A, todo sin cuenta y una tarjeta que ofrece crearla; B, lo mismo con un renglón chico (`32-sin-cuenta-y-ayuda.html`) |
+| 32b. "¿Cómo funciona?" | **1**: un enlace que abre todo junto. Las otras: 2, un "?" al lado de cada cosa; 3, sin explicación (`32-sin-cuenta-y-ayuda.html`) |
 
 La 20 (`20-porciones-y-personas.html`) quedó con dudas y puede cambiar. Las otras opciones del mismo archivo: A, las personas se eligen en el plan; C, "Los demás comen: 1 porción / lo mismo que yo"; D, una cantidad para vos y otra para los demás. La C y la D guardan un dato más por comida, así que necesitan un cambio en la base. En la app, "Cocino para 2 personas" pasó a "¿Para cuántos comprás?" y el aviso de porción chica va debajo de los botones, para que no se corran al tocarlos.

@@ -38,6 +38,8 @@ export function usePerfil() {
         guardarPesos(nuevosPesos);
         setPesos(nuevosPesos);
         actual.current.pesos = nuevosPesos;
+        // Se puede registrar el peso sin haber cargado los demás datos
+        if (perfilBase == null) return;
         // El peso del perfil (y del objetivo) es siempre el más reciente
         const ultimo = nuevosPesos[nuevosPesos.length - 1].kg;
         if (ultimo !== perfilBase.peso) actualizarPerfil({ ...perfilBase, peso: ultimo });
@@ -45,11 +47,11 @@ export function usePerfil() {
     }
 
     // Recibe los campos que cambian; el reparto se conserva si no viene.
-    // Un peso nuevo en "Tus datos" o en la bienvenida queda registrado con la fecha de hoy
+    // Un peso distinto del último, en "Tus datos" o en la bienvenida, queda registrado con la fecha de hoy
     function guardar(cambios) {
         const { perfil, pesos } = actual.current;
         const nuevoPerfil = { reparto: null, ...perfil, ...cambios };
-        if ("peso" in cambios && cambios.peso !== perfil?.peso) {
+        if ("peso" in cambios && cambios.peso !== pesos.at(-1)?.kg) {
             actualizarPesos(agregarPeso(pesos, fechaDeHoy(), cambios.peso), nuevoPerfil);
         } else {
             actualizarPerfil(nuevoPerfil);
@@ -63,7 +65,7 @@ export function usePerfil() {
     }
 
     function borrarPeso(fecha) {
-        actualizarPesos(quitarPeso(actual.current.pesos, fecha), actual.current.perfil);
+        actualizarPesos(quitarPeso(actual.current.pesos, fecha, actual.current.perfil != null), actual.current.perfil);
         guardarEnCuenta();
     }
 
