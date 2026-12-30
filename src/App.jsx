@@ -734,15 +734,25 @@ export default function App() {
         setAviso({ texto: plan === "cuenta" ? "Listo: seguís con lo de tu cuenta" : "Listo: pasamos este plan a tu cuenta" });
     }
 
-    async function salir(texto = "Cerraste sesión") {
+    // Devuelve si se cerró
+    async function cerrarLaSesion(texto) {
         // Si lo último no se pudo guardar, ya salió el aviso: no se cierra para que se pueda repetir
-        if (!await terminarDeGuardar()) return;
+        if (!await terminarDeGuardar()) return false;
         try {
             await cerrarSesion();
             setAviso({ texto });
+            return true;
         } catch (error) {
             setAviso({ texto: error.message });
+            return false;
         }
+    }
+
+    // Con la sesión abierta la portada se saltea: al cerrarla se vuelve ahí
+    async function salir() {
+        if (!await cerrarLaSesion("Cerraste sesión")) return;
+        setTextoBusqueda("");
+        irA(null, "");
     }
 
     async function borrarMiCuenta() {
@@ -757,7 +767,7 @@ export default function App() {
         usuario,
         onEntrar: pedirIngreso,
         onCambiarContrasena: () => setVentanaCuenta("contrasena"),
-        onSalir: () => salir(),
+        onSalir: salir,
         onBorrar: () => setVentanaCuenta("borrar"),
     } : null;
 
@@ -1023,7 +1033,7 @@ export default function App() {
                 <ModalMigracion
                     {...migracion}
                     onElegir={terminarMigracion}
-                    onCancelar={() => salir("No entraste: tus datos siguen en este dispositivo")}
+                    onCancelar={() => cerrarLaSesion("No entraste: tus datos siguen en este dispositivo")}
                 />
             )}
             <Cortina fase={faseCortina} onTerminarFase={terminarFaseCortina} />
