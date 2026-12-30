@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { cuentasPrendidas, obtenerSupabase } from "../lib/supabase.js";
+import { avisarError } from "../lib/avisarError.js";
 import { estaDanada, olvidarDanados } from "../lib/almacen.js";
 import { crearNube, errorSinConexion } from "../lib/nube.js";
 import { crearSincronizador } from "../lib/sincronizar.js";
@@ -48,7 +49,10 @@ const sincronizador = nube == null ? null : crearSincronizador({
     nube,
     copia,
     alTraer: releerTodo,
-    alFallar: () => mostrarAviso({ texto: "No pudimos guardar el cambio. Probá de nuevo." }),
+    alFallar: error => {
+        avisarError(error);
+        mostrarAviso({ texto: "No pudimos guardar el cambio. Probá de nuevo." });
+    },
     alCargar: usuarioId => anotarCarga(usuarioId),
     alEsperar: si => anotarEspera(si),
 });
@@ -60,10 +64,13 @@ const migrador = nube == null ? null : crearMigrador({
     alTraer: releerTodo,
     alCambiar: pregunta => mostrarPregunta(pregunta),
     alSubir: () => mostrarAviso({ texto: "Pasamos tus datos a tu cuenta" }),
-    alFallar: () => mostrarAviso({
-        texto: "No pudimos pasar tus datos a tu cuenta. Siguen en este dispositivo.",
-        accion: { texto: "Reintentar", onClick: () => migrador.reintentar() },
-    }),
+    alFallar: error => {
+        avisarError(error);
+        mostrarAviso({
+            texto: "No pudimos pasar tus datos a tu cuenta. Siguen en este dispositivo.",
+            accion: { texto: "Reintentar", onClick: () => migrador.reintentar() },
+        });
+    },
 });
 
 // Los hooks de datos la llaman después de cada cambio. Sin cuenta no hace nada

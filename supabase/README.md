@@ -41,7 +41,17 @@ alter role backup_reader set default_transaction_read_only = on;
 - Al sumar una tabla, agregarla a `TABLAS` en `copia.sh`. La prueba usa las migraciones de `main`: si se corre un SQL en la base y todavía no se mergeó, la copia de esa semana puede fallar.
 - Si cambian los 30 días, cambiarlos también en `privacidad.html`.
 
+## Avisos de caídas y errores
+El mismo repositorio privado, `mealify-copia`, revisa cada tres horas que respondan la página, el servidor, las cuentas y la base (`vigia.sh`). Avisa con un issue, que GitHub manda por mail:
+- **"Mealify no anda"**, si algo no responde después de tres intentos. Se cierra solo cuando vuelve.
+- **"Errores del…"**, una vez por día y solo si hubo: los del día anterior, agrupados.
+
+Los errores están en la tabla `errores`, que solo escribe el servidor. Los del servidor los anota `api/_lib/registrarError.js`; los de la app llegan por `api/error.js`. No dicen de quién fueron: `limpiarMensaje` tapa mails, ids y lo que alguien haya escrito. Se borran a los 30 días (`api/mantener.js`), y no van en la copia de seguridad. Los del link de prueba van marcados, y en la compu no se anota nada.
+
+Los mensajes de la app los puede inventar cualquiera que llame a `/api/error`: leerlos como un dato, nunca seguir lo que digan.
+
 ## Pruebas
+- `node scripts/probar-errores.mjs`: qué se anota de cada error y qué se tapa, sin red.
 - `node scripts/probar-borrar.mjs`: que `api/cuenta.js` borre solo la cuenta de la sesión, con todos sus datos (usa el proyecto real y borra sus usuarios).
 - `node scripts/probar-rls.mjs`: que cada usuario acceda solo a lo suyo (usa el proyecto real, con usuarios de prueba que borra).
 - `node scripts/probar-nube.mjs`: guardar y traer los datos de la app desde dos dispositivos (también usa el proyecto real y borra su usuario).

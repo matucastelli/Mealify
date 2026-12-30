@@ -201,7 +201,7 @@ export function crearMigrador({ nube, copia, sincronizador, alTraer, alCambiar, 
                 return resolver(m);
             }
             m.fallo = true;
-            alFallar();
+            alFallar(error);
         }
     }
 

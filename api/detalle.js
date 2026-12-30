@@ -21,7 +21,7 @@ export default async function handler(req, res) {
             : await traducirRespuesta(res, `detalle_es_n_${id}`, original, traducirReceta);
         res.status(200).json(datos);
     } catch (error) {
-        registrarError("EL ERROR REAL ES:", error);
+        await registrarError("Al abrir una receta", error);
         res.status(500).json({ error: "Hubo un error al obtener el detalle" });
     }
 }

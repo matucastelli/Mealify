@@ -3,7 +3,7 @@
 // Hace una cosa por vez: así los cambios llegan en orden y nunca se trae a mitad de un guardado.
 //   nube:   { traer(usuarioId), guardar(usuarioId, cambio) }
 //   copia:  { leer(), escribir(datos), dueno(), cambiarDueno(usuarioId), danada(), leerBase(), anotarBase(base) }
-//   alTraer: la copia cambió, hay que volver a leerla. alFallar: la cuenta rechazó un cambio
+//   alTraer: la copia cambió, hay que volver a leerla. alFallar: la cuenta rechazó un cambio (recibe el error)
 //   alCargar(usuarioId): la copia ya es la de la cuenta (una vez por conexión)
 //   alEsperar(si): empezó o terminó de esperar la conexión
 // Sin conexión (un error con `sinConexion`) los cambios quedan en la copia y se mandan cuando vuelve, aunque se
@@ -85,7 +85,7 @@ export function crearSincronizador({ nube, copia, alTraer, alFallar, alCargar = 
     }
 
     // La cuenta lo rechazó: se vuelve a lo último que se sabe de la cuenta y se avisa
-    function deshacer(c) {
+    function deshacer(c, error) {
         const cambios = cambiosPendientes(c);
         const borrada = copiaBorrada(c);
         const sinGuardar = borrada ? c.hayCambios : cambios.length > 0;
@@ -94,7 +94,7 @@ export function crearSincronizador({ nube, copia, alTraer, alFallar, alCargar = 
         c.fallas++;
         // Con la copia borrada no se escribe nada: quizás en otra pestaña se cerró la sesión
         if (!borrada) mostrar(c, c.base);
-        alFallar();
+        alFallar(error);
     }
 
     async function procesar(c) {
@@ -115,7 +115,7 @@ export function crearSincronizador({ nube, copia, alTraer, alFallar, alCargar = 
                     return;
                 }
                 // Si solo falló traer lo último, lo que falte guardar se intenta igual
-                if (guardando || !c.cargada) deshacer(c);
+                if (guardando || !c.cargada) deshacer(c, error);
                 // Quizás se guardó una parte: se mira cómo quedó la cuenta
                 if (guardando) c.faltaTraer = true;
             }

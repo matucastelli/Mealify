@@ -1,4 +1,5 @@
 import { Component } from "react";
+import { avisarError } from "../lib/avisarError.js";
 
 // Si algo falla al dibujar, React saca toda la página. En su lugar se explica y se puede recargar.
 // Es una clase porque React no tiene un hook para esto
@@ -7,6 +8,10 @@ export default class LimiteDeError extends Component {
 
     static getDerivedStateFromError() {
         return { fallo: true };
+    }
+
+    componentDidCatch(error) {
+        avisarError(error);
     }
 
     render() {
