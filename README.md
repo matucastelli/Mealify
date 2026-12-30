@@ -21,7 +21,7 @@ Aplicación web para buscar recetas, guardar tus favoritas y planificar tus comi
   - Repetir una receta en otro día y vaciar el plan (pregunta antes), con opción de deshacer.
   - Validación de duplicados (no podés asignar la misma receta dos veces al mismo día/franja).
   - Resaltado visual de la zona de destino mientras arrastrás.
-- **Lista de compras** — genera automáticamente los ingredientes de todo el plan semanal, agrupa cantidades repetidas de un mismo ingrediente entre recetas distintas, los separa en pasillos que se pliegan y pasa lo marcado a "Ya comprados".
+- **Lista de compras** — genera automáticamente los ingredientes de todo el plan semanal, agrupa cantidades repetidas de un mismo ingrediente entre recetas distintas, los separa en pasillos que se pliegan y pasa lo marcado a "Ya comprados". Se le agregan cosas a mano (papel, pan) y se comparte por mensaje.
 - **Landing page** — sección de presentación con animaciones de scroll, mockup de la app con imágenes reales, y diseño responsive.
 - **Estado inicial inteligente** — la sección de búsqueda abre con recetas que cambian cada día, para que nunca se sienta vacía.
 - **Header sticky** y microinteracciones (hover, transiciones) en toda la interfaz.
