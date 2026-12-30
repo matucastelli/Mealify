@@ -46,7 +46,7 @@ caso("el buscador no distingue tildes ni mayúsculas, y busca por palabras", () 
     assert.ok(buscarSimples("mani").some(simple => simple.clave === "mani"));
     assert.deepEqual(buscarSimples("queso tostadas").map(simple => simple.clave), ["tostadas-queso"]);
     assert.equal(buscarSimples("").length, SIMPLES.length);
-    assert.deepEqual(buscarSimples("medialuna"), []);
+    assert.deepEqual(buscarSimples("mate"), []);
 });
 
 caso("lo elegido lleva su nombre y sus valores, sin la fuente", () => {
@@ -129,6 +129,12 @@ caso("lo escrito a mano va a la cuenta y vuelve igual, sin guardarse de nuevo", 
     // La base devuelve las claves en otro orden
     const traidas = { ...filas, plan: filas.plan.map(fila => ({ ...fila, simple: Object.fromEntries(Object.entries(fila.simple).reverse()) })) };
     assert.deepEqual(diferencias(filas, filasDesdeLocal({ ...localDesdeFilas(traidas) })), []);
+});
+
+caso("se encuentra por su otro nombre, y se guarda con el suyo", () => {
+    for (const texto of ["medialuna", "Medialunas", "croissant"]) assert.deepEqual(buscarSimples(texto).map(({ clave }) => clave), ["croissant"]);
+    assert.equal(crearSimple("croissant").simple.nombre, "Croissant");
+    assert.equal("tambien" in crearSimple("croissant").simple, false);
 });
 
 console.log(fallas === 0 ? "\nTodo bien" : `\n${fallas} con fallas`);

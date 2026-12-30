@@ -226,10 +226,15 @@ export function borrarCompras(semana) {
     guardarCompras(semana, { marcadas: [], ocultas: [] });
 }
 
+// Los pasillos que cambiaron de nombre (diciembre de 2026)
+const PASILLOS_DE_ANTES = { "Frutos secos": "Nueces y semillas", "Frutas secas": "Pasas y frutas desecadas" };
+
 // Los pasillos plegados de cada semana: { "AAAA-MM-DD": ["Verdulería"] }. Solo en este dispositivo
 export function getPasillosPlegados() {
     const plegados = local.leerDatos("pasillosPlegados", {}, semanas, { callado: true });
-    return Object.fromEntries(Object.entries(plegados).filter(([, pasillos]) => Array.isArray(pasillos)));
+    return Object.fromEntries(Object.entries(plegados)
+        .filter(([, pasillos]) => Array.isArray(pasillos))
+        .map(([semana, pasillos]) => [semana, pasillos.map(pasillo => PASILLOS_DE_ANTES[pasillo] ?? pasillo)]));
 }
 
 // Los de las semanas que ya pasaron se olvidan

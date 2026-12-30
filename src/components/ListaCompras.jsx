@@ -33,8 +33,8 @@ export default function ListaCompras({ ejemplo = false, alergias = [], oculto, s
         <section id="compras" className={`seccion ${oculto ? "oculto" : ""}`}>
             <div className="seccion-cabecera">
                 <div>
-                    <h2 ref={titulo} tabIndex={-1}>Lista de compras</h2>
-                    <p>Ingredientes de las recetas de tu plan semanal.</p>
+                    <h2 ref={titulo} tabIndex={-1}>Compras</h2>
+                    <p>Los ingredientes de las recetas de tu plan.</p>
                     <p className="compras-contador" role="status">
                         {!cargando && paraComprar.length > 0 && `${comprados} de ${paraComprar.length} comprados`}
                     </p>
@@ -96,7 +96,7 @@ function ParaCuantos({ personas, onCambiar }) {
                 <p id="para-cuantos-titulo" className="para-cuantos-titulo">
                     <i className="fa-solid fa-user-group" aria-hidden="true"></i> ¿Para cuántos comprás?
                 </p>
-                <p className="para-cuantos-ayuda">{personas === 1 ? "Con las porciones de tu plan" : "Vos, lo de tu plan. El resto, una porción común"}</p>
+                <p className="para-cuantos-ayuda">{personas === 1 ? "Con las porciones de tu plan" : "Contamos tus porciones y una más por cada persona"}</p>
             </div>
             <div className="para-cuantos-pasos">
                 {botonPaso(-1, "−", "Una persona menos")}
@@ -166,8 +166,11 @@ function SeguroYaTenes({ ingredientes, onMeFalta, alQuedarVacio }) {
 // En el celular lo tildado se queda en su lugar, para deshacerlo ahí mismo, hasta que pasa este tiempo sin tildar nada
 const ESPERA_EN_SU_LUGAR_MS = 4000;
 
-// "Necesitás ~13 ml · Pollo a la parrilla"
-const describirUso = ({ necesitas, recetas }) => [necesitas && `Necesitás ${necesitas}`, ...recetas].filter(Boolean).join(" · ");
+// "Necesitás ~13 ml · Pollo a la parrilla". Sin nada para medir ni comprar ("salsa, para servir"), es a gusto
+function describirUso({ necesitas, comprar, usaPoco, recetas }) {
+    const cuanto = necesitas ? `Necesitás ${necesitas}` : !comprar && "A gusto";
+    return [cuanto, usaPoco && "Se usa muy poco: podés reemplazarlo", ...recetas].filter(Boolean).join(" · ");
+}
 
 function ContenidoLista({ ejemplo, semana, actual, soloDespensa, onLimpiar, sinRecetas, planVacio, hayFaltantes, ingredientes, cargando, marcadas, faltaMas, onToggleCompra, onIrAlPlan }) {
     // Los pasillos plegados de cada semana: { [semana]: ["Verdulería"] }

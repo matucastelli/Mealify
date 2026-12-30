@@ -140,9 +140,9 @@ const INGREDIENTES = [
 
     // Verduras y frutas
     ["garlic", "Ajo", "garlic cloves", "clove garlic", "cloves garlic"],
-    ["onion", "Cebolla", "yellow onion", "white onion", "brown onion"],
+    // "1 taza de aros de cebolla finos": es cebolla cortada, no los fritos
+    ["onion", "Cebolla", "yellow onion", "white onion", "brown onion", "onion rings"],
     ["red onion", "Cebolla morada"],
-    ["onion rings", "Aros de cebolla"],
     ["scallions", "Cebolla de verdeo", "green onions", "spring onions"],
     ["leek", "Puerro"],
     ["shallot", "Echalote"],

@@ -4,7 +4,8 @@
 //   el peso de porción que da la misma tabla. Al café con leche solo se le cuenta la leche.
 // - "etiquetas (51)": el valor del medio de tantas etiquetas de productos de Argentina, en Open Food
 //   Facts (https://world.openfoodfacts.org, licencia ODbL), consultadas en diciembre de 2026.
-// Si un valor no se puede confirmar, no va: se puede escribir a mano
+// Si un valor no se puede confirmar, no va: se puede escribir a mano (el mate: no hay una fuente para el cebado).
+// `tambien`: con qué otro nombre se lo busca
 export const SIMPLES = [
     { clave: "banana", nombre: "Banana", calorias: 105, proteinas: 1.3, grasas: 0.4, carbohidratos: 27, fuente: "USDA 173944, 118 g" },
     { clave: "yogur-natural", nombre: "Yogur natural", calorias: 104, proteinas: 5.9, grasas: 5.5, carbohidratos: 7.9, fuente: "USDA 171284, 170 g" },
@@ -47,7 +48,7 @@ export const SIMPLES = [
     { clave: "galletas-arroz", nombre: "2 galletas de arroz", calorias: 70, proteinas: 1.5, grasas: 0.5, carbohidratos: 14.7, fuente: "USDA 170250, 18 g" },
     { clave: "vainillas", nombre: "4 vainillas", calorias: 167, proteinas: 3, grasas: 1.9, carbohidratos: 33, fuente: "etiquetas (5), 45 g" },
     { clave: "budin", nombre: "Porción de budín", calorias: 227, proteinas: 3.4, grasas: 10, carbohidratos: 31.2, fuente: "etiquetas (22), 60 g" },
-    { clave: "croissant", nombre: "Croissant", calorias: 231, proteinas: 4.7, grasas: 12, carbohidratos: 26.1, fuente: "USDA 174987, 57 g" },
+    { clave: "croissant", nombre: "Croissant", tambien: "medialunas", calorias: 231, proteinas: 4.7, grasas: 12, carbohidratos: 26.1, fuente: "USDA 174987, 57 g" },
     { clave: "dulce-de-leche", nombre: "Cucharada de dulce de leche", calorias: 62, proteinas: 1.2, grasas: 1.3, carbohidratos: 11, fuente: "etiquetas (26), 20 g" },
     { clave: "barra-cereal", nombre: "Barra de cereal", calorias: 118, proteinas: 2.5, grasas: 5, carbohidratos: 16.1, fuente: "USDA 167542, 25 g" },
     { clave: "pochoclo", nombre: "3 tazas de pochoclo sin azúcar", calorias: 92, proteinas: 2.9, grasas: 1, carbohidratos: 18.7, fuente: "USDA 170246, 24 g" },
@@ -66,7 +67,7 @@ const normalizar = (texto) => texto.normalize("NFD").replace(/\p{Diacritic}/gu, 
 // Las que tienen todas las palabras buscadas, sin distinguir tildes ni mayúsculas
 export function buscarSimples(texto) {
     const palabras = normalizar(texto).split(/\s+/);
-    return SIMPLES.filter(({ nombre }) => palabras.every(palabra => normalizar(nombre).includes(palabra)));
+    return SIMPLES.filter(({ nombre, tambien = "" }) => palabras.every(palabra => normalizar(`${nombre} ${tambien}`).includes(palabra)));
 }
 
 export const esSimple = (id) => id.startsWith("simple:");

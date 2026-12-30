@@ -124,7 +124,14 @@ function paqueteGenerico(tipo, total) {
     return medida(tamano, tipo);
 }
 
-// totales: { g, ml, u } sumados de todas las recetas. Devuelve { comprar, necesitas } (strings o "")
+// Hasta esta parte del paquete, quizás no vale la pena comprarlo. Los básicos se gastan igual
+const MUY_POCO = 0.02;
+const BASICOS = /\b(?:sugar|flour|rice|butter|milk|oil|vinegar|broth|stock)\b|starch/;
+
+// Lo que trae el paquete que se compra, en g o ml
+const tamanoAComprar = (fila, tipo, total) => fila && fila.tipo !== "u" ? Math.ceil(total / fila.tamano) * fila.tamano : TAMANOS_GENERICOS[tipo].find(t => t >= total) ?? total;
+
+// totales: { g, ml, u } sumados de todas las recetas. Devuelve { comprar, necesitas, usaPoco } (los dos primeros, strings o "")
 // `pasillo`: como lo manda Spoonacular, en inglés
 export function calcularCompra({ nombre, pasillo = "", esEspecia, totales: sinJuntar }) {
     const totales = juntarVerdura(nombre, sinJuntar);
@@ -153,5 +160,6 @@ export function calcularCompra({ nombre, pasillo = "", esEspecia, totales: sinJu
     if (esEspecia) comprar = "1 paquete";
 
     const necesitas = partesNecesitas.join(" + ");
-    return { comprar, necesitas: necesitas === comprar ? "" : necesitas };
+    const usaPoco = !esEspecia && !BASICOS.test(nombre) && peso > 0 && totales.u === 0 && peso <= tamanoAComprar(fila, tipoPeso, peso) * MUY_POCO;
+    return { comprar, necesitas: necesitas === comprar ? "" : necesitas, usaPoco };
 }
