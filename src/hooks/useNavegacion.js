@@ -18,8 +18,12 @@ function lugarDeLaDireccion() {
 
 const esLugar = (lugar) => {
     const actual = lugarDeLaDireccion();
-    return actual != null && hashDeLugar(actual) === hashDeLugar(lugar);
+    if (actual == null || lugar.seccion == null) return actual == null && lugar.seccion == null;
+    return hashDeLugar(actual) === hashDeLugar(lugar);
 };
+
+// La de la portada no tiene hash
+const direccionDeLugar = (lugar) => lugar.seccion == null ? window.location.pathname + window.location.search : hashDeLugar(lugar);
 
 // Hasta dónde se había bajado en cada entrada del historial, por su id
 const posiciones = new Map();
@@ -53,10 +57,10 @@ export function useNavegacion({ abrirApp, receta, onAbrirReceta, onDejarDeAbrir 
             if (volviendo.current != null) return;
 
             const { lugar, receta } = actual.current;
-            if (lugar.seccion != null && !esLugar(lugar)) {
+            if (!esLugar(lugar)) {
                 // La ventana que se cerró deja su lugar a la sección nueva
                 const metodo = esEntradaDeVentana() ? "replaceState" : "pushState";
-                window.history[metodo]({ id: nuevoId() }, "", hashDeLugar(lugar));
+                window.history[metodo]({ id: nuevoId() }, "", direccionDeLugar(lugar));
             }
             if (!esEntradaDeVentana()) {
                 if (window.history.state?.id == null) window.history.replaceState({ id: nuevoId() }, "");
@@ -176,6 +180,7 @@ export function useNavegacion({ abrirApp, receta, onAbrirReceta, onDejarDeAbrir 
         acomodarHistorial();
     }, [seccion, termino, receta?.id]);
 
+    // Con null, a la portada
     function irA(nuevaSeccion, nuevoTermino = termino) {
         if (nuevaSeccion === seccion && nuevoTermino === termino) return;
         entrada.current = null;

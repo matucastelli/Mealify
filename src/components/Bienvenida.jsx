@@ -12,11 +12,9 @@ const PASOS = [
     { titulo: "Tu actividad y tu meta", campos: ["actividad", "meta"] },
 ];
 
-// Primera vez en la app: pide los datos del perfil en tres pasos que se deslizan de costado
-// y termina mostrando el objetivo calculado. "Ahora no" (o cerrar antes de terminar) la
-// saltea y no se vuelve a ofrecer; los datos se pueden cargar después en Mi progreso.
-// `cuentaCreada` y `previo` (el último aviso) dicen lo que la ventana taparía al abrirse
-export default function Bienvenida({ abierta, objetivo, cuentaCreada, previo, onGuardar, onOmitir, onCerrar, onEmpezar }) {
+// Se abre desde la tarjeta del plan: pide los datos del perfil en tres pasos que se deslizan de costado
+// y termina mostrando el objetivo calculado. Si se cierra antes, la tarjeta sigue ahí y no se pierde lo cargado
+export default function Bienvenida({ abierta, objetivo, onGuardar, onCerrar }) {
     const [paso, setPaso] = useState(0);
     // Paso que se va mientras entra el nuevo, y hacia dónde se mueven ("adelante" o "atras")
     const [saliente, setSaliente] = useState(null);
@@ -68,7 +66,6 @@ export default function Bienvenida({ abierta, objetivo, cuentaCreada, previo, on
     }
 
     if (terminada && objetivo != null) {
-        // El perfil ya está guardado: cerrar no cuenta como "Ahora no"
         return (
             <Modal id="modal-bienvenida" abierto={abierta} onCerrar={onCerrar} idTitulo="titulo-bienvenida" idBotonCerrar="btnCerrarBienvenida">
                 <div className="bienvenida-final">
@@ -80,8 +77,8 @@ export default function Bienvenida({ abierta, objetivo, cuentaCreada, previo, on
                     </div>
                     <p className="objetivo-explicacion">Lo podés cambiar cuando quieras en Mi progreso.</p>
                     <AvisoProfesional />
-                    <button type="button" className="btn-pill" onClick={onEmpezar}>
-                        Empezar a planificar <i className="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                    <button type="button" className="btn-pill" onClick={onCerrar}>
+                        Volver a mi plan <i className="fa-solid fa-arrow-right" aria-hidden="true"></i>
                     </button>
                 </div>
             </Modal>
@@ -89,11 +86,10 @@ export default function Bienvenida({ abierta, objetivo, cuentaCreada, previo, on
     }
 
     return (
-        <Modal id="modal-bienvenida" abierto={abierta} onCerrar={onOmitir} idTitulo="titulo-bienvenida" idBotonCerrar="btnCerrarBienvenida">
+        <Modal id="modal-bienvenida" abierto={abierta} onCerrar={onCerrar} idTitulo="titulo-bienvenida" idBotonCerrar="btnCerrarBienvenida">
             <form onSubmit={avanzar} noValidate>
-                <h3 id="titulo-bienvenida">{cuentaCreada && "Tu cuenta está creada. "}Calculemos tu objetivo</h3>
-                {previo && <p className="bienvenida-previo"><i className="fa-solid fa-check" aria-hidden="true"></i> {previo.replace(/\.$/, "")}</p>}
-                <p className="bienvenida-intro">Con tus datos estimamos cuántas calorías necesitás por día y cómo repartirlas en macros: proteínas, grasas y carbohidratos. Son opcionales: al guardarlos aceptás que los usemos para esto, y los podés cambiar cuando quieras en Mi progreso.</p>
+                <h3 id="titulo-bienvenida">Calculemos tu objetivo</h3>
+                {paso === 0 && <p className="bienvenida-intro">Con estos datos estimamos cuántas calorías, proteínas, grasas y carbohidratos necesitás por día.</p>}
                 <p className="bienvenida-paso">Paso {paso + 1} de {PASOS.length}</p>
                 <div className="bienvenida-avance" aria-hidden="true">
                     {PASOS.map((_, i) => <div key={i} className={i <= paso ? "hecho" : ""}><span></span></div>)}
@@ -115,11 +111,11 @@ export default function Bienvenida({ abierta, objetivo, cuentaCreada, previo, on
                         <ContenidoPaso indice={paso} refTitulo={tituloPaso} idFormulario="bienvenida" valores={valores} errores={errores} onCambiar={cambiar} />
                     </div>
                 </div>
+                {esUltimo && <p className="bienvenida-intro">Al guardar tus datos, aceptás que los usemos para calcular tu objetivo.</p>}
                 <div className="bienvenida-acciones">
                     {paso > 0 && <button type="button" className="btn-secundario" onClick={() => irAPaso(paso - 1)}>Atrás</button>}
                     <button type="submit" className="btn-principal">{esUltimo ? "Calcular mi objetivo" : "Siguiente"}</button>
                 </div>
-                <button type="button" className="btn-link bienvenida-omitir" onClick={onOmitir}>Ahora no</button>
             </form>
         </Modal>
     );

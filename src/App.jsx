@@ -10,7 +10,6 @@ import { CLAVE_SESION, cuentasPrendidas } from "./lib/supabase.js";
 import { borrarCuenta, cerrarSesion, PARAMETRO_VUELTA } from "./lib/cuenta.js";
 import { AVISO_CUENTA_CREADA } from "./lib/ingreso.js";
 import { enfocarEnPlan, enfocarTitulo } from "./lib/foco.js";
-import { recetaDesdeHash } from "./lib/ruta.js";
 import { descartarPendiente, guardarPendiente, tomarPendiente } from "./lib/pendiente.js";
 import { useBusqueda } from "./hooks/useBusqueda.js";
 import { useFavoritos } from "./hooks/useFavoritos.js";
@@ -44,6 +43,7 @@ import ModalVaciarPlan from "./components/ModalVaciarPlan.jsx";
 import ModalBorrarCuenta from "./components/ModalBorrarCuenta.jsx";
 import ModalMigracion from "./components/ModalMigracion.jsx";
 import InvitacionCuenta from "./components/InvitacionCuenta.jsx";
+import Ejemplo from "./components/Ejemplo.jsx";
 import Aviso from "./components/Aviso.jsx";
 import Cortina from "./components/Cortina.jsx";
 
@@ -114,11 +114,9 @@ export default function App() {
     const ultimoDetalle = useRef(0);
     const [aviso, setAviso] = useState(null);
     const [bienvenidaAbierta, setBienvenidaAbierta] = useState(false);
-    // Lo que pasó justo antes de la bienvenida y ella taparía: { cuentaCreada, previo }
-    const [antesDeBienvenida, setAntesDeBienvenida] = useState({});
     // Fase de la cortina naranja entre la portada y la app: "cubriendo", "descubriendo" o null
     const [faseCortina, setFaseCortina] = useState(null);
-    // Ventana de la cuenta abierta: "ingreso", "contrasena", "borrar" o null
+    // Ventana de la cuenta abierta: "ingreso", "crear" (el ingreso, en crear la cuenta), "contrasena", "borrar" o null
     const [ventanaCuenta, setVentanaCuenta] = useState(null);
     // Lo que se quiso hacer sin cuenta, mientras está abierto el ingreso (ver lib/pendiente.js)
     const [pendiente, setPendiente] = useState(null);
@@ -183,25 +181,10 @@ export default function App() {
         if (faltan != null) avisarFaltantes(faltan);
     });
 
-    // La primera vez que se ve la app directo, sin pasar por la portada. Quien abre el enlace de una receta vino a
-    // verla: no se le pide nada
-    const appAbierta = useRef(false);
-    useEffect(() => {
-        if (!mostrarApp || appAbierta.current) return;
-        appAbierta.current = true;
-        if (faseCortina == null && recetaDesdeHash(window.location.hash) == null) ofrecerPrimerosDatos();
-    }, [mostrarApp]);
-
     // La pregunta de cómo seguir es de Buscar y Favoritos: al irse ya no hace falta
     useEffect(() => {
         if (seccionActiva !== "buscar" && seccionActiva !== "favoritos") setDestinoBusqueda(destino => destino?.agregada ? null : destino);
     }, [seccionActiva]);
-
-    // La primera vez se piden los datos para el objetivo (se puede saltear). Con cuentas, después
-    // de entrar
-    function ofrecerPrimerosDatos() {
-        if (!cuentasPrendidas && perfil == null && !omitido) setBienvenidaAbierta(true);
-    }
 
     // Cuando ya se sabe si Google dejó la sesión iniciada: avisa y limpia la dirección
     useEffect(() => {
@@ -211,39 +194,25 @@ export default function App() {
         setAviso({ texto: estadoSesion === "conCuenta" ? "Ya entraste a tu cuenta" : "No pudimos entrar con Google. Probá de nuevo." });
     }, [estadoSesion]);
 
-    // Con cuentas, al entrar y cuando ya se sabe qué tiene la cuenta: primero se retoma lo que quedó
-    // pendiente y después, si no tiene perfil, se ofrece la bienvenida. Una vez por cuenta: si no se
-    // pudo guardar el "Ahora no", no insiste
-    const bienvenidaOfrecidaA = useRef(null);
+    // Con cuentas, al entrar y cuando ya se sabe qué tiene la cuenta se retoma lo que quedó pendiente
     const hayVentana = ventanaCuenta != null || migracion != null || modalRecetaAbierto
         || recetaParaAsignar != null || movimiento != null || repeticion != null || franjaParaAgregar != null || vaciado != null || calendario != null || filtrosAbiertos;
     const puedeSeguir = cargada && mostrarApp && faseCortina == null && !hayVentana && !bienvenidaAbierta && idCargandoDetalle == null;
-    const faltaPerfil = perfil == null && !omitido;
     useEffect(() => {
         if (!puedeSeguir) return;
         const retomada = tomarPendiente();
         if (retomada?.tipo === "plan") {
-            // Al cerrarse esa ventana se vuelve a pasar por acá
             abrirAsignar(retomada.receta);
-            return;
-        }
-        const avisoFavorito = retomada && guardarFavoritoPendiente(retomada.receta);
-        if (!faltaPerfil || bienvenidaOfrecidaA.current === usuario.id) return;
-        bienvenidaOfrecidaA.current = usuario.id;
-        const previo = avisoFavorito ?? aviso?.texto;
-        setAntesDeBienvenida({
-            cuentaCreada: cuentaCreada.current,
-            previo: previo === AVISO_CUENTA_CREADA ? undefined : previo,
-        });
-        setBienvenidaAbierta(true);
-    }, [puedeSeguir, faltaPerfil, usuario]);
+        } else if (retomada) guardarFavoritoPendiente(retomada.receta);
+        cuentaCreada.current = false;
+    }, [puedeSeguir, usuario]);
 
     function guardarFavoritoPendiente(receta) {
         const texto = restaurarFavorito(receta)
             ? `Guardamos ${receta.title} en favoritos`
             : `${receta.title} ya estaba en tus favoritos`;
-        setAviso({ texto });
-        return texto;
+        // Taparía el aviso de la cuenta nueva: van juntos
+        setAviso({ texto: cuentaCreada.current ? `${AVISO_CUENTA_CREADA}. ${texto}` : texto });
     }
 
     // No se llegó a entrar, o la sesión se cerró (quizás desde otra pestaña): no queda nada pendiente
@@ -700,17 +669,6 @@ export default function App() {
         // Recién ahora, así no queda debajo de la cortina. Con Atrás se pudo volver a la portada
         if (!mostrarApp) return;
         if (ingresarAlLlegar.current && sinCuenta) pedirIngreso();
-        else ofrecerPrimerosDatos();
-    }
-
-    // La bienvenida no se cierra: pasa a mostrar el objetivo calculado
-    function terminarBienvenida(valores) {
-        guardarPerfil(valores);
-    }
-
-    function omitirBienvenida() {
-        omitirPerfil();
-        setBienvenidaAbierta(false);
     }
 
     function volverAlInicio() {
@@ -743,15 +701,16 @@ export default function App() {
 
     // `queda` es lo que se retoma al entrar. Si está abierto el detalle, se cierra antes: así no
     // quedan dos ventanas apiladas
-    function abrirIngreso(queda) {
+    function abrirIngreso(queda, ventana = "ingreso") {
         if (queda) guardarPendiente(queda);
         else descartarPendiente();
         setPendiente(queda);
         setModalRecetaAbierto(false);
-        setVentanaCuenta("ingreso");
+        setVentanaCuenta(ventana);
     }
 
     const pedirIngreso = () => abrirIngreso(null);
+    const pedirCuentaNueva = () => abrirIngreso(null, "crear");
     const pedirIngresoPara = tipo => receta => abrirIngreso({ tipo, receta });
 
     function cerrarIngreso() {
@@ -775,15 +734,25 @@ export default function App() {
         setAviso({ texto: plan === "cuenta" ? "Listo: seguís con lo de tu cuenta" : "Listo: pasamos este plan a tu cuenta" });
     }
 
-    async function salir(texto = "Cerraste sesión") {
+    // Devuelve si se cerró
+    async function cerrarLaSesion(texto) {
         // Si lo último no se pudo guardar, ya salió el aviso: no se cierra para que se pueda repetir
-        if (!await terminarDeGuardar()) return;
+        if (!await terminarDeGuardar()) return false;
         try {
             await cerrarSesion();
             setAviso({ texto });
+            return true;
         } catch (error) {
             setAviso({ texto: error.message });
+            return false;
         }
+    }
+
+    // Con la sesión abierta la portada se saltea: al cerrarla se vuelve ahí
+    async function salir() {
+        if (!await cerrarLaSesion("Cerraste sesión")) return;
+        setTextoBusqueda("");
+        irA(null, "");
     }
 
     async function borrarMiCuenta() {
@@ -798,7 +767,7 @@ export default function App() {
         usuario,
         onEntrar: pedirIngreso,
         onCambiarContrasena: () => setVentanaCuenta("contrasena"),
-        onSalir: () => salir(),
+        onSalir: salir,
         onBorrar: () => setVentanaCuenta("borrar"),
     } : null;
 
@@ -818,6 +787,14 @@ export default function App() {
         onSeguir: setDestinoBusqueda,
         onVolver: volverAlPlan,
     };
+
+    // Lo de antes de las cuentas, que sigue en el dispositivo
+    const delDispositivo = { favoritos, planes, pesos, perfil, alergias };
+
+    // Con cuentas, recién cuando se sabe si ya tiene perfil
+    const ofertaObjetivo = perfil == null && !omitido && (!cuentasPrendidas || cargada)
+        ? { onCalcular: () => setBienvenidaAbierta(true), onOmitir: omitirPerfil }
+        : null;
 
     const accionesReceta = {
         onToggleFavorito: sinCuenta ? pedirIngresoPara("favorito") : alternarConAviso,
@@ -851,9 +828,21 @@ export default function App() {
                         accionesReceta={accionesReceta}
                     />
                     {sinCuenta ? (
-                        seccionActiva !== "buscar" && (
-                            <InvitacionCuenta seccion={seccionActiva} datos={{ favoritos, planes, pesos, perfil, alergias }} onEntrar={pedirIngreso} />
-                        )
+                        <>
+                            {(seccionActiva === "favoritos" || seccionActiva === "progreso") && (
+                                <InvitacionCuenta seccion={seccionActiva} datos={delDispositivo} onEntrar={pedirIngreso} />
+                            )}
+                            <Ejemplo
+                                seccion={seccionActiva}
+                                semana={semana}
+                                diaVisible={diaPlan}
+                                onCambiarDia={setDiaPlan}
+                                datos={delDispositivo}
+                                onVerReceta={abrirDetalleReceta}
+                                onCrearCuenta={pedirCuentaNueva}
+                                onEntrar={pedirIngreso}
+                            />
+                        </>
                     ) : (
                         <>
                             <Favoritos
@@ -879,6 +868,7 @@ export default function App() {
                                 reintentando={reintentando}
                                 onReintentar={reintentar}
                                 objetivo={objetivo}
+                                ofertaObjetivo={ofertaObjetivo}
                                 onIrAProgreso={() => irA("progreso")}
                                 onVerReceta={abrirDetalleReceta}
                                 onEliminar={quitarDelPlan}
@@ -1032,13 +1022,10 @@ export default function App() {
                 key={usuario?.id}
                 abierta={bienvenidaAbierta}
                 objetivo={objetivo}
-                {...antesDeBienvenida}
-                onGuardar={terminarBienvenida}
-                onOmitir={omitirBienvenida}
+                onGuardar={guardarPerfil}
                 onCerrar={() => setBienvenidaAbierta(false)}
-                onEmpezar={() => { setBienvenidaAbierta(false); irA("planificador"); }}
             />
-            {ventanaCuenta === "ingreso" && <ModalIngreso pendiente={pendiente} onCerrar={cerrarIngreso} onListo={terminarIngreso} />}
+            {(ventanaCuenta === "ingreso" || ventanaCuenta === "crear") && <ModalIngreso pendiente={pendiente} crear={ventanaCuenta === "crear"} onCerrar={cerrarIngreso} onListo={terminarIngreso} />}
             {ventanaCuenta === "contrasena" && <ModalContrasena email={usuario?.email} onCerrar={() => setVentanaCuenta(null)} onListo={terminarVentanaCuenta} />}
             {ventanaCuenta === "borrar" && <ModalBorrarCuenta onBorrar={borrarMiCuenta} onCerrar={() => setVentanaCuenta(null)} />}
             {/* Espera a que se vea la app: no va sobre la portada ni sobre otra ventana */}
@@ -1046,7 +1033,7 @@ export default function App() {
                 <ModalMigracion
                     {...migracion}
                     onElegir={terminarMigracion}
-                    onCancelar={() => salir("No entraste: tus datos siguen en este dispositivo")}
+                    onCancelar={() => cerrarLaSesion("No entraste: tus datos siguen en este dispositivo")}
                 />
             )}
             <Cortina fase={faseCortina} onTerminarFase={terminarFaseCortina} />

@@ -32,9 +32,10 @@ const BOTONES = {
 //   crear → codigo
 //   recuperar → codigo → nueva
 // Se monta al abrirse, así siempre arranca de cero. `onListo` recibe el texto del aviso y si la
-// cuenta es nueva. `pendiente` es lo que se quiso hacer sin cuenta ({ tipo, receta }), o null
-export default function ModalIngreso({ pendiente, onCerrar, onListo }) {
-    const [paso, setPaso] = useState(pendiente ? "crear" : "entrar");
+// cuenta es nueva. `pendiente` es lo que se quiso hacer sin cuenta ({ tipo, receta }), o null. Empieza en
+// "crear" con algo pendiente o si se pide con `crear`
+export default function ModalIngreso({ pendiente, crear = false, onCerrar, onListo }) {
+    const [paso, setPaso] = useState(pendiente || crear ? "crear" : "entrar");
     // Para qué es el código: "crear" o "recuperar"
     const [motivo, setMotivo] = useState(null);
     // Desde dónde se pidió el código: ahí lleva "Volver", con el mail cargado para corregirlo

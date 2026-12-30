@@ -82,6 +82,11 @@ export async function borrarCuenta() {
 }
 
 // "local": cierra solo en este dispositivo, no en los demás
-export function cerrarSesion() {
-    return pedir(supabase.auth.signOut({ scope: "local" }));
+export async function cerrarSesion() {
+    try {
+        await pedir(supabase.auth.signOut({ scope: "local" }));
+    } catch (error) {
+        // Sin conexión falla el pedido, pero la librería ya la sacó de este dispositivo
+        if (localStorage.getItem(CLAVE_SESION) != null) throw error;
+    }
 }

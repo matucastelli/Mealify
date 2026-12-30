@@ -1,17 +1,27 @@
 import { useState } from "react";
 
+// Los tamaños que tiene Spoonacular de cada foto, más grandes de lo que se ven por las pantallas de celular:
+// "chica" para las miniaturas y "mediana" para las tarjetas
+const MEDIDAS = { chica: "240x150", mediana: "312x231" };
+
+const enTamano = (src, tamano) => src?.replace(/(img\.spoonacular\.com\/recipes\/\d+)-\d+x\d+\./, `$1-${MEDIDAS[tamano]}.`);
+
 // Foto de una receta. Si no tiene o no carga, muestra un recuadro con un ícono de cubiertos
 // (o el `icono` que se pida) del mismo tamaño (las reglas de style.css que apuntan a la imagen también apuntan a .imagen-reemplazo).
-export default function ImagenReceta({ src, alt = "", icono }) {
-    // Se guarda qué src falló: si cambia la receta, se vuelve a intentar con la foto nueva
-    const [srcFallido, setSrcFallido] = useState(null);
+// Con `tamano` se pide de esa medida y recién cuando está por verse; sin él, la original y enseguida
+export default function ImagenReceta({ src, alt = "", icono, tamano }) {
+    // Se guarda qué fotos fallaron: si cambia la receta, se vuelve a intentar con la nueva
+    const [fallidas, setFallidas] = useState([]);
+    // Si no existe en esa medida, se prueba con la original
+    const foto = [tamano && enTamano(src, tamano), src].find(opcion => opcion && !fallidas.includes(opcion));
 
-    if (!src || srcFallido === src) {
+    if (!foto) {
         return (
             <div className={`imagen-reemplazo ${icono ? "con-icono" : ""}`} role={alt ? "img" : undefined} aria-label={alt || undefined} aria-hidden={alt ? undefined : true}>
                 <i className={`fa-solid ${icono ?? "fa-utensils"}`}></i>
             </div>
         );
     }
-    return <img src={src} alt={alt} onError={() => setSrcFallido(src)} />;
+    // `loading` va antes que `src`: si no, el navegador ya la empezó a bajar
+    return <img loading={tamano ? "lazy" : undefined} src={foto} alt={alt} onError={() => setFallidas([...fallidas, foto])} />;
 }

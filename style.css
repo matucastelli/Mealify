@@ -1,7 +1,19 @@
+@import "./iconos.css";
+
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
+}
+
+/* Arial con el ancho y el alto de Poppins: se usa hasta que llega, y así la página no salta */
+@font-face {
+    font-family: "Reserva Poppins";
+    src: local("Arial"), local("ArialMT");
+    size-adjust: 113%;
+    ascent-override: 92.9%;
+    descent-override: 31%;
+    line-gap-override: 8.8%;
 }
 
 :root {
@@ -25,7 +37,7 @@
 }
 
 body {
-    font-family: 'Poppins', sans-serif;
+    font-family: 'Poppins', 'Reserva Poppins', sans-serif;
     color: var(--color-texto);
     background-color: var(--color-fondo);
 }
@@ -2277,6 +2289,11 @@ button.dia-kcal[aria-expanded="true"] i {
         grid-column: auto;
     }
 
+    /* A la derecha también en el ejemplo, que no tiene la semana en el medio */
+    .plan-cabecera .resumen-breve {
+        grid-column: 3;
+    }
+
     .plan-dias {
         grid-template-columns: repeat(4, minmax(0, 1fr));
     }
@@ -2622,16 +2639,6 @@ button.dia-kcal[aria-expanded="true"] i {
     align-items: center;
 }
 
-.hero-mockup {
-    width: 100%;
-    max-width: 480px;
-    background-color: var(--color-fondo);
-    border-radius: 16px;
-    overflow: hidden;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
-    border: 1px solid var(--color-terciario);
-}
-
 .marca-landing {
     font-size: 1.5rem;
     font-weight: 700;
@@ -2640,214 +2647,338 @@ button.dia-kcal[aria-expanded="true"] i {
     display: block;
 }
 
-.mockup-barra {
-    display: flex;
-    gap: 6px;
-    padding: 10px 14px;
-    background-color: var(--color-secundario);
-    border-bottom: 1px solid var(--color-terciario);
-}
-
-.mockup-barra span {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background-color: var(--color-terciario);
-}
-
-/* Mini planificador de la landing: el mismo aspecto que .dia y .franja, en chico */
-.mockup-plan {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-    padding: 12px;
+/* El plan de la portada (PlanPortada): el mismo aspecto que el planificador, en chico */
+.portada-plan {
+    width: 100%;
+    max-width: 600px;
+    background-color: var(--color-fondo);
+    border: 1px solid var(--color-terciario);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 12px 40px rgba(80, 35, 10, 0.15);
     text-align: left;
 }
 
-.mockup-dia {
+.portada-barra {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--espaciado-chico);
+    padding: 9px 14px;
+    background-color: var(--color-secundario);
+    border-bottom: 1px solid var(--color-terciario);
+    font-size: 0.875rem;
+}
+
+.portada-barra i,
+.portada-lista-titulo i {
+    margin-right: 3px;
+    color: var(--color-primario);
+}
+
+.portada-barra span,
+.portada-lista-titulo span {
+    color: #555;
+}
+
+/* En el celular, dos días: con tres las columnas quedan demasiado finas */
+.portada-semana {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 10px;
+}
+
+.portada-dia {
+    padding: 8px;
     background-color: var(--color-secundario);
     border-radius: var(--radio-borde);
-    padding: 8px;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
 }
 
-.mockup-dia-nombre {
-    font-size: 0.85rem;
-    font-weight: 700;
-    margin-bottom: 4px;
+.portada-dia:nth-child(3) {
+    display: none;
 }
 
-.mockup-franja {
-    border-top: 1px solid var(--color-terciario);
-    padding-top: 4px;
-    margin-top: 4px;
+.portada-dia h2,
+.portada-lista-titulo h2 {
+    font-size: 0.95rem;
 }
 
-.mockup-franja-titulo {
-    font-size: 0.65rem;
-    opacity: 0.7;
-    margin-bottom: 4px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+.portada-hueco h3 {
+    margin: 5px 0 3px;
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: #595959;
 }
 
-.mockup-receta {
+.portada-hueco button {
     display: flex;
     align-items: center;
-    gap: 6px;
+    width: 100%;
+    min-height: 66px;
+    border-radius: var(--radio-borde);
+    color: inherit;
+    cursor: pointer;
+}
+
+.portada-agregar {
+    justify-content: center;
+    background: none;
+    border: 1px dashed #999;
+}
+
+.portada-agregar i {
+    color: var(--color-primario);
+}
+
+.portada-receta {
+    position: relative;
+    gap: 7px;
+    padding: 5px;
     background-color: var(--color-fondo);
-    border-radius: 6px;
-    padding: 4px;
-    min-height: 44px;
-}
-
-.mockup-receta img {
-    width: 28px;
-    height: 28px;
-    border-radius: 4px;
-    object-fit: cover;
-    flex-shrink: 0;
-}
-
-/* El título se corta en 2 líneas como máximo */
-.mockup-receta span {
-    font-size: 0.65rem;
+    border: none;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.13);
+    font-size: 0.8125rem;
     font-weight: 600;
     line-height: 1.25;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    min-width: 0;
+    text-align: left;
 }
 
-.mockup-vacia {
-    min-height: 44px;
+.portada-receta img,
+.portada-receta .imagen-reemplazo {
+    flex-shrink: 0;
+    width: 44px;
+    height: 52px;
+    object-fit: cover;
+    border-radius: 6px;
+}
+
+.portada-receta span {
+    min-width: 0;
+    overflow-wrap: break-word;
+    /* "Empanadillas" no entra en las columnas más finas: que se corte con guion */
+    hyphens: auto;
+}
+
+@media (hover: hover) {
+    .portada-agregar:hover {
+        background-color: var(--color-suave);
+        border-color: var(--color-primario);
+    }
+
+    /* Tocarla la quita */
+    .portada-receta::after {
+        content: "×";
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        width: 22px;
+        height: 22px;
+        background-color: var(--color-primario);
+        border-radius: 50%;
+        color: #fff;
+        font-size: 1rem;
+        line-height: 21px;
+        text-align: center;
+        opacity: 0;
+    }
+
+    .portada-receta:hover::after,
+    .portada-receta:focus-visible::after {
+        opacity: 1;
+    }
+}
+
+.portada-lista {
+    padding: 10px 16px 12px;
+    border-top: 1px solid var(--color-terciario);
+}
+
+.portada-lista-titulo {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--espaciado-chico);
+    font-size: 0.95rem;
+}
+
+/* El alto es el de la lista llena: al sumar o quitar comidas la página no salta */
+.portada-lista ul {
+    min-height: 168px;
+    padding: 0;
+    list-style: none;
+}
+
+.portada-lista li {
     display: flex;
     align-items: center;
-    justify-content: center;
-    border: 1px dashed var(--color-terciario);
-    border-radius: 6px;
-    color: var(--color-terciario);
-    font-size: 0.75rem;
+    gap: 10px;
+    min-height: 42px;
+    border-top: 1px solid #e6e6e6;
+    font-size: 0.9375rem;
+    font-weight: 600;
 }
 
-/* En pantallas muy angostas, 2 días: con 3 las columnas quedan demasiado finas */
+.portada-lista strong {
+    margin-left: auto;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--color-primario);
+}
+
+.portada-casilla {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--color-borde-campo);
+    border-radius: 4px;
+}
+
+/* Que "zucchini" entre entero */
 @media (max-width: 400px) {
-    .mockup-plan {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+    .hero {
+        padding-inline: var(--espaciado-medio);
     }
-    .mockup-dia:nth-child(3) {
-        display: none;
+
+    .portada-semana {
+        padding: 8px;
+    }
+
+    .portada-receta img,
+    .portada-receta .imagen-reemplazo {
+        width: 34px;
+    }
+}
+
+@media (min-width: 560px) {
+    .portada-semana {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .portada-dia:nth-child(3) {
+        display: block;
+    }
+
+    .portada-lista ul {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-content: start;
+        gap: 0 22px;
+        min-height: 84px;
     }
 }
 
 .hero h1 {
-    font-size: clamp(2.5rem, 5vw, 4rem); 
-    line-height: 1.2;
+    font-size: clamp(1.85rem, 3.6vw, 3.1rem);
+    line-height: 1.16;
     max-width: 800px;
+    text-wrap: balance;
     margin-bottom: var(--espaciado-medio);
 }
 
 .hero p {
-    font-size: 1.2rem;
+    font-size: clamp(1rem, 1.6vw, 1.2rem);
     color: #555;
-    max-width: 600px;
-    margin-bottom: var(--espaciado-grande);
-    line-height: 1.6;
+    max-width: 560px;
+    margin-bottom: 1.25rem;
+    line-height: 1.5;
 }
 
-.features {
-    display: flex;
-    flex-direction: column;
-    gap: var(--espaciado-medio);
-    padding: var(--espaciado-grande);
-    padding: 6rem 2rem; 
-    max-width: 1200px; 
+/* Tres bloques con algo de la app para ver */
+.portada-bloques {
+    display: grid;
+    gap: 3rem;
+    /* Alineados con lo de arriba (.hero-interior) */
+    max-width: calc(1240px + 2 * var(--espaciado-grande));
     margin: 0 auto;
+    padding: 3rem var(--espaciado-grande) 4rem;
 }
 
-.features h2, .proceso h2 {
-    text-align: center;
-    font-size: 2.2rem;
-    margin-bottom: 3rem; 
-    width: 100%;
-    grid-column: 1 / -1;
-}
-
-.feature-card {
-    display: flex;
-    flex-direction: column;
-    align-items: center; 
-    text-align: center;
-    padding: 2.5rem var(--espaciado-medio);
-    background-color: var(--color-secundario); 
-    border: 1px solid var(--color-secundario);
-    border-radius: var(--radio-borde);
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15); 
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
-}
-
-@media (hover: hover) {
-    .feature-card:hover {
-        transform: translateY(-5px); 
-        box-shadow: 0 8px 25px rgba(217, 108, 44, 0.20); 
-    }
-}
-
-.feature-card i { 
-    font-size: 2.5rem; 
-    color: var(--color-primario-claro);
-    margin-bottom: var(--espaciado-medio);
-}
-
-.feature-card, .paso {
+.portada-bloque {
     opacity: 0;
     transform: translateY(20px);
     transition: opacity 0.8s ease, transform 0.8s ease;
 }
 
-.feature-card.visible, .paso.visible {
+.portada-bloque.visible {
     opacity: 1;
     transform: translateY(0);
 }
 
-.proceso {
-    background-color: var(--color-secundario);
+.portada-bloque h2 {
+    font-size: 1.25rem;
 }
 
-.proceso-contenido {
-    display: flex;
-    flex-direction: column;
-    gap: var(--espaciado-medio);
-    padding: 6rem 2rem; 
-    max-width: 1200px; 
-    margin: 0 auto;
+.portada-bloque > p {
+    color: #444;
+    line-height: 1.5;
 }
 
-.paso {
+.portada-muestra {
     display: flex;
-    flex-direction: column;
     align-items: center;
-    text-align: center;
-    padding: var(--espaciado-grande) var(--espaciado-medio);
-    background: transparent;
-    box-shadow: none; 
-}
-
-.paso-numero {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    width: 50px;
-    height: 50px;
-    background-color: var(--color-primario);
-    color: var(--color-fondo);
-    font-size: 1.5rem;
-    font-weight: 700;
-    border-radius: 50%; 
     margin-bottom: var(--espaciado-medio);
+}
+
+.muestra-filtros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 0.9375rem;
+    font-weight: 500;
+}
+
+.muestra-filtros span {
+    padding: 6px 14px;
+    border: 1px solid var(--color-primario);
+    border-radius: 999px;
+    color: var(--color-primario);
+}
+
+.muestra-filtros .elegido {
+    background-color: var(--color-primario);
+    color: #fff;
+}
+
+.muestra-calorias {
+    width: 100%;
+    max-width: 290px;
+}
+
+.muestra-calorias strong {
+    font-size: 2.25rem;
+    line-height: 1.2;
+}
+
+.muestra-calorias div {
+    height: 9px;
+    background-color: #ddd;
+    border-radius: 5px;
+    overflow: hidden;
+}
+
+.muestra-calorias div span {
+    display: block;
+    width: 52%;
+    height: 100%;
+    background-color: var(--color-primario);
+}
+
+.muestra-pasos {
+    display: grid;
+    gap: 10px;
+}
+
+.muestra-pasos span {
+    display: inline-grid;
+    place-items: center;
+    width: 29px;
+    height: 29px;
+    margin-right: 6px;
+    background-color: var(--color-primario);
+    border-radius: 50%;
+    color: #fff;
+    font-size: 0.9375rem;
+    font-weight: 700;
 }
 
 footer {
@@ -2885,8 +3016,8 @@ footer {
     padding: var(--espaciado-medio) var(--espaciado-grande);
 }
 
-/* Entrada de la portada: marca, título palabra por palabra, texto y botón en cascada;
-   después entra el plan de ejemplo y sus recetas caen una por una */
+/* Entrada de la portada: marca, título palabra por palabra, texto y botón en cascada; después entra el plan de
+   ejemplo y sus recetas caen una por una (las suma PlanPortada, y la lista se va llenando) */
 .hero .marca-landing,
 .hero .palabra,
 .hero-contenido p,
@@ -2915,15 +3046,33 @@ footer {
     animation-delay: 1s;
 }
 
-.hero-mockup {
+.portada-plan {
     opacity: 0;
     animation: entrar-derecha 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 1s forwards;
 }
 
-.mockup-receta {
-    opacity: 0;
-    animation: caer 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-    animation-delay: calc(1.6s + var(--i) * 300ms);
+.portada-receta {
+    animation: caer 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.portada-lista .nuevo {
+    animation: recien-sumado 1.1s ease-out;
+}
+
+@keyframes recien-sumado {
+    0% {
+        opacity: 0;
+        translate: 0 -6px;
+        background-color: #FBE3D5;
+    }
+    35% {
+        opacity: 1;
+        translate: none;
+        background-color: #FBE3D5;
+    }
+    100% {
+        background-color: transparent;
+    }
 }
 
 /* Con `translate` y no `transform`: al terminar queda fija (forwards) y no debe pisar
@@ -2973,13 +3122,14 @@ footer {
     .hero-contenido p,
     #btnEmpezar,
     .btn-ya-cuenta,
-    .hero-mockup,
-    .mockup-receta {
+    .portada-plan,
+    .portada-receta,
+    .portada-lista .nuevo {
         opacity: 1;
         animation: none;
     }
 
-    .feature-card, .paso {
+    .portada-bloque {
         opacity: 1;
         transform: none;
         transition: none;
@@ -2989,33 +3139,38 @@ footer {
 /*--------- QUERIES HERO --------*/
 
 @media (min-width: 768px) {
-    .features {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: var(--espaciado-chico);
+    .portada-bloques {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 36px;
     }
 
-    .proceso-contenido {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: var(--espaciado-chico);
+    .portada-muestra {
+        min-height: 104px;
+        margin-bottom: 12px;
     }
+}
 
+/* Con menos ancho, tres días al lado del texto cortarían los nombres de las recetas */
+@media (min-width: 1024px) {
     .hero-interior {
-        flex-direction: row;
-        max-width: 1200px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+        gap: 48px;
+        max-width: 1240px;
         margin: 0 auto;
     }
+
     .hero-contenido {
         align-items: flex-start;
         text-align: left;
-        flex: 1;
     }
+
     .btn-ya-cuenta {
         margin-left: var(--espaciado-grande);
     }
-    .hero-mockup {
-        flex: 1;
+
+    .portada-plan {
+        max-width: none;
     }
 }
 
@@ -3770,13 +3925,16 @@ footer {
     display: none;
 }
 
-/* Flecha de Font Awesome (chevron-down) que gira al abrir */
+/* Flecha que gira al abrir */
 .grupo-compras summary::after {
-    content: "\f078";
-    font-family: "Font Awesome 6 Free";
-    font-weight: 900;
+    content: "";
+    width: 1em;
+    height: 1em;
+    flex-shrink: 0;
     font-size: 0.8rem;
-    color: #666;
+    background-color: #666;
+    -webkit-mask: var(--flecha) center / contain no-repeat;
+    mask: var(--flecha) center / contain no-repeat;
     transition: transform 0.2s ease;
 }
 
@@ -4308,17 +4466,30 @@ footer {
     display: none;
 }
 
-/* Flecha de Font Awesome (chevron-down) que gira al abrir */
+/* Flecha que gira al abrir */
 .peso-registros summary::before {
-    content: "\f078";
-    font-family: "Font Awesome 6 Free";
-    font-weight: 900;
+    content: "";
+    width: 1em;
+    height: 1em;
+    flex-shrink: 0;
     font-size: 0.75rem;
+    background-color: currentColor;
+    -webkit-mask: var(--flecha) center / contain no-repeat;
+    mask: var(--flecha) center / contain no-repeat;
     transition: transform 0.2s ease;
 }
 
 .peso-registros[open] summary::before {
     transform: rotate(180deg);
+}
+
+/* Con colores forzados, como en iconos.css */
+@media (forced-colors: active) {
+    .grupo-compras summary::after,
+    .peso-registros summary::before {
+        forced-color-adjust: none;
+        background-color: CanvasText;
+    }
 }
 
 .peso-registros ul {
@@ -4524,13 +4695,6 @@ footer {
     flex: 1;
 }
 
-.bienvenida-previo {
-    margin-top: 4px;
-    font-size: 0.9rem;
-    font-weight: 500;
-    color: var(--color-primario);
-}
-
 .bienvenida-intro {
     font-size: 0.9rem;
     margin-top: 4px;
@@ -4586,11 +4750,6 @@ footer {
 
 .bienvenida-acciones button {
     flex: 1;
-}
-
-.bienvenida-omitir {
-    display: block;
-    margin: var(--espaciado-chico) auto 0;
 }
 
 /* Cortina naranja entre la portada y la app (Cortina.jsx): entra por la izquierda,
@@ -5007,6 +5166,66 @@ form + .ingreso-ayuda {
 
 .ingreso-ayuda a {
     color: var(--color-primario);
+}
+
+/* Sin cuenta, arriba del plan y de la lista de ejemplo; y con una receta en el plan, para calcular el objetivo.
+   Alineados con lo de abajo */
+.cartel-ejemplo,
+.oferta-objetivo {
+    margin: var(--espaciado-medio) max(var(--espaciado-medio), calc((100% - 1600px) / 2 + var(--espaciado-medio)));
+    padding: var(--espaciado-chico-medio) var(--espaciado-medio);
+    background-color: var(--color-suave);
+    border: 1px solid #E3B79E;
+    border-radius: var(--radio-borde);
+}
+
+.cartel-ejemplo {
+    margin-bottom: 0;
+}
+
+.cartel-ejemplo.en-compras {
+    margin-inline: max(var(--espaciado-medio), calc((100% - 900px) / 2 + var(--espaciado-medio)));
+}
+
+.oferta-objetivo {
+    margin-top: 0;
+}
+
+.cartel-ejemplo p + p,
+.oferta-objetivo p + p {
+    font-size: 0.9375rem;
+    color: #444;
+}
+
+.cartel-ejemplo > div,
+.oferta-objetivo > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px var(--espaciado-medio);
+    margin-top: var(--espaciado-chico);
+}
+
+/* En la compu, el texto y los botones en un renglón */
+@media (min-width: 900px) {
+    .cartel-ejemplo,
+    .oferta-objetivo {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        column-gap: var(--espaciado-grande);
+    }
+
+    .cartel-ejemplo p,
+    .oferta-objetivo p {
+        grid-column: 1;
+    }
+
+    .cartel-ejemplo > div,
+    .oferta-objetivo > div {
+        grid-area: 1 / 2 / span 3;
+        margin-top: 0;
+    }
 }
 
 /* Sin cuenta, en las secciones que la necesitan */

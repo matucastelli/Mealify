@@ -33,7 +33,7 @@ Aplicación web para buscar recetas, guardar tus favoritas y planificar tus comi
 - **Vercel Serverless Functions (Node.js)** — actúan como proxy hacia Spoonacular, manteniendo la API key solo en el servidor.
 - **[Supabase](https://supabase.com)** — cuentas y base de datos Postgres con Row Level Security.
 - **[Spoonacular API](https://spoonacular.com/food-api)** — fuente de datos de recetas.
-- **Font Awesome** — iconografía.
+- **Font Awesome** — iconografía (solo los íconos que usa la app, en `iconos.css`).
 - **Google Fonts** — Poppins.
 - **Deploy:** Vercel.
 
