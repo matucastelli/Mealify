@@ -28,6 +28,19 @@ En este orden, cuando se prendan las cuentas para todos:
 3. Con el ingreso con Google ya probado en producción, sacar la dirección y el dominio autorizado de Supabase, y en Google Auth Platform > Público, publicar la app. Hasta entonces solo entran con Google los usuarios de prueba. **Hecho el 2026-12-30.**
 4. En producción: crear una cuenta, usarla en dos dispositivos y borrarla.
 
+## Copia de seguridad
+El plan gratis de Supabase no hace copias. Todos los lunes las hace GitHub en un repositorio aparte y **privado**, `mealify-copias`: lee la base con un usuario que solo puede leer, cifra los datos, prueba que se puedan recuperar y guarda la copia 30 días. Cómo recuperar los datos está en su `LEEME.md`. Nunca guardar una copia en este repositorio, que es público.
+
+El usuario se crea una sola vez, en el SQL Editor (no es una migración: la contraseña no va en ningún archivo):
+```sql
+create role backup_reader login password 'LA-CONTRASEÑA' bypassrls;
+grant pg_read_all_data to backup_reader;
+alter role backup_reader set default_transaction_read_only = on;
+```
+
+- Al sumar una tabla, agregarla a `TABLAS` en `copia.sh`. La prueba usa las migraciones de `main`: si se corre un SQL en la base y todavía no se mergeó, la copia de esa semana puede fallar.
+- Si cambian los 30 días, cambiarlos también en `privacidad.html`.
+
 ## Pruebas
 - `node scripts/probar-borrar.mjs`: que `api/cuenta.js` borre solo la cuenta de la sesión, con todos sus datos (usa el proyecto real y borra sus usuarios).
 - `node scripts/probar-rls.mjs`: que cada usuario acceda solo a lo suyo (usa el proyecto real, con usuarios de prueba que borra).
