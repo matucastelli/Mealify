@@ -12,7 +12,7 @@ export default function ModalVaciarPlan({ rango, plan, hayComprados, onVaciar, o
                 <strong>{describirCantidad(plan)}</strong>
                 {hayComprados && " y se borra lo que tildaste en su lista de compras"}. Las demás semanas quedan como están.
             </p>
-            <button type="button" className="btn-principal" onClick={onVaciar}>Vaciar la semana</button>
+            <button type="button" className="btn-principal btn-peligro" onClick={onVaciar}>Vaciar la semana</button>
             <button type="button" className="btn-secundario" onClick={onCerrar}>Cancelar</button>
         </Modal>
     );

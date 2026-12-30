@@ -56,10 +56,7 @@ export default function TarjetaPeso({ perfil, pesos, onCargarPeso, onBorrarPeso,
         <div className="tarjeta-progreso tarjeta-peso">
             <h3>Peso</h3>
             {diasSinCargar > DIAS_PARA_RECORDAR && (
-                <p className="peso-recordatorio">
-                    Hace {diasSinCargar} días que no cargás tu peso.{" "}
-                    <button type="button" className="btn-link" onClick={() => setModalAbierto(true)}>Cargalo ahora</button>
-                </p>
+                <p className="peso-recordatorio">Hace {diasSinCargar} días que no cargás tu peso.</p>
             )}
             <div className={`peso-cuerpo ${hayGrafico ? "" : "sin-grafico"}`}>
                 <div className="peso-actual">

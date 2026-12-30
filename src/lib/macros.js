@@ -32,9 +32,9 @@ export const REPARTO_RECOMENDADO = { proteinaPorKg: 1.8, grasasPct: 25 };
 
 // Rangos válidos del formulario; `decimales` es cuántos acepta cada campo
 export const RANGOS = {
-    edad: { min: 15, max: 100, decimales: 0, unidad: "años" },
-    altura: { min: 120, max: 230, decimales: 0, unidad: "cm" },
-    peso: { min: 30, max: 300, decimales: 1, unidad: "kg" },
+    edad: { min: 15, max: 100, decimales: 0, unidad: "años", escrita: /\s*años?$/i, ejemplo: "30" },
+    altura: { min: 120, max: 230, decimales: 0, unidad: "cm", escrita: /\s*(?:cms?|m|mts?|metros?)\.?$/i, ejemplo: "165" },
+    peso: { min: 30, max: 300, decimales: 1, unidad: "kg", escrita: /\s*(?:kgs?|kilos?)\.?$/i, ejemplo: "70,5" },
     proteinaPorKg: { min: 0.8, max: 3, decimales: 1, unidad: "g por kg" },
     grasasPct: { min: 15, max: 45, decimales: 0, unidad: "%" },
 };
@@ -174,12 +174,17 @@ export function validarPerfil(datos) {
 
     for (const [campo, rango] of Object.entries(RANGOS)) {
         if (!(campo in datos)) continue;
-        const texto = String(datos[campo]).trim().replace(",", ".");
+        // Se puede escribir con la unidad: "67 kg"
+        const texto = String(datos[campo]).trim().replace(rango.escrita ?? "", "").replace(",", ".");
         let numero = Number(texto);
         // "1,65": la altura en metros
         if (campo === "altura" && numero < 3) numero *= 100;
-        if (texto === "" || Number.isNaN(numero)) {
+        if (String(datos[campo]).trim() === "") {
             errores[campo] = "Completá este dato.";
+        } else if (texto === "" || Number.isNaN(numero)) {
+            errores[campo] = `Escribí solo el número${rango.ejemplo ? `, por ejemplo ${rango.ejemplo}` : ""}.`;
+        } else if (campo === "edad" && !Number.isInteger(numero)) {
+            errores[campo] = "Escribí la edad sin decimales, por ejemplo 30.";
         } else if (numero < rango.min || numero > rango.max) {
             errores[campo] = `Tiene que estar entre ${formatearNumero(rango.min)} y ${formatearNumero(rango.max)} ${rango.unidad}.`;
         } else {

@@ -118,7 +118,7 @@ export default function Planificador({ ejemplo = false, alergias = [], ofertaObj
         >
             <div className="plan-cabecera">
                 <div className="seccion-cabecera">
-                    <h2 ref={titulo} tabIndex={-1}>Plan semanal</h2>
+                    <h2 ref={titulo} tabIndex={-1}>Plan</h2>
                     {!planVacio && !ejemplo && (
                         <button id="btnVaciarPlan" className="btn-secundario" aria-label="Vaciar esta semana" title="Vaciar esta semana" onClick={vaciar}>
                             <i className="fa-regular fa-trash-can" aria-hidden="true"></i>
@@ -377,7 +377,8 @@ function ResumenBreve({ totalesPorDia, planVacio, objetivo, onIrAProgreso, sinEn
     return (
         <div className="resumen-breve">
             <p>
-                <strong><NumeroAnimado valor={promedio.calorias} /> kcal</strong> por día{objetivo != null && ` de ${formatearNumero(objetivo.calorias)}`}
+                <strong><NumeroAnimado valor={promedio.calorias} />{objetivo == null && " kcal"}</strong>{objetivo != null && ` de ${formatearNumero(objetivo.calorias)} kcal`} por día
+                {promedio.aMedioArmar > 0 && " · con días a medio armar"}
             </p>
             <button className="btn-link" aria-expanded={abierto} onClick={onAlternar}>{abierto ? "Ocultar" : "Ver"} proteínas, grasas y carbohidratos</button>
             {calcular}

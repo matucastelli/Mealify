@@ -5,7 +5,7 @@ import { armarListaCompras, porcionesEnElPlan } from "./lib/listaCompras.js";
 import { porcionesACocinar } from "./lib/porciones.js";
 import { SIN_FILTROS } from "./lib/filtros.js";
 import { crearPlanVacio, getPlanes, hayAlgoGuardado } from "./lib/storage.js";
-import { claveDeSemana, comidaEnFrase, contarRecetas, describirCantidad, diaDeHoy, diaSiguiente, proximaComida, rangoDeSemana, siguienteLibre, sugerirFranja, ultimaSemanaConRecetas } from "./lib/semana.js";
+import { claveDeSemana, comidaEnFrase, contarRecetas, describirCantidad, diaDeHoy, diaSiguiente, proximaComida, proponerComida, rangoDeSemana, siguienteLibre, ultimaSemanaConRecetas } from "./lib/semana.js";
 import { esSimple, nombreSimple } from "./lib/simples.js";
 import { CLAVE_SESION, cuentasPrendidas } from "./lib/supabase.js";
 import { borrarCuenta, cerrarSesion, PARAMETRO_VUELTA } from "./lib/cuenta.js";
@@ -199,6 +199,11 @@ export default function App() {
         if (seccionActiva !== "buscar" && seccionActiva !== "favoritos") setDestinoBusqueda(destino => destino?.agregada ? null : destino);
     }, [seccionActiva]);
 
+    // "Ver plan" ya no hace falta si se llegó por otro lado
+    useEffect(() => {
+        if (seccionActiva === "planificador") setAviso(anterior => anterior?.accion?.esParaIr ? null : anterior);
+    }, [seccionActiva]);
+
     // Cuando ya se sabe si Google dejó la sesión iniciada: avisa y limpia la dirección
     useEffect(() => {
         if (!faltaAvisarVuelta.current || estadoSesion === "cargando") return;
@@ -329,7 +334,7 @@ export default function App() {
             // Desde el planificador no hace falta ofrecer ir al plan
             accion: seccionActiva === "planificador"
                 ? undefined
-                : { texto: "Ver plan", onClick: () => { verSemana(comida.semana, comida.dia); irA("planificador"); } },
+                : { texto: "Ver plan", esParaIr: true, onClick: () => { verSemana(comida.semana, comida.dia); irA("planificador"); } },
         });
         return true;
     }
@@ -366,10 +371,10 @@ export default function App() {
         enfocarEnPlan({ dia, franja, indice: planes[semana][dia][franja].length - 1 });
     }
 
-    // Empieza en la semana que se ve. Se recuerda el último día elegido, y la comida sale del tipo de receta
+    // Empieza en la semana que se ve y el último día elegido. La comida sale del tipo de receta, en un lugar libre
     function abrirAsignar(receta) {
         const { dia, franja } = seleccionAsignar;
-        setSeleccionAsignar({ semana, dia, franja: sugerirFranja(receta.dishTypes, plan[dia], { id: String(receta.id), recordada: franja }) });
+        setSeleccionAsignar(proponerComida(receta.dishTypes, plan, { semana, dia, id: String(receta.id), recordada: franja }));
         setRecetaParaAsignar(receta);
     }
 
@@ -465,7 +470,7 @@ export default function App() {
     function confirmarMovimiento() {
         const { item, origen, destino } = movimiento;
         if (origen.dia === destino.dia && origen.franja === destino.franja) {
-            cerrarModalMover();
+            setErrorAsignar("Ya está ahí. Elegí otro día u otra comida.");
             return;
         }
         const indice = lugarEnPlan(item.id, origen);
@@ -984,6 +989,7 @@ export default function App() {
                     accion="Mover"
                     receta={recetaEnPlan(movimiento.item)}
                     actual={actual}
+                    origen={movimiento.origen}
                     plan={planes[movimiento.origen.semana] ?? crearPlanVacio()}
                     nombreDe={nombreEnPlan}
                     seleccion={movimiento.destino}

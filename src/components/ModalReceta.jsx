@@ -82,12 +82,12 @@ function BarraTitulo({ titulo }) {
     return <div ref={barra} className={`receta-barra ${visible ? "visible" : ""}`} aria-hidden="true">{titulo}</div>;
 }
 
-// "45 min · 2 porciones"
+// "45 min · Rinde 2 porciones"
 function DatosReceta({ receta }) {
     const minutos = minutosDeReceta(receta ?? {});
     const datos = [
         minutos && `${minutos} min`,
-        receta?.servings > 0 && textoPorciones(receta.servings),
+        receta?.servings > 0 && `Rinde ${textoPorciones(receta.servings)}`,
     ].filter(Boolean);
     if (datos.length === 0) return null;
 
@@ -124,7 +124,7 @@ function Cocina({ receta, porcionesPlan }) {
                 {rinde != null && (
                     <div className="ingredientes-porciones" role="group" aria-label="Porciones para cocinar">
                         {botonPaso(-1, "−", "Menos porciones")}
-                        <span aria-live="polite">{textoPorciones(porciones)}</span>
+                        <span aria-live="polite">Para {textoPorciones(porciones)}</span>
                         {botonPaso(1, "+", "Más porciones")}
                     </div>
                 )}
