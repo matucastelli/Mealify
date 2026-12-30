@@ -1,17 +1,21 @@
-import { useState } from "react";
-import { claveDeSemana, contarRecetas, describirCantidad, diaDeHoy, fechasDeLaSemana, MAXIMO_ADELANTE, PRIMERA_SEMANA, semanasDelMes, sumarSemanas } from "../lib/semana.js";
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { claveDeSemana, contarRecetas, describirCantidad, diaDeHoy, fechaConTecla, fechasDeLaSemana, MAXIMO_ADELANTE, PRIMERA_SEMANA, semanasDelMes, sumarSemanas } from "../lib/semana.js";
 import { DIAS } from "../lib/constantes.js";
 import Modal from "./Modal.jsx";
 
 // El mes, con un punto en los días que tienen recetas. Tocar un día elige su semana. Con `paraCopiar`
-// se elige de qué semana copiar: abre en esa, y las vacías no sirven
+// se elige de qué semana copiar: abre en esa, y las vacías no sirven. Con el teclado los días son una sola parada: se
+// anda con las flechas, Inicio y Fin (la semana) y RePág y AvPág (el mes)
 export default function ModalCalendario({ semana, dia, actual, planes, paraCopiar, onElegir, onCerrar }) {
-    const [{ anio, mes }, setMes] = useState(() => {
-        const { fecha } = paraCopiar
-            ? fechasDeLaSemana(paraCopiar)[0]
-            : fechasDeLaSemana(semana).find(d => d.valor === dia);
-        return { anio: fecha.getFullYear(), mes: fecha.getMonth() };
-    });
+    const tabla = useRef(null);
+    const [enfocada, setEnfocada] = useState(() => paraCopiar
+        ? fechasDeLaSemana(paraCopiar)[0].fecha
+        : fechasDeLaSemana(semana).find(d => d.valor === dia).fecha);
+    const [{ anio, mes }, setMes] = useState({ anio: enfocada.getFullYear(), mes: enfocada.getMonth() });
+    const semanas = semanasDelMes(anio, mes);
+    // Si se cambió de mes, el día 1
+    const parada = semanas.includes(claveDeSemana(enfocada)) ? enfocada : new Date(anio, mes, 1);
     const [vacia, setVacia] = useState(false);
     const ultima = sumarSemanas(actual, MAXIMO_ADELANTE);
     const titulo = new Date(anio, mes, 1).toLocaleDateString("es-AR", { month: "long", year: "numeric" });
@@ -20,6 +24,19 @@ export default function ModalCalendario({ semana, dia, actual, planes, paraCopia
         if (enSemana < PRIMERA_SEMANA || enSemana > ultima) return;
         if (paraCopiar && contarRecetas(planes[enSemana]) === 0) setVacia(true);
         else onElegir(enSemana, enDia);
+    }
+
+    function moverse(e) {
+        const nueva = e.altKey || e.ctrlKey || e.metaKey ? null : fechaConTecla(parada, e.key);
+        if (nueva == null) return;
+        e.preventDefault();
+        const enSemana = claveDeSemana(nueva);
+        if (enSemana < PRIMERA_SEMANA || enSemana > ultima) return;
+        flushSync(() => {
+            setEnfocada(nueva);
+            setMes({ anio: nueva.getFullYear(), mes: nueva.getMonth() });
+        });
+        tabla.current.querySelector("button[tabindex='0']").focus();
     }
 
     const flecha = (paso, icono, etiqueta) => {
@@ -48,12 +65,12 @@ export default function ModalCalendario({ semana, dia, actual, planes, paraCopia
             <p className="calendario-nota" role="status">
                 {vacia ? "Esa semana está vacía. Elegí otra." : paraCopiar ? "Tocá la semana que querés copiar" : "Los días con punto tienen recetas"}
             </p>
-            <table className="calendario">
+            <table ref={tabla} className="calendario" role="grid" aria-labelledby="titulo-calendario" onKeyDown={moverse}>
                 <thead>
                     <tr>{DIAS.map(d => <th key={d.valor} scope="col"><abbr title={d.nombre}>{d.nombre[0]}</abbr></th>)}</tr>
                 </thead>
                 <tbody>
-                    {semanasDelMes(anio, mes).map(enSemana => (
+                    {semanas.map(enSemana => (
                         <tr key={enSemana} className={enSemana === semana ? "elegida" : ""}>
                             {fechasDeLaSemana(enSemana).map(({ valor, nombre, fecha }) => {
                                 const delDia = { [valor]: planes[enSemana]?.[valor] ?? {} };
@@ -63,6 +80,8 @@ export default function ModalCalendario({ semana, dia, actual, planes, paraCopia
                                     <td key={valor} className={`${fecha.getMonth() === mes ? "" : "fuera"} ${esHoy ? "hoy" : ""}`}>
                                         <button
                                             type="button"
+                                            tabIndex={fecha.getTime() === parada.getTime() ? 0 : -1}
+                                            onFocus={() => setEnfocada(fecha)}
                                             aria-label={[
                                                 `${nombre} ${fecha.getDate()} de ${fecha.toLocaleDateString("es-AR", { month: "long" })}`,
                                                 esHoy && "hoy",

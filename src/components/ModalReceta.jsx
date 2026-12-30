@@ -13,8 +13,9 @@ import { filasMacros } from "../lib/macros.js";
 import { traducirCategorias } from "../lib/traducciones.js";
 import { textoDesdeHtml } from "../lib/textoHtml.js";
 
-// `porcionesPlan` son las que hay que cocinar para esa comida, o null si no se abrió desde el plan
-export default function ModalReceta({ abierto, receta, porcionesPlan, alergias, esFavorito, onToggleFavorito, onAgregarPlan, onCerrar }) {
+// `porcionesPlan` son las que hay que cocinar para esa comida, o null si no se abrió desde el plan. `enPlan` son los
+// lugares del plan donde está, en palabras ("lunes, almuerzo"): `onRepetir` y `onMover` son para el primero
+export default function ModalReceta({ abierto, receta, porcionesPlan, enPlan, alergias, esFavorito, onToggleFavorito, onAgregarPlan, onRepetir, onMover, onCerrar }) {
     const esMovil = useEsMovil();
     const titulo = receta?.title;
     // Celular: fijas al pie de la hoja, con la ★ sola. Escritorio: junto a los datos
@@ -29,7 +30,7 @@ export default function ModalReceta({ abierto, receta, porcionesPlan, alergias, 
                 <Estrella llena={esFavorito} />
                 {!esMovil && (esFavorito ? " En favoritos" : " Guardar en favoritos")}
             </button>
-            <button className="btn-agregar-plan" aria-describedby="titulo-modal-receta" onClick={onAgregarPlan}>Agregar al plan</button>
+            <button className={`btn-agregar-plan ${enPlan.length > 0 ? "otra-vez" : ""}`} aria-describedby="titulo-modal-receta" onClick={onAgregarPlan}>{enPlan.length > 0 ? "Agregar otra vez" : "Agregar al plan"}</button>
         </div>
     );
 
@@ -45,6 +46,7 @@ export default function ModalReceta({ abierto, receta, porcionesPlan, alergias, 
                     <span className="receta-detallada-categoria">
                         {traducirCategorias(receta?.dishTypes)}
                     </span>
+                    {enPlan.length > 0 && <EnTuPlan lugares={enPlan} onRepetir={onRepetir} onMover={onMover} />}
                     {!esMovil && acciones}
                 </div>
                 {alergias.length > 0 && (
@@ -59,6 +61,19 @@ export default function ModalReceta({ abierto, receta, porcionesPlan, alergias, 
                 {esMovil && acciones}
             </div>
         </Modal>
+    );
+}
+
+function EnTuPlan({ lugares: [primero, ...otros], onRepetir, onMover }) {
+    return (
+        <div className="receta-lugares">
+            <p><i className="fa-solid fa-check" aria-hidden="true"></i> En tu plan: <strong>{primero}</strong></p>
+            {otros.length > 0 && <p>También: {otros.join(" · ")}</p>}
+            <div>
+                <button type="button" className="btn-link" aria-label={`Repetir la del ${primero}`} onClick={onRepetir}>Repetir</button>
+                <button type="button" className="btn-link" aria-label={`Mover la del ${primero}`} onClick={onMover}>Mover</button>
+            </div>
+        </div>
     );
 }
 

@@ -39,7 +39,7 @@ function DialogoAbierto({ id, onCerrar, idTitulo, idBotonCerrar, refFoco, childr
             if (e.key !== "Tab") return;
 
             // Mantiene el foco dentro del diálogo
-            const enfocables = [...contenido.current.querySelectorAll(SELECTOR_ENFOCABLES)];
+            const enfocables = [...contenido.current.querySelectorAll(SELECTOR_ENFOCABLES)].filter(elemento => elemento.tabIndex >= 0);
             if (enfocables.length === 0) return;
             const primero = enfocables[0];
             const ultimo = enfocables[enfocables.length - 1];

@@ -26,9 +26,6 @@ export function detalleDeDias(elegidos, plan, franja, nombreDe) {
 // "4 días, desayuno"
 export const cuantosDias = (elegidos, franja) => `${elegidos.length} días, ${enTexto(franja)}`;
 
-// "martes, desayuno"
-export const unDia = (dia, franja) => `${DIAS.find(({ valor }) => valor === dia).nombre.toLowerCase()}, ${enTexto(franja)}`;
-
 // Los atajos y los siete días, para marcar varios. Los que ya tienen la receta (`id`) en esa `franja` no se pueden
 // elegir. `elegidos` salen de `diasPosibles`; `plan` es el de esa semana
 export default function VariosDias({ id, plan, semana, franja, elegidos, onCambiar }) {

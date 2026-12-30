@@ -112,13 +112,13 @@ Son muchos y chicos. Van en tres commits.
 
 # Parte 5. El plan
 
-- [ ] **F4, F25, F58** (boceto 34, ver "Decisiones") En la compu: que se note que cada receta se puede mover, repetir y quitar; "+" separado de la tarjeta, y botones de 32 px o más.
-- [ ] **F51, F30, F52, F9** (boceto 35) En el celular: ver la semana entera, comidas vacías más bajas, "Vaciar" con texto y un camino a la lista.
-- [ ] **F8, F23** (boceto 36) Decir qué recetas ya están en el plan, en las tarjetas y en la receta abierta.
-- [ ] **F53, F81** Comidas simples: decir que hay más, y "Escribir otra" y "Elegir una receta" antes de la lista.
-- [ ] **F17, F18** Mover y repetir en otra semana, sin perder las porciones. "Deshacer" vuelve a la semana de origen. Pruebas en `probar-plan.mjs`.
-- [ ] **F80** En el calendario se anda con las flechas, y Tab lo pasa de largo.
-- [ ] **F70** Lugar reservado mientras cargan las tarjetas del plan.
+- [x] **F4, F25, F58** (bocetos 34 A y 34b 1) En la compu: que se note que cada receta se puede mover, repetir y quitar; "+" separado de la tarjeta, y botones de 32 px o más.
+- [x] **F51, F30, F52, F9** (bocetos 35 A, 35b 1 y 35c) En el celular: ver la semana entera, comidas vacías más bajas, "Vaciar" con texto y un camino a la lista.
+- [x] **F8, F23** (bocetos 36 A y 36b 1) Decir qué recetas ya están en el plan, en las tarjetas y en la receta abierta.
+- [x] **F53, F81** Comidas simples: decir que hay más, y "Escribir otra" y "Elegir una receta" antes de la lista.
+- [x] **F17, F18** Mover y repetir en otra semana, sin perder las porciones. "Deshacer" vuelve a la semana de origen. Pruebas en `probar-plan.mjs`.
+- [x] **F80** En el calendario se anda con las flechas, y Tab lo pasa de largo.
+- [x] **F70** Lugar reservado mientras cargan las tarjetas del plan. El salto bajó de 0,072 a 0,015 en el celular. En la compu, de 0,093 a 0,082 si el dispositivo no conoce ninguna receta (los nombres largos ocupan más renglones y no se puede saber antes), y a 0,001 si ya las conoce.
 
 # Parte 6. Aspecto general
 

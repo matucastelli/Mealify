@@ -138,15 +138,19 @@ export function cambiarPorciones(id, semana, dia, franja, porciones) {
     guardarPlan(semana, plan);
 }
 
-// Dentro de la misma semana. Sin índice de destino, la receta va al final de la franja
-export function moverReceta(id, semana, diaOrigen, franjaOrigen, diaDestino, franjaDestino, indiceDestino = Infinity) {
-    const plan = getPlan(semana);
-    const mismaFranja = diaOrigen === diaDestino && franjaOrigen === franjaDestino;
-    const item = plan[diaOrigen][franjaOrigen].find(guardado => guardado.id === id);
-    if (item == null || (!mismaFranja && tiene(plan[diaDestino][franjaDestino], id))) return false;
-    plan[diaOrigen][franjaOrigen] = plan[diaOrigen][franjaOrigen].filter(guardado => guardado.id !== id);
-    plan[diaDestino][franjaDestino].splice(indiceDestino, 0, item);
-    guardarPlan(semana, plan);
+// `origen` y `destino` son { semana, dia, franja }. Sin índice de destino, la receta va al final de la franja
+export function moverReceta(id, origen, destino, indiceDestino = Infinity) {
+    const plan = getPlan(origen.semana);
+    const mismaSemana = origen.semana === destino.semana;
+    const mismaFranja = mismaSemana && origen.dia === destino.dia && origen.franja === destino.franja;
+    const planDestino = mismaSemana ? plan : getPlan(destino.semana);
+    const item = plan[origen.dia][origen.franja].find(guardado => guardado.id === id);
+    if (item == null || (!mismaFranja && tiene(planDestino[destino.dia][destino.franja], id))) return false;
+    plan[origen.dia][origen.franja] = plan[origen.dia][origen.franja].filter(guardado => guardado.id !== id);
+    planDestino[destino.dia][destino.franja].splice(indiceDestino, 0, item);
+    // Primero a donde va: si se cortara en el medio, no se pierde
+    if (!mismaSemana) guardarPlan(destino.semana, planDestino);
+    guardarPlan(origen.semana, plan);
     return true;
 }
 
@@ -302,6 +306,15 @@ export function guardarPasillosPlegados(plegados, actual) {
     escribirDatos("pasillosPlegados", Object.fromEntries(vigentes), { callado: true });
 }
 
+// Cómo se ve el plan en el celular: "dia" o "semana". Solo en este dispositivo
+export function getVistaPlan() {
+    return local.leer("vistaPlan") === "semana" ? "semana" : "dia";
+}
+
+export function guardarVistaPlan(vista) {
+    local.escribir("vistaPlan", vista, { callado: true });
+}
+
 /*-------- Personas, perfil y pesos --------*/
 
 // Para cuántas personas se cocina: solo cambia las cantidades de la lista de compras
@@ -405,6 +418,6 @@ export function escribirDatosLocales({ favoritos, planes, compras, agregados, pe
 
 // El cache de recetas queda: no es personal
 export function borrarDatosLocales() {
-    ["favoritos", "planes", "comprasPorSemana", "agregadosPorSemana", "plan", "comprasMarcadas", "comprasOcultas", "pasillosPlegados", "personas", "perfil", "perfilOmitido", "pesos", "alergias", "cuentaLocal"]
+    ["favoritos", "planes", "comprasPorSemana", "agregadosPorSemana", "plan", "comprasMarcadas", "comprasOcultas", "pasillosPlegados", "vistaPlan", "personas", "perfil", "perfilOmitido", "pesos", "alergias", "cuentaLocal"]
         .forEach(clave => local.borrarConDanado(clave));
 }

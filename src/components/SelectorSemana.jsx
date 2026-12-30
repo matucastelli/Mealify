@@ -1,7 +1,7 @@
 import { MAXIMO_ADELANTE, PRIMERA_SEMANA, nombreDeSemana, rangoDeSemana, sumarSemanas } from "../lib/semana.js";
 
 // La semana que se ve, con flechas. Tocar la fecha abre el calendario; sin `onAbrirCalendario` es
-// solo texto (en "Agregar al plan"). Con `onVolver`, abajo ofrece volver a la actual
+// solo texto (en las ventanas de agregar, mover y repetir). Con `onVolver`, abajo ofrece volver a la actual
 export default function SelectorSemana({ semana, actual, onCambiar, onAbrirCalendario, onVolver }) {
     const fecha = (
         <>

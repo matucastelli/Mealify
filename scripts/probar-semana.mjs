@@ -2,7 +2,7 @@
 // "Vaciar el plan" se pueda deshacer.
 // Uso: node scripts/probar-semana.mjs
 import assert from "node:assert/strict";
-import { claveDeSemana, comidaEnFrase, contarRecetas, describirComida, diaDeHoy, diaSiguiente, fechasDeLaSemana, nombreDeSemana, proponerComida, proximaComida, rangoDeSemana, semanaAlVolver, semanasDelMes, siguienteLibre, sugerirFranja, sumarSemanas, ultimaSemanaConRecetas } from "../src/lib/semana.js";
+import { claveDeSemana, comidaEnFrase, contarRecetas, describirComida, diaDeHoy, diaSiguiente, fechaConTecla, fechasDeLaSemana, lugaresDe, nombreDeSemana, proponerComida, proximaComida, rangoDeSemana, resumirLugares, semanaAlVolver, semanasDelMes, siguienteLibre, sugerirFranja, sumarSemanas, ultimaSemanaConRecetas } from "../src/lib/semana.js";
 import { asignarReceta, crearPlanVacio, getCompras, getComprasPorSemana, getPasillosPlegados, getPlan, getPlanes, guardarCompras, guardarPasillosPlegados, guardarPlan, mostrarCompras, pasarAPlanesPorSemana, pasarCompras, borrarCompras, sacarDeFaltan, toggleCompra } from "../src/lib/storage.js";
 
 const guardado = new Map();
@@ -45,6 +45,35 @@ caso("sumar semanas da siempre lunes, también con cambio de año y de hora", ()
         assert.equal(sumarSemanas("2026-01-05", i), semana);
     }
     assert.equal(semana, "2028-01-03");
+});
+
+caso("el calendario con el teclado: días, semanas y meses, también con cambio de mes y de año", () => {
+    const con = (tecla, anio, mes, dia) => {
+        const nueva = fechaConTecla(new Date(anio, mes - 1, dia), tecla);
+        return nueva && [nueva.getFullYear(), nueva.getMonth() + 1, nueva.getDate()].join("-");
+    };
+    assert.equal(con("ArrowRight", 2026, 12, 31), "2027-1-1");
+    assert.equal(con("ArrowLeft", 2026, 3, 1), "2026-2-28");
+    assert.equal(con("ArrowDown", 2026, 12, 28), "2027-1-4");
+    assert.equal(con("ArrowUp", 2026, 12, 3), "2026-11-26");
+    assert.equal(con("Home", 2027, 1, 3), "2026-12-28");
+    assert.equal(con("End", 2026, 12, 30), "2027-1-3");
+    assert.equal(con("PageDown", 2026, 1, 31), "2026-2-28");
+    assert.equal(con("PageUp", 2027, 1, 31), "2026-12-31");
+    assert.equal(con("a", 2026, 12, 30), null);
+});
+
+caso("dónde está una receta en la semana", () => {
+    const plan = crearPlanVacio();
+    assert.deepEqual(lugaresDe(5, plan), []);
+    assert.equal(resumirLugares([], "2026-12-28", "2026-12-28"), "");
+    plan.miercoles.almuerzo.push({ id: "5", porciones: 2 });
+    assert.deepEqual(lugaresDe(5, plan), [{ dia: "miercoles", franja: "almuerzo", item: { id: "5", porciones: 2 } }]);
+    assert.equal(resumirLugares(lugaresDe(5, plan), "2026-12-28", "2026-12-28"), "mié, almuerzo");
+    assert.equal(resumirLugares(lugaresDe(5, plan), "2027-01-04", "2026-12-28"), "mié 6, almuerzo");
+    plan.lunes.cena.push({ id: "5", porciones: 1 }, { id: "7", porciones: 1 });
+    plan.sabado.colaciones.push({ id: "5", porciones: 1 });
+    assert.equal(resumirLugares(lugaresDe("5", plan), "2026-12-28", "2026-12-28"), "lun, cena y 2\u00a0más");
 });
 
 caso("la semana en palabras", () => {
