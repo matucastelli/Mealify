@@ -77,29 +77,29 @@ Se preguntan de nuevo en su parte, con "dejarlo como está" entre las opciones. 
 Son muchos y chicos. Van en tres commits.
 
 **Lo que hace la app**
-- [ ] **F24** Mover abre sin destino elegido ("Elegí a dónde moverla").
-- [ ] **F26** "Agregar al plan" propone la próxima comida libre (`siguienteLibre`) y no una ocupada. Pruebas en `probar-semana.mjs`.
-- [ ] **F42** El aviso "Ver plan" se cierra al llegar al plan.
-- [ ] **F43** Sin cuentas, una pestaña se entera de lo que cambió en la otra.
-- [ ] **F36, F78** "Completá este dato" solo si está vacío; si no es un número, "Escribí solo el número, por ejemplo 30". Se aceptan "67kg" y "165cm". La edad con decimales se rechaza. Pruebas en `probar-macros.mjs`.
-- [ ] **F79** El peso acepta fechas desde el año 2000. Lo ya guardado no se toca.
-- [ ] **F76, F56, F57** La búsqueda acepta hasta 80 caracteres, también por la dirección. Las palabras larguísimas no desbordan.
-- [ ] **F33** Un solo botón para cargar el peso.
+- [x] **F24** Mover abre sin destino elegido ("Elegí a dónde moverla").
+- [x] **F26** "Agregar al plan" propone la próxima comida libre (`siguienteLibre`) y no una ocupada. Pruebas en `probar-semana.mjs`.
+- [x] **F42** El aviso "Ver plan" se cierra al llegar al plan.
+- [x] **F43** Sin cuentas, una pestaña se entera de lo que cambió en la otra.
+- [x] **F36, F78** "Completá este dato" solo si está vacío; si no es un número, "Escribí solo el número, por ejemplo 30". Se aceptan "67kg" y "165cm". La edad con decimales se rechaza. Pruebas en `probar-macros.mjs`.
+- [x] **F79** El peso acepta fechas desde el año 2000. Lo ya guardado no se toca.
+- [x] **F76, F56, F57** La búsqueda acepta hasta 80 caracteres, también por la dirección. Las palabras larguísimas no desbordan.
+- [x] **F33** Un solo botón para cargar el peso.
 
 **Lo que dice**
-- [ ] **F13** "Contamos tus porciones y una más por cada persona". Se confirma que vale para las recetas de porción chica.
-- [ ] **F16** "606 de 1.520 kcal por día" y, si corresponde, que hay días a medio armar.
-- [ ] **F19** Un nombre por sección: "Plan" y "Compras", en el menú, los títulos y los avisos.
-- [ ] **F48** En la receta, "Rinde 4" arriba y "Para 2" en los ingredientes.
-- [ ] **F49** "Vaciar" en rojo, como borrar la cuenta. Es el estilo que ya existe.
-- [ ] **F34, F35** Ícono sin señal, y dos o tres búsquedas sugeridas cuando no hay resultados. Sumar el ícono necesita permiso para bajarlo.
+- [x] **F13** "Contamos tus porciones y una más por cada persona". Se confirma que vale para las recetas de porción chica. No vale para esas (los demás comen lo mismo que vos): lo aclara "¿Cómo funciona?".
+- [x] **F16** "606 de 1.520 kcal por día" y, si corresponde, que hay días a medio armar.
+- [x] **F19** Un nombre por sección: "Plan" y "Compras", en el menú, los títulos y los avisos.
+- [x] **F48** En la receta, "Rinde 4" arriba y "Para 2" en los ingredientes.
+- [x] **F49** "Vaciar" en rojo, como borrar la cuenta. Es el estilo que ya existe.
+- [x] **F34, F35** Ícono sin señal, y dos o tres búsquedas sugeridas cuando no hay resultados. Sumar el ícono necesita permiso para bajarlo. Se dibujó tachando el que ya estaba, sin bajar nada.
 
 **Los ingredientes** (pruebas en `probar-compras.mjs` y `probar-simples.mjs`)
-- [ ] **F15** "Pasas y frutas desecadas" y "Nueces y semillas". Los pasillos plegados guardados con el nombre viejo se pasan al nuevo.
-- [ ] **F44** Buscar "medialuna" muestra el croissant, sin cambiarle el nombre. Mate, solo si se confirma en una fuente.
-- [ ] **F45** Los aros de cebolla: se mira qué piden las recetas antes de juntarlos con "Cebolla".
-- [ ] **F46** Sin cantidad, dice "A gusto".
-- [ ] **F47** Cuando se usa muy poco de un paquete, "Se usa muy poco: podés reemplazarlo".
+- [x] **F15** "Pasas y frutas desecadas" y "Nueces y semillas". Los pasillos plegados guardados con el nombre viejo se pasan al nuevo.
+- [x] **F44** Buscar "medialuna" muestra el croissant, sin cambiarle el nombre. Mate, solo si se confirma en una fuente. No apareció una fuente para el mate cebado: no se sumó, y se puede escribir a mano.
+- [x] **F45** Los aros de cebolla: se mira qué piden las recetas antes de juntarlos con "Cebolla". Piden cebolla cruda en aros: se juntaron.
+- [x] **F46** Sin cantidad, dice "A gusto".
+- [x] **F47** Cuando se usa muy poco de un paquete, "Se usa muy poco: podés reemplazarlo". Hasta el 2 % del paquete; no se dice en las especias ni en los básicos (harina, azúcar, aceite, caldo).
 
 # Parte 4. Compras
 

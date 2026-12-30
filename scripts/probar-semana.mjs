@@ -2,7 +2,7 @@
 // "Vaciar el plan" se pueda deshacer.
 // Uso: node scripts/probar-semana.mjs
 import assert from "node:assert/strict";
-import { claveDeSemana, comidaEnFrase, contarRecetas, describirComida, diaDeHoy, diaSiguiente, fechasDeLaSemana, nombreDeSemana, proximaComida, rangoDeSemana, semanaAlVolver, semanasDelMes, siguienteLibre, sugerirFranja, sumarSemanas, ultimaSemanaConRecetas } from "../src/lib/semana.js";
+import { claveDeSemana, comidaEnFrase, contarRecetas, describirComida, diaDeHoy, diaSiguiente, fechasDeLaSemana, nombreDeSemana, proponerComida, proximaComida, rangoDeSemana, semanaAlVolver, semanasDelMes, siguienteLibre, sugerirFranja, sumarSemanas, ultimaSemanaConRecetas } from "../src/lib/semana.js";
 import { asignarReceta, crearPlanVacio, getCompras, getComprasPorSemana, getPasillosPlegados, getPlan, getPlanes, guardarCompras, guardarPasillosPlegados, guardarPlan, mostrarCompras, pasarAPlanesPorSemana, pasarCompras, borrarCompras, sacarDeFaltan, toggleCompra } from "../src/lib/storage.js";
 
 const guardado = new Map();
@@ -247,6 +247,29 @@ caso("lo que no se entiende no rompe el plan", () => {
     guardado.set("planes", JSON.stringify({ [SEMANA]: { lunes: { cena: [{ id: "1", porciones: "abc" }, { id: 2, porciones: 0.5 }, null, {}], sobremesa: [{ id: "3" }] } } }));
     assert.deepEqual(getPlan(SEMANA).lunes.cena, [receta("1"), receta("2", 0.5)]);
     assert.deepEqual(Object.keys(getPlan(SEMANA).lunes), ["desayuno", "almuerzo", "merienda", "cena", "colaciones"]);
+});
+
+caso("\"Agregar al plan\" propone un lugar libre para esa receta, y no uno ocupado", () => {
+    const con = (...ocupadas) => {
+        const plan = crearPlanVacio();
+        ocupadas.forEach(([dia, franja]) => plan[dia][franja].push(receta("1")));
+        return plan;
+    };
+    const proponer = (tipos, plan, dia = "martes", recordada = "almuerzo") => {
+        const comida = proponerComida(tipos, plan, { semana: SEMANA, dia, id: "9", recordada });
+        assert.equal(comida.semana, SEMANA);
+        return [comida.dia, comida.franja];
+    };
+    const plato = ["lunch", "main course", "dinner"];
+    assert.deepEqual(proponer(plato, con()), ["martes", "almuerzo"]);
+    assert.deepEqual(proponer(plato, con(["martes", "almuerzo"])), ["martes", "cena"]);
+    assert.deepEqual(proponer(plato, con(["martes", "almuerzo"], ["martes", "merienda"], ["martes", "cena"])), ["miercoles", "almuerzo"]);
+    assert.deepEqual(proponer(["dessert"], con(["martes", "merienda"])), ["miercoles", "merienda"]);
+    // Sin saber para qué comida es
+    assert.deepEqual(proponer([], con()), ["martes", "almuerzo"]);
+    assert.deepEqual(proponer(undefined, con(["martes", "almuerzo"])), ["martes", "cena"]);
+    // No queda nada libre desde ese día
+    assert.deepEqual(proponer(plato, con(["domingo", "almuerzo"], ["domingo", "cena"]), "domingo"), ["domingo", "almuerzo"]);
 });
 
 console.log(fallas === 0 ? "\nTodo bien" : `\n${fallas} con fallas`);

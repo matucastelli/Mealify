@@ -134,3 +134,16 @@ export function sugerirFranja(tipos, planDelDia, { id, recordada }) {
         ?? [recordada, ...franjas.filter(franja => franja !== "colaciones")].find(franja => !yaEsta(franja))
         ?? recordada;
 }
+
+// Para "Agregar al plan": desde `dia`, el primer lugar libre que le va a la receta o, si no se sabe su tipo, la comida
+// `recordada` o la próxima libre. Si no queda ninguno esa semana, uno ocupado de ese día
+export function proponerComida(tipos, plan, { semana, dia, id, recordada }) {
+    const estaLibre = (comida) => plan[comida.dia][comida.franja].length === 0;
+    const franjas = FRANJAS.map(franja => franja.valor).filter(franja => tipos?.some(tipo => TIPOS_POR_FRANJA[franja]?.includes(tipo)));
+    const desde = DIAS.slice(DIAS.findIndex(d => d.valor === dia));
+    const enUltimo = { semana, dia, franja: recordada };
+    const libre = franjas.length > 0
+        ? desde.flatMap(d => franjas.map(franja => ({ semana, dia: d.valor, franja }))).find(estaLibre)
+        : estaLibre(enUltimo) ? enUltimo : siguienteLibre(plan, enUltimo);
+    return libre ?? { semana, dia, franja: sugerirFranja(tipos, plan[dia], { id, recordada }) };
+}

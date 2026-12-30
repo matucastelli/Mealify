@@ -3,7 +3,7 @@ import Modal from "./Modal.jsx";
 
 const RESPUESTAS = [
     ["Las cantidades", "Sumamos lo que piden las recetas de la semana y lo pasamos a lo que se vende. Es aproximado."],
-    ["Una porción", "Es la de cada receta. En el plan ponés cuántas comés vos."],
+    ["Una porción", "Es la de cada receta. En el plan ponés cuántas comés vos. Para los demás contamos una o, si es chica, como una empanadilla, las mismas que comés vos."],
     ["Seguro ya tenés", "Sal, aceite y otras cosas que suele haber en casa. Si te falta algo, tocá “Me falta”."],
     ["Tu objetivo", "Una estimación con tus datos y tu actividad. No reemplaza a un profesional."],
 ];

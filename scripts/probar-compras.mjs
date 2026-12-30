@@ -312,5 +312,25 @@ caso("los pasillos van en el orden en que se recorren", () => {
     assert.deepEqual(pasillos.sort(compararPasillos), ["Verdulería", "Carnicería", "Lácteos y huevos", "Panadería", "Aderezos y salsas", "Especias y condimentos", "Bebidas", "Congelados", "Pasillo nuevo", "Otros"]);
 });
 
+caso("los aros de cebolla son cebolla, también lo ya tildado", () => {
+    const lista = armarListaCompras([{ id: 9, title: "Pollo", servings: 1, extendedIngredients: [ingrediente("onion rings", 1, "cup"), ingrediente("onion", 1, "")] }], []);
+    assert.deepEqual(lista.map(({ nombre, comprar }) => [nombre, comprar]), [["Cebolla", "3 unidades"]]);
+    assert.deepEqual(actualizarClaves(["onion rings", "onion"]), ["onion"]);
+});
+
+caso("cuando se usa muy poco de un paquete, se dice", () => {
+    const usaPoco = (name, amount, unit, aisle = "Condiments") => armarListaCompras([{ id: 9, title: "Pollo", servings: 1, extendedIngredients: [{ ...ingrediente(name, amount, unit), aisle }] }], [])[0].usaPoco;
+    assert.equal(usaPoco("shaoxing wine", 1, "ml"), true);
+    assert.equal(usaPoco("fish sauce", 1, "tsp"), true);
+    assert.equal(usaPoco("shaoxing wine", 100, "ml"), false);
+    assert.equal(usaPoco("white wine", 1, "cup"), false);
+    // Los básicos se tienen o se gastan igual, y las especias siempre se usan de a poco
+    assert.equal(usaPoco("sugar", 1, "tsp", "Baking"), false);
+    assert.equal(usaPoco("flour", 1, "tbsp", "Baking"), false);
+    assert.equal(usaPoco("cornstarch", 1, "tsp", "Baking"), false);
+    assert.equal(usaPoco("cardamom", 1, "tsp", "Spices and Seasonings"), false);
+    assert.equal(usaPoco("oyster sauce", 5, "servings"), false);
+});
+
 console.log(fallas === 0 ? "\nTodo bien" : `\n${fallas} caso(s) con fallas`);
 process.exit(fallas === 0 ? 0 : 1);

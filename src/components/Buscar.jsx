@@ -6,13 +6,16 @@ import { nombrarAlergias, sinAlergias } from "../lib/alergias.js";
 import { conAlergias, filtrosElegidos, repartirAlergias } from "../lib/filtros.js";
 import { formatearNumero } from "../lib/macros.js";
 import { FRANJAS } from "../lib/constantes.js";
+import { MAXIMO_BUSQUEDA } from "../lib/ruta.js";
 
 // Están en el diccionario de búsqueda, así que se traducen al instante (api/_lib/traducir.js)
 const FILTROS_RAPIDOS = ["Pollo", "Carne", "Arroz", "Cerdo", "Vegano"];
+// Cuando no se encontró nada
+const SUGERENCIAS = ["Pasta", "Ensalada", "Sopa"];
 
 // Lo que se ve en lugar de las recetas
 const FALLAS = {
-    sinConexion: { icono: "fa-wifi", texto: "No tenés conexión. Revisala y probá de nuevo." },
+    sinConexion: { icono: "fa-wifi-tachado", texto: "No tenés conexión. Revisala y probá de nuevo." },
     error: { icono: "fa-triangle-exclamation", texto: "Tenemos un problema técnico. Intentá de nuevo en unos minutos." },
 };
 
@@ -55,6 +58,9 @@ export default function Buscar({ oculto, texto, onCambiarTexto, onBuscar, busque
         requestAnimationFrame(() => resultados.current?.querySelectorAll(".receta-abrir")[cantidad]?.focus({ preventScroll: true }));
     }
 
+    // Con filtros, lo que hay que cambiar son los filtros
+    const seSugiere = estado === "listo" && recetas.length === 0 && elegidos.length === 0;
+
     const esElegido = filtro => filtro.toLowerCase() === termino.toLowerCase();
 
     return (
@@ -76,6 +82,7 @@ export default function Buscar({ oculto, texto, onCambiarTexto, onBuscar, busque
                     id="buscador"
                     placeholder="Buscar receta..."
                     enterKeyHint="search"
+                    maxLength={MAXIMO_BUSQUEDA}
                     autoComplete="off"
                     value={texto}
                     onChange={(e) => onCambiarTexto(e.target.value)}
@@ -137,12 +144,19 @@ export default function Buscar({ oculto, texto, onCambiarTexto, onBuscar, busque
                 ) : estado === "listo" && recetas.length === 0 ? (
                     <div className="estado-vacio">
                         <i className="fa-solid fa-magnifying-glass icono-lista-vacia" aria-hidden="true"></i>
-                        <p>No encontramos recetas {queSeBusco}. {elegidos.length > 0 ? "Probá sacando alguno." : "Probá con otra palabra."}</p>
+                        <p>No encontramos recetas {queSeBusco}. {elegidos.length > 0 ? "Probá sacando alguno." : "Probá con otra palabra o con una de estas:"}</p>
                     </div>
                 ) : estado === "listo" && (
                     <p className="cantidad-resultados"><strong>{formatearNumero(total)} {total === 1 ? "receta" : "recetas"}</strong> {queSeBusco}</p>
                 )}
             </div>
+            {seSugiere && (
+                <div className="busquedas-sugeridas">
+                    {SUGERENCIAS.filter(palabra => !esElegido(palabra)).map(palabra => (
+                        <button key={palabra} type="button" className="btn-filtro" onClick={() => { onBuscar(palabra); campo.current.focus({ preventScroll: true }); }}>{palabra}</button>
+                    ))}
+                </div>
+            )}
             {falla && <button className="btn-filtro btn-reintentar-busqueda" onClick={busqueda.reintentar}>Reintentar</button>}
 
             <div id="resultados" ref={resultados}>

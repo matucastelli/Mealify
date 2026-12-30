@@ -1,7 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 
-// Las cuentas se prenden con VITE_CUENTAS=si (hasta el lanzamiento, solo en local y en los
-// previews). Apagadas, `supabase` es null y la app funciona como antes
+// Las cuentas se prenden con VITE_CUENTAS=si. Apagadas, `supabase` es null y la app funciona como antes
 export const cuentasPrendidas = import.meta.env.VITE_CUENTAS === "si";
 
 // Dónde guarda la librería la sesión en localStorage

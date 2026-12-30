@@ -47,11 +47,18 @@ caso("cada receta tiene su dirección", () => {
 });
 
 caso("cada sección tiene su título y la portada, solo el nombre", () => {
-    assert.equal(tituloDeLugar({ seccion: "compras", termino: "pollo" }), "Lista de compras · Mealify");
+    assert.equal(tituloDeLugar({ seccion: "compras", termino: "pollo" }), "Compras · Mealify");
     assert.equal(tituloDeLugar({ seccion: "buscar", termino: "" }), "Buscar · Mealify");
     assert.equal(tituloDeLugar({ seccion: "buscar", termino: "pollo" }), "Buscar: pollo · Mealify");
     assert.equal(tituloDeLugar({ seccion: "favoritos", termino: "" }, "Pollo Turbo"), "Pollo Turbo · Mealify");
     assert.equal(tituloDeLugar({ seccion: null, termino: "" }), "Mealify");
+});
+
+caso("una búsqueda larguísima se corta, sin partir una letra", () => {
+    assert.equal(lugarDesdeHash(hashDeLugar({ seccion: "buscar", termino: "a".repeat(200) })).termino, "a".repeat(80));
+    const { termino } = lugarDesdeHash(hashDeLugar({ seccion: "buscar", termino: "🍕".repeat(100) }));
+    assert.equal(termino, "🍕".repeat(80));
+    assert.equal(lugarDesdeHash(hashDeLugar({ seccion: "buscar", termino })).termino, termino);
 });
 
 console.log(fallas === 0 ? "\nTodo bien" : `\n${fallas} con fallas`);

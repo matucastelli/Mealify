@@ -11,13 +11,16 @@ import VariosDias, { cuantosDias, detalleDeDias, diasPosibles } from "./VariosDi
 // `receta` es { title, image, icono? }.
 // La selección ({ semana, dia, franja }) vive en App, así se puede preelegir desde afuera. `plan` es
 // el de esa semana, que se puede cambiar solo con `conSemana`. Con `conVarios` se puede pasar a elegir varios
-// días: van en `seleccion.dias`, que es null mientras se elige uno solo, y `onConfirmar` recibe los elegidos
-export default function ModalAsignar({ etiqueta, accion, receta, plan, actual, conSemana, conVarios, nombreDe, seleccion, error, onCambiarSeleccion, onConfirmar, onCerrar }) {
+// días: van en `seleccion.dias`, que es null mientras se elige uno solo, y `onConfirmar` recibe los elegidos.
+// `origen`: al mover, de dónde sale. Mientras no se elija otro lugar, el botón lo pide
+export default function ModalAsignar({ etiqueta, accion, receta, plan, actual, origen, conSemana, conVarios, nombreDe, seleccion, error, onCambiarSeleccion, onConfirmar, onCerrar }) {
     const dias = fechasDeLaSemana(seleccion.semana);
     const franja = FRANJAS.find(f => f.valor === seleccion.franja);
     const yaEstaEn = (valor) => plan[seleccion.dia][valor].some(item => item.id === String(receta.id));
     const varios = conVarios && seleccion.dias != null;
     const elegidos = varios ? diasPosibles(seleccion.dias, receta.id, plan, seleccion.franja) : [seleccion.dia];
+
+    const sinDestino = origen != null && origen.dia === seleccion.dia && origen.franja === seleccion.franja;
 
     // Se pasa de uno a varios con el que estaba, y de varios a uno con el primero
     const alternarVarios = () => onCambiarSeleccion({ ...seleccion, dia: elegidos[0] ?? seleccion.dia, dias: varios ? null : [seleccion.dia] });
@@ -74,7 +77,7 @@ export default function ModalAsignar({ etiqueta, accion, receta, plan, actual, c
             />
             <div className="ventana-pie">
                 {error && <p className="mensaje-error" role="alert">{error}</p>}
-                <button className="btn-principal" onClick={() => onConfirmar(elegidos)}>{accion} {cuando()}</button>
+                <button className="btn-principal" aria-disabled={sinDestino} onClick={() => onConfirmar(elegidos)}>{sinDestino ? "Elegí a dónde moverla" : `${accion} ${cuando()}`}</button>
             </div>
         </Modal>
     );

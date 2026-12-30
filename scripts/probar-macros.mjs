@@ -159,5 +159,15 @@ caso("promedio semanal solo con los días que tienen datos", () => {
     assert.equal(promedioSemanal(dias.slice(2)), null);
 });
 
+caso("los números se pueden escribir con su unidad, y el error dice qué falta", () => {
+    const valor = (campo, texto) => { const { valores, errores } = validarPerfil({ [campo]: texto }); return valores[campo] ?? errores[campo]; };
+    for (const [campo, texto, esperado] of [["peso", "67kg", 67], ["peso", "67,5 kilos", 67.5], ["altura", "165cm", 165], ["altura", "1,65 m", 165], ["altura", "165 CM.", 165], ["edad", "30 años", 30], ["edad", 30, 30], ["edad", "30,0", 30]]) assert.equal(valor(campo, texto), esperado, texto);
+    assert.equal(valor("edad", "  "), "Completá este dato.");
+    assert.equal(valor("edad", "treinta"), "Escribí solo el número, por ejemplo 30.");
+    assert.equal(valor("peso", "kg"), "Escribí solo el número, por ejemplo 70,5.");
+    assert.equal(valor("edad", "30,7"), "Escribí la edad sin decimales, por ejemplo 30.");
+    assert.equal(valor("proteinaPorKg", "x"), "Escribí solo el número.");
+});
+
 console.log(fallas === 0 ? "\nTodo bien" : `\n${fallas} caso(s) con fallas`);
 process.exit(fallas === 0 ? 0 : 1);

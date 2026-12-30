@@ -4,6 +4,9 @@ import { mostrarErrores } from "../lib/errores.js";
 import { formatearNumero, validarPerfil } from "../lib/macros.js";
 import { cambioRaro, fechaDeHoy, formatearFecha } from "../lib/pesos.js";
 
+// Una fecha anterior es un error al escribir el año
+const PRIMERA_FECHA = "2000-01-01";
+
 // "+ Cargar peso": arranca con el último peso, si hay, y la fecha de hoy, que se puede cambiar
 export default function ModalPeso({ abierto, pesos, onGuardar, onCerrar }) {
     const campoKg = useRef(null);
@@ -29,6 +32,7 @@ function FormularioPeso({ campoKg, pesos, onGuardar }) {
         const { valores, errores: nuevosErrores } = validarPerfil({ peso: kg });
         if (!fecha) nuevosErrores.fecha = "Elegí una fecha.";
         else if (fecha > hoy) nuevosErrores.fecha = "La fecha no puede ser después de hoy.";
+        else if (fecha < PRIMERA_FECHA) nuevosErrores.fecha = "Elegí una fecha desde el año 2000.";
         if (Object.keys(nuevosErrores).length > 0) {
             mostrarErrores(e.currentTarget, () => setErrores(nuevosErrores));
             return;
@@ -74,6 +78,7 @@ function FormularioPeso({ campoKg, pesos, onGuardar }) {
                     <input
                         id="peso-fecha"
                         type="date"
+                        min={PRIMERA_FECHA}
                         max={hoy}
                         value={fecha}
                         autoFocus

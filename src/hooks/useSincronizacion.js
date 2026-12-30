@@ -119,6 +119,16 @@ export function useSincronizacion({ estado, usuario }, onAviso) {
         if (sincronizador != null) elegirConexion(estado, usuarioId);
     }, [estado, usuarioId]);
 
+    // Otra pestaña cambió la copia, que es la misma para todas
+    useEffect(() => {
+        function alCambiarOtraPestana() {
+            migrador?.revisar();
+            releerTodo();
+        }
+        window.addEventListener("storage", alCambiarOtraPestana);
+        return () => window.removeEventListener("storage", alCambiarOtraPestana);
+    }, []);
+
     useEffect(() => {
         if (sincronizador == null) return;
         function alVolver() {
@@ -126,18 +136,11 @@ export function useSincronizacion({ estado, usuario }, onAviso) {
             sincronizador.refrescar();
             migrador.reintentar();
         }
-        // Otra pestaña cambió la copia, que es la misma para todas
-        function alCambiarOtraPestana() {
-            migrador.revisar();
-            releerTodo();
-        }
         document.addEventListener("visibilitychange", alVolver);
         window.addEventListener("online", alVolver);
-        window.addEventListener("storage", alCambiarOtraPestana);
         return () => {
             document.removeEventListener("visibilitychange", alVolver);
             window.removeEventListener("online", alVolver);
-            window.removeEventListener("storage", alCambiarOtraPestana);
         };
     }, []);
 

@@ -8,7 +8,7 @@ import { filasDesdeLocal } from "../src/lib/datosCuenta.js";
 import { calcularObjetivo } from "../src/lib/macros.js";
 import { siguientePorcion } from "../src/lib/porciones.js";
 import { crearSincronizador } from "../src/lib/sincronizar.js";
-import { agregarFavorito, asignarReceta, borrarDatosLocales, cambiarCuentaLocal, escribirDatosLocales, getCuentaLocal, getFavoritos, getPlan, guardarCompras, guardarPesos, leerDatosLocales } from "../src/lib/storage.js";
+import { agregarFavorito, asignarReceta, borrarDatosLocales, cambiarCuentaLocal, escribirDatosLocales, getCuentaLocal, getFavoritos, getPasillosPlegados, getPlan, guardarCompras, guardarPesos, leerDatosLocales } from "../src/lib/storage.js";
 
 const guardado = new Map();
 let bloqueado = false;
@@ -86,6 +86,12 @@ await caso("un perfil sirve solo si se puede calcular el objetivo", () => {
         guardado.set("perfil", JSON.stringify({ ...PERFIL, ...cambio }));
         assert.equal(leerDatosLocales().perfil, null);
     }
+});
+
+await caso("los pasillos plegados con el nombre de antes siguen plegados", () => {
+    guardado.set("pasillosPlegados", JSON.stringify({ "2026-12-28": ["Verdulería", "Frutos secos", "Frutas secas"] }));
+    assert.deepEqual(getPasillosPlegados(), { "2026-12-28": ["Verdulería", "Nueces y semillas", "Pasas y frutas desecadas"] });
+    guardado.delete("pasillosPlegados");
 });
 
 await caso("lo dañado también se borra al cerrar sesión", () => {
