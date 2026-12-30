@@ -315,6 +315,26 @@ export function guardarVistaPlan(vista) {
     local.escribir("vistaPlan", vista, { callado: true });
 }
 
+/*-------- Últimas búsquedas --------*/
+
+const MAXIMO_RECIENTES = 3;
+
+// Lo último que se escribió en el buscador, primero lo más nuevo. Solo en este dispositivo
+export function getBusquedasRecientes() {
+    return local.leerDatos("busquedasRecientes", [], textos, { callado: true }).slice(0, MAXIMO_RECIENTES);
+}
+
+export function recordarBusqueda(texto) {
+    const nueva = texto.trim().replace(/\s+/g, " ");
+    if (nueva === "") return;
+    const otras = getBusquedasRecientes().filter(busqueda => busqueda.toLowerCase() !== nueva.toLowerCase());
+    escribirDatos("busquedasRecientes", [nueva, ...otras].slice(0, MAXIMO_RECIENTES), { callado: true });
+}
+
+export function olvidarBusquedas() {
+    local.borrar("busquedasRecientes");
+}
+
 /*-------- Personas, perfil y pesos --------*/
 
 // Para cuántas personas se cocina: solo cambia las cantidades de la lista de compras
@@ -418,6 +438,6 @@ export function escribirDatosLocales({ favoritos, planes, compras, agregados, pe
 
 // El cache de recetas queda: no es personal
 export function borrarDatosLocales() {
-    ["favoritos", "planes", "comprasPorSemana", "agregadosPorSemana", "plan", "comprasMarcadas", "comprasOcultas", "pasillosPlegados", "vistaPlan", "personas", "perfil", "perfilOmitido", "pesos", "alergias", "cuentaLocal"]
+    ["favoritos", "planes", "comprasPorSemana", "agregadosPorSemana", "plan", "comprasMarcadas", "comprasOcultas", "pasillosPlegados", "vistaPlan", "busquedasRecientes", "personas", "perfil", "perfilOmitido", "pesos", "alergias", "cuentaLocal"]
         .forEach(clave => local.borrarConDanado(clave));
 }

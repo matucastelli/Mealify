@@ -4,7 +4,7 @@ import { leerConocida, leerReceta, obtenerRecetaCacheada, recordarReceta } from 
 import { armarListaCompras, contarCompras, porcionesEnElPlan, sumarPropios } from "./lib/listaCompras.js";
 import { porcionesACocinar } from "./lib/porciones.js";
 import { SIN_FILTROS } from "./lib/filtros.js";
-import { crearPlanVacio, getPlanes, getVistaPlan, guardarVistaPlan, hayAlgoGuardado } from "./lib/storage.js";
+import { crearPlanVacio, getPlanes, getVistaPlan, guardarVistaPlan, hayAlgoGuardado, recordarBusqueda } from "./lib/storage.js";
 import { claveDeSemana, comidaEnFrase, contarRecetas, describirCantidad, diaDeHoy, diaSiguiente, lugaresDe, MAXIMO_ADELANTE, proximaComida, proponerComida, rangoDeSemana, resumirLugares, siguienteLibre, sumarSemanas, ultimaSemanaConRecetas } from "./lib/semana.js";
 import { esSimple, nombreSimple } from "./lib/simples.js";
 import { CLAVE_SESION, cuentasPrendidas } from "./lib/supabase.js";
@@ -780,7 +780,9 @@ export default function App() {
     function cambiarFiltros(nuevos) {
         setFiltros(nuevos);
         setFiltrosAbiertos(false);
-        irA("buscar", textoBusqueda.trim());
+        const texto = textoBusqueda.trim();
+        if (texto !== termino) recordarBusqueda(texto);
+        irA("buscar", texto);
     }
 
     // Favoritos guarda la misma forma que traen los resultados de búsqueda, no la receta

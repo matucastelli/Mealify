@@ -16,6 +16,17 @@ function datosDe(receta) {
     ].filter(Boolean);
 }
 
+// El lugar de una receta que todavía no llegó
+export function TarjetaPorLlegar() {
+    return (
+        <div className="receta-card por-venir" aria-hidden="true">
+            <div className="receta-foto"></div>
+            <div className="receta-info"><span></span><span></span></div>
+            <div className="btn-agregar-plan"></div>
+        </div>
+    );
+}
+
 // El título y la foto abren la receta. `enPlanDe(id)` dice en qué día y comida del plan ya está ("mié, almuerzo"), o ""
 export default function RecetaCard({ receta, esFavorito, cargandoDetalle, enPlanDe, onToggleFavorito, onVerReceta, onAgregarPlan }) {
     const idTitulo = useId();
