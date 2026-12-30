@@ -5,6 +5,7 @@ import { MAX_PERSONAS } from "../lib/constantes.js";
 import { getPasillosPlegados, guardarPasillosPlegados } from "../lib/storage.js";
 import { enumerar } from "../lib/textos.js";
 import AvisoFaltantes from "./AvisoFaltantes.jsx";
+import ComoFunciona from "./ComoFunciona.jsx";
 import { FranjaSinFiltrar } from "./FranjaAlergias.jsx";
 import SelectorSemana from "./SelectorSemana.jsx";
 
@@ -37,6 +38,7 @@ export default function ListaCompras({ ejemplo = false, alergias = [], oculto, s
                     <p className="compras-contador" role="status">
                         {!cargando && paraComprar.length > 0 && `${comprados} de ${paraComprar.length} comprados`}
                     </p>
+                    <ComoFunciona />
                 </div>
             </div>
             {!ejemplo && <SelectorSemana semana={semana} actual={actual} onCambiar={onCambiarSemana} onAbrirCalendario={onAbrirCalendario} onVolver={onVolver} />}

@@ -41,7 +41,7 @@ const BLOQUES = [
     },
 ];
 
-export default function Landing({ oculto, onEmpezar, onYaTengoCuenta }) {
+export default function Landing({ oculto, conSesion, onEmpezar, onYaTengoCuenta }) {
     const contenedor = useRef(null);
 
     // Los bloques entran al bajar hasta ellos
@@ -77,7 +77,7 @@ export default function Landing({ oculto, onEmpezar, onYaTengoCuenta }) {
                             <button id="btnEmpezar" className="btn-pill" onClick={onEmpezar}>
                                 Empezar ahora <i className="fa-solid fa-arrow-right" aria-hidden="true"></i>
                             </button>
-                            {cuentasPrendidas && <button className="btn-link btn-ya-cuenta" onClick={onYaTengoCuenta}>Ya tengo cuenta</button>}
+                            {cuentasPrendidas && !conSesion && <button className="btn-link btn-ya-cuenta" onClick={onYaTengoCuenta}>Ya tengo cuenta</button>}
                         </div>
                         <PlanPortada oculto={oculto} />
                     </div>

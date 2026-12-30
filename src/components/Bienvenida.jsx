@@ -4,7 +4,7 @@ import AvisoProfesional from "./AvisoProfesional.jsx";
 import CampoPerfil from "./CamposPerfil.jsx";
 import BarrasMacros, { NumeroAnimado } from "./BarrasMacros.jsx";
 import { mostrarErrores } from "../lib/errores.js";
-import { filasMacros, validarPerfil, valoresIniciales } from "../lib/macros.js";
+import { conPesoNuevo, filasMacros, validarPerfil, valoresIniciales } from "../lib/macros.js";
 
 const PASOS = [
     { titulo: "Contanos sobre vos", campos: ["sexo", "edad"] },
@@ -14,13 +14,14 @@ const PASOS = [
 
 // Se abre desde la tarjeta del plan: pide los datos del perfil en tres pasos que se deslizan de costado
 // y termina mostrando el objetivo calculado. Si se cierra antes, la tarjeta sigue ahí y no se pierde lo cargado
-export default function Bienvenida({ abierta, objetivo, onGuardar, onCerrar }) {
+export default function Bienvenida({ abierta, objetivo, ultimoPeso, onGuardar, onCerrar }) {
     const [paso, setPaso] = useState(0);
     // Paso que se va mientras entra el nuevo, y hacia dónde se mueven ("adelante" o "atras")
     const [saliente, setSaliente] = useState(null);
     const [direccion, setDireccion] = useState("adelante");
     const [terminada, setTerminada] = useState(false);
-    const [valores, setValores] = useState(() => valoresIniciales(null));
+    const [valores, setValores] = useState(() => valoresIniciales({ peso: ultimoPeso }));
+    const [pesoAnterior, setPesoAnterior] = useState(ultimoPeso);
     const [errores, setErrores] = useState({});
     const tituloPaso = useRef(null);
     const tituloFinal = useRef(null);
@@ -37,6 +38,11 @@ export default function Bienvenida({ abierta, objetivo, onGuardar, onCerrar }) {
     useEffect(() => {
         if (terminada) tituloFinal.current?.focus();
     }, [terminada]);
+
+    if (ultimoPeso !== pesoAnterior) {
+        setPesoAnterior(ultimoPeso);
+        setValores(actuales => conPesoNuevo(actuales, pesoAnterior, ultimoPeso));
+    }
 
     function cambiar(campo, valor) {
         setValores({ ...valores, [campo]: valor });

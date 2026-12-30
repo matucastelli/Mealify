@@ -1,9 +1,14 @@
 const APARTE = { target: "_blank", rel: "noopener noreferrer" };
 
-// Al pie de la portada y de cada sección
-export default function EnlacesPie() {
+// Al pie de la portada y de cada sección. En la app, `onVerPortada` lleva a la portada: quien ya la usa no pasa por ahí
+export default function EnlacesPie({ onVerPortada }) {
     return (
         <div className="footer-links">
+            {onVerPortada && (
+                <button type="button" onClick={onVerPortada}>
+                    <i className="fa-solid fa-circle-info" aria-hidden="true"></i> Qué es Mealify
+                </button>
+            )}
             <a href="https://github.com/matucastelli" {...APARTE}>
                 <i className="fa-brands fa-github" aria-hidden="true"></i> GitHub
             </a>

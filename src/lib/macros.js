@@ -217,6 +217,12 @@ export function actualizarSinTocar(valores, anterior, nuevo) {
     ));
 }
 
+// Sin perfil se puede haber cargado un peso: el formulario lo trae puesto, salvo que ya se haya escrito otro
+export function conPesoNuevo(valores, anterior, nuevo) {
+    const texto = peso => valoresIniciales({ peso }).peso;
+    return valores.peso === texto(anterior) ? { ...valores, peso: texto(nuevo) } : valores;
+}
+
 // "1,8", "2.190": números con el formato de Argentina
 export function formatearNumero(numero) {
     return numero.toLocaleString("es-AR");

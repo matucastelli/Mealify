@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import AvisoProfesional from "./AvisoProfesional.jsx";
+import ComoFunciona from "./ComoFunciona.jsx";
 import CampoPerfil, { CampoNumero } from "./CamposPerfil.jsx";
 import BarrasMacros, { NumeroAnimado } from "./BarrasMacros.jsx";
 import TarjetaAlergias from "./TarjetaAlergias.jsx";
 import TarjetaPeso from "./TarjetaPeso.jsx";
 import { enfocarError, mostrarErrores } from "../lib/errores.js";
-import { actualizarSinTocar, calcularObjetivo, filasMacros, formatearNumero, metaPara, nombreDe, validarPerfil, valoresIniciales, ACTIVIDADES, METAS, REPARTO_RECOMENDADO, RANGOS } from "../lib/macros.js";
+import { actualizarSinTocar, calcularObjetivo, conPesoNuevo, filasMacros, formatearNumero, metaPara, nombreDe, validarPerfil, valoresIniciales, ACTIVIDADES, METAS, REPARTO_RECOMENDADO, RANGOS } from "../lib/macros.js";
 
 const CAMPOS = ["sexo", "edad", "altura", "peso", "actividad", "meta"];
 
@@ -18,7 +19,7 @@ export default function MiProgreso({ oculto, perfil, objetivo, pesos, alergias, 
         requestAnimationFrame(() => document.getElementById("titulo-objetivo")?.focus());
     }
 
-    const datos = <TarjetaDatos perfil={perfil} onGuardar={perfil == null ? guardarPrimeros : onGuardar} onAviso={onAviso} />;
+    const datos = <TarjetaDatos perfil={perfil} ultimoPeso={pesos.at(-1)?.kg} onGuardar={perfil == null ? guardarPrimeros : onGuardar} onAviso={onAviso} />;
     const peso = <TarjetaPeso perfil={perfil} pesos={pesos} onCargarPeso={onCargarPeso} onBorrarPeso={onBorrarPeso} onAviso={onAviso} />;
 
     return (
@@ -27,6 +28,7 @@ export default function MiProgreso({ oculto, perfil, objetivo, pesos, alergias, 
                 <div>
                     <h2 tabIndex={-1}>Mi progreso</h2>
                     <p>Tus alergias, tu peso y tu objetivo de cada día.</p>
+                    <ComoFunciona />
                 </div>
             </div>
             <div className="progreso-grilla">
@@ -40,10 +42,12 @@ export default function MiProgreso({ oculto, perfil, objetivo, pesos, alergias, 
     );
 }
 
-function TarjetaDatos({ perfil, onGuardar, onAviso }) {
-    const [valores, setValores] = useState(() => valoresIniciales(perfil));
+// `ultimoPeso`: se puede haber cargado sin tener perfil
+function TarjetaDatos({ perfil, ultimoPeso, onGuardar, onAviso }) {
+    const [valores, setValores] = useState(() => valoresIniciales(perfil ?? { peso: ultimoPeso }));
     const [errores, setErrores] = useState({});
     const [perfilAnterior, setPerfilAnterior] = useState(perfil);
+    const [pesoAnterior, setPesoAnterior] = useState(ultimoPeso);
     const [editando, setEditando] = useState(false);
     const formulario = useRef(null);
     const botonEditar = useRef(null);
@@ -53,6 +57,10 @@ function TarjetaDatos({ perfil, onGuardar, onAviso }) {
         setPerfilAnterior(perfil);
         setValores(actualizarSinTocar(valores, perfilAnterior, perfil));
         if (perfil == null || perfilAnterior == null) setErrores({});
+    }
+    if (ultimoPeso !== pesoAnterior) {
+        setPesoAnterior(ultimoPeso);
+        if (perfil == null) setValores(actuales => conPesoNuevo(actuales, pesoAnterior, ultimoPeso));
     }
 
     function cambiar(campo, valor) {

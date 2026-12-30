@@ -123,6 +123,14 @@ await caso("alergias: se guardan solas, y sin perfil también", () => {
     assert.equal(tieneDatos(filasDesdeLocal(solas)), true);
 });
 
+await caso("un peso sin perfil se guarda y vuelve; borrar el único lo saca de la cuenta", () => {
+    const conPeso = { ...vacios(), pesos: [{ fecha: "2026-12-30", kg: 70.5 }] };
+    const filas = filasDesdeLocal(conPeso);
+    assert.deepEqual(localDesdeFilas(filas), conPeso);
+    assert.deepEqual(diferencias(filasDesdeLocal(vacios()), filas), [{ tabla: "pesos", accion: "poner", filas: [{ fecha: "2026-12-30", kg: 70.5 }] }]);
+    assert.deepEqual(diferencias(filas, filasDesdeLocal(vacios(), filas)).map(({ tabla, accion }) => [tabla, accion]), [["pesos", "sacar"]]);
+});
+
 await caso("mover una receta cambia una sola fila", () => {
     const previos = new Map([["a", 0], ["b", 1], ["c", 2], ["d", 3]]);
     const cambiadas = (ids) => asignarOrdenes(ids, previos).filter((orden, i) => orden !== previos.get(ids[i])).length;

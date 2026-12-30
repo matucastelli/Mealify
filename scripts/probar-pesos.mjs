@@ -1,5 +1,6 @@
 // Compara src/lib/pesos.js con resultados esperados a mano. Uso: node scripts/probar-pesos.mjs
 import assert from "node:assert/strict";
+import { conPesoNuevo, valoresIniciales } from "../src/lib/macros.js";
 import { agregarPeso, cambioRaro, quitarPeso, fechaDeHoy, diasEntre, formatearFecha, resumirCambio, puntosDelGrafico } from "../src/lib/pesos.js";
 
 let fallas = 0;
@@ -36,6 +37,23 @@ caso("borrar un peso", () => {
 caso("el único peso no se borra", () => {
     const uno = [{ fecha: "2026-10-12", kg: 78.5 }];
     assert.equal(quitarPeso(uno, "2026-10-12"), uno);
+});
+
+caso("sin perfil sí: nada depende de ese peso", () => {
+    assert.deepEqual(quitarPeso([{ fecha: "2026-10-12", kg: 78.5 }], "2026-10-12", false), []);
+});
+
+caso("sin meta se ve el cambio, sin decir si va bien", () => {
+    assert.deepEqual(resumirCambio([{ fecha: "2026-10-01", kg: 80 }, { fecha: "2026-10-06", kg: 79 }], null), { texto: "−1 kg en 5 días", aFavor: false });
+});
+
+caso("el formulario trae el peso cargado, sin pisar lo escrito", () => {
+    const vacio = valoresIniciales({ peso: undefined });
+    assert.deepEqual(vacio, valoresIniciales(null));
+    assert.equal(conPesoNuevo(vacio, undefined, 70.5).peso, "70,5");
+    assert.equal(conPesoNuevo({ ...vacio, peso: "68" }, undefined, 70.5).peso, "68");
+    assert.equal(conPesoNuevo({ ...vacio, edad: "30", peso: "70,5" }, 70.5, undefined).edad, "30");
+    assert.equal(conPesoNuevo({ ...vacio, peso: "70,5" }, 70.5, undefined).peso, "");
 });
 
 caso("fecha de hoy en hora local", () => {

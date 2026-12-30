@@ -4,7 +4,7 @@ import { mostrarErrores } from "../lib/errores.js";
 import { formatearNumero, validarPerfil } from "../lib/macros.js";
 import { cambioRaro, fechaDeHoy, formatearFecha } from "../lib/pesos.js";
 
-// "+ Cargar peso": arranca con el último peso y la fecha de hoy, que se puede cambiar
+// "+ Cargar peso": arranca con el último peso, si hay, y la fecha de hoy, que se puede cambiar
 export default function ModalPeso({ abierto, pesos, onGuardar, onCerrar }) {
     const campoKg = useRef(null);
     return (
@@ -17,7 +17,7 @@ export default function ModalPeso({ abierto, pesos, onGuardar, onCerrar }) {
 // Vive dentro del modal, así cada vez que se abre arranca de cero
 function FormularioPeso({ campoKg, pesos, onGuardar }) {
     const hoy = fechaDeHoy();
-    const [kg, setKg] = useState(formatearNumero(pesos[pesos.length - 1].kg));
+    const [kg, setKg] = useState(pesos.length > 0 ? formatearNumero(pesos.at(-1).kg) : "");
     const [fecha, setFecha] = useState(hoy);
     const [eligiendoFecha, setEligiendoFecha] = useState(false);
     const [errores, setErrores] = useState({});

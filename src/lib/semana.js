@@ -104,6 +104,18 @@ export function siguienteLibre(plan, { semana, dia, franja }) {
     return comidas.slice(desde + 1).find(comida => ["desayuno", "almuerzo", "cena"].includes(comida.franja) && plan[comida.dia][comida.franja].length === 0) ?? null;
 }
 
+// Hasta qué hora se propone cada comida
+const HORAS = [["desayuno", 10], ["almuerzo", 15], ["cena", 22]];
+
+// La próxima comida libre según la hora, o null si no queda ninguna esa semana. A la noche tarde, desde mañana
+export function proximaComida(planes, ahora = new Date()) {
+    const franja = HORAS.find(([, hasta]) => ahora.getHours() < hasta)?.[0];
+    const fecha = franja ? ahora : new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() + 1);
+    const comida = { semana: claveDeSemana(fecha), dia: diaDeHoy(fecha), franja: franja ?? "desayuno" };
+    const plan = planes[comida.semana];
+    return !plan || plan[comida.dia][comida.franja].length === 0 ? comida : siguienteLibre(plan, comida);
+}
+
 const TIPOS_POR_FRANJA = {
     desayuno: ["breakfast", "morning meal", "brunch"],
     almuerzo: ["lunch", "main course", "main dish"],
