@@ -12,12 +12,11 @@ const TEXTOS = {
 const PLAN = crearPlanEjemplo();
 const PLANES = {};
 const NINGUNA = new Set();
-const nada = () => {};
 
 // Lo que se ve sin cuenta en Plan y en Compras: los de verdad, con un plan ya armado. Se cambia de día, se abren
 // las recetas y se tilda la lista, sin guardar nada; para cambiar el plan pide la cuenta (`onCrearCuenta`).
 // `datos` es lo que quedó en el dispositivo de antes de las cuentas: se avisa que no se perdió
-export default function Ejemplo({ seccion, semana, diaVisible, onCambiarDia, datos, onVerReceta, onCrearCuenta, onEntrar }) {
+export default function Ejemplo({ seccion, semana, diaVisible, onCambiarDia, datos, onVerReceta, onIrAlPlan, onCompartir, onCrearCuenta, onEntrar }) {
     const [compras, setCompras] = useState({ marcadas: [], ocultas: [], faltan: [] });
     const [personas, setPersonas] = useState(1);
     const { marcadas, ocultas, faltan } = compras;
@@ -87,7 +86,9 @@ export default function Ejemplo({ seccion, semana, diaVisible, onCambiarDia, dat
                 onToggleCompra={alternar}
                 onLimpiar={() => setCompras({ ...compras, marcadas: [], ocultas: [...ocultas, ...marcadas] })}
                 onRestaurar={() => setCompras({ ...compras, marcadas: [...marcadas, ...ocultas], ocultas: [] })}
-                onIrAlPlan={nada}
+                onAgregar={pedirCuenta}
+                onCompartir={onCompartir}
+                onIrAlPlan={onIrAlPlan}
             />
         </>
     );

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { siguientePorcion, textoPorciones } from "../lib/porciones.js";
+import { numeroDePorciones, siguientePorcion, textoPorciones } from "../lib/porciones.js";
 import { registrarVentana } from "../lib/ventanas.js";
 
 // Cuántas porciones de una comida del plan come quien usa la app: una etiqueta que, al tocarla, se cambia ahí mismo por
@@ -56,7 +56,7 @@ export default function PorcionesPlan({ breve = false, porciones, aviso, nombre,
                     <div className="porciones-plan-pasos">
                         {botonPaso(-1, "−", "Menos porciones")}
                         <span aria-live="polite">
-                            <span aria-hidden="true">{porciones === 0.5 ? "½" : porciones}</span>
+                            <span aria-hidden="true">{numeroDePorciones(porciones)}</span>
                             <span className="sr-only">{textoPorciones(porciones)}</span>
                         </span>
                         {botonPaso(1, "+", "Más porciones", botonMas)}

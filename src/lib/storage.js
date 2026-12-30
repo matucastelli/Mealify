@@ -50,7 +50,7 @@ export function crearPlanVacio() {
     return Object.fromEntries(DIAS.map(dia => [dia.valor, Object.fromEntries(FRANJAS.map(franja => [franja.valor, []]))]));
 }
 
-// Acepta de medio en medio, aunque todavía no se pueda elegir 1½: puede venir de una versión más nueva
+// Acepta de medio en medio, aunque no se pueda elegir 3½: puede venir de una versión más nueva
 const esPorcionValida = (porciones) => typeof porciones === "number" && porciones >= 0.5 && porciones <= 12 && Number.isInteger(porciones * 2);
 
 // Completa lo que falte y descarta lo que esta versión no entiende. Los planes de antes tenían solo ids
@@ -226,6 +226,65 @@ export function borrarCompras(semana) {
     guardarCompras(semana, { marcadas: [], ocultas: [] });
 }
 
+/*-------- Compras: lo agregado a mano --------*/
+
+// Papel, pan: { "AAAA-MM-DD": [{ nombre, estado, orden }] }. En la lista se mezclan con los ingredientes: su clave
+// lleva este prefijo, que ningún ingrediente tiene
+const PREFIJO_PROPIO = "tuyo:";
+export const MAXIMO_NOMBRE_PROPIO = 60;
+const ESTADOS_PROPIOS = ["pendiente", "marcada", "oculta"];
+
+export const clavePropia = (nombre) => PREFIJO_PROPIO + nombre;
+export const esPropia = (clave) => clave.startsWith(PREFIJO_PROPIO);
+
+// Para comparar: "Pan" y "pan" son lo mismo
+const igualado = (nombre) => nombre.toLocaleLowerCase("es");
+
+function leerAgregados(guardados) {
+    const vistos = new Set();
+    return (Array.isArray(guardados) ? guardados : [])
+        .filter(agregado => typeof agregado?.nombre === "string" && agregado.nombre.trim() === agregado.nombre && agregado.nombre !== "" && [...agregado.nombre].length <= MAXIMO_NOMBRE_PROPIO)
+        .filter(({ nombre }) => !vistos.has(nombre) && vistos.add(nombre))
+        .map(({ nombre, estado, orden }) => ({ nombre, estado: ESTADOS_PROPIOS.includes(estado) ? estado : "pendiente", orden: Number.isFinite(orden) ? orden : 0 }))
+        .sort((a, b) => a.orden - b.orden || (a.nombre < b.nombre ? -1 : 1));
+}
+
+export function getAgregados() {
+    const guardados = Object.entries(local.leerDatos("agregadosPorSemana", {}, semanas)).map(([semana, agregados]) => [semana, leerAgregados(agregados)]);
+    return Object.fromEntries(guardados.filter(([, agregados]) => agregados.length > 0));
+}
+
+function guardarAgregados(semana, agregados) {
+    escribirDatos("agregadosPorSemana", { ...getAgregados(), [semana]: agregados });
+}
+
+// Devuelve false si ya estaba en la lista. Lo que ya se había comprado vuelve a pendientes
+export function agregarPropio(semana, texto) {
+    const nombre = [...texto.trim().replace(/\s+/g, " ")].slice(0, MAXIMO_NOMBRE_PROPIO).join("").trim();
+    if (nombre === "") return false;
+    const agregados = getAgregados()[semana] ?? [];
+    const previo = agregados.find(agregado => igualado(agregado.nombre) === igualado(nombre));
+    if (previo?.estado === "pendiente") return false;
+    if (previo) cambiarPropios(semana, [clavePropia(previo.nombre)], "pendiente");
+    else guardarAgregados(semana, [...agregados, { nombre, estado: "pendiente", orden: (agregados.at(-1)?.orden ?? -1) + 1 }]);
+    return true;
+}
+
+export function cambiarPropios(semana, claves, estado) {
+    if (claves.length === 0) return;
+    guardarAgregados(semana, (getAgregados()[semana] ?? []).map(agregado => claves.includes(clavePropia(agregado.nombre)) ? { ...agregado, estado } : agregado));
+}
+
+export function quitarPropio(semana, clave) {
+    guardarAgregados(semana, (getAgregados()[semana] ?? []).filter(({ nombre }) => clavePropia(nombre) !== clave));
+}
+
+// Para deshacer: vuelve a su lugar
+export function reponerPropio(semana, agregado) {
+    const otros = (getAgregados()[semana] ?? []).filter(({ nombre }) => nombre !== agregado.nombre);
+    guardarAgregados(semana, [...otros, agregado]);
+}
+
 // Los pasillos que cambiaron de nombre (diciembre de 2026)
 const PASILLOS_DE_ANTES = { "Frutos secos": "Nueces y semillas", "Frutas secas": "Pasas y frutas desecadas" };
 
@@ -315,6 +374,7 @@ export function leerDatosLocales() {
         favoritos: getFavoritos(),
         planes: getPlanes(),
         compras: getComprasPorSemana(),
+        agregados: getAgregados(),
         personas: getPersonas(),
         perfil: getPerfil(),
         perfilOmitido: getPerfilOmitido(),
@@ -329,10 +389,11 @@ export function hayAlgoGuardado() {
     return perfil != null || favoritos.length > 0 || pesos.length > 0 || Object.keys(planes).length > 0;
 }
 
-export function escribirDatosLocales({ favoritos, planes, compras, personas, perfil, perfilOmitido, pesos, alergias }) {
+export function escribirDatosLocales({ favoritos, planes, compras, agregados, personas, perfil, perfilOmitido, pesos, alergias }) {
     escribirDatos("favoritos", favoritos);
     guardarPlanes(planes);
     guardarComprasPorSemana(compras);
+    escribirDatos("agregadosPorSemana", agregados);
     guardarPersonas(personas);
     guardarPesos(pesos);
     guardarAlergias(alergias);
@@ -344,6 +405,6 @@ export function escribirDatosLocales({ favoritos, planes, compras, personas, per
 
 // El cache de recetas queda: no es personal
 export function borrarDatosLocales() {
-    ["favoritos", "planes", "comprasPorSemana", "plan", "comprasMarcadas", "comprasOcultas", "pasillosPlegados", "personas", "perfil", "perfilOmitido", "pesos", "alergias", "cuentaLocal"]
+    ["favoritos", "planes", "comprasPorSemana", "agregadosPorSemana", "plan", "comprasMarcadas", "comprasOcultas", "pasillosPlegados", "personas", "perfil", "perfilOmitido", "pesos", "alergias", "cuentaLocal"]
         .forEach(clave => local.borrarConDanado(clave));
 }

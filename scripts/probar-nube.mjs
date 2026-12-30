@@ -61,6 +61,7 @@ try {
         nuevos.planes[ESTA].lunes.cena = [item("2", 0.5), item("1")];
         nuevos.planes[PROXIMA].lunes.colaciones = [banana];
         nuevos.compras = { [ESTA]: { marcadas: ["pan 1\" corte"], ocultas: [] }, [PROXIMA]: { marcadas: ["huevo"], ocultas: [] } };
+        nuevos.agregados = { [ESTA]: [{ nombre: "Papel \"doble\", 4 rollos", estado: "pendiente", orden: 0 }, { nombre: "Pan", estado: "marcada", orden: 1 }] };
         nuevos.personas = 2;
         nuevos.alergias = ["mani"];
         nuevos.pesos = [{ fecha: "2026-12-27", kg: 70.5 }];
@@ -76,7 +77,7 @@ try {
         assert.deepEqual(localDesdeFilas(await compu.traer(usuarioId)), nuevos);
     });
     // Se deja vacía otra vez para lo que sigue
-    for (const tabla of ["favoritos", "plan", "compras", "pesos"]) {
+    for (const tabla of ["favoritos", "plan", "compras", "agregados", "pesos"]) {
         const filas = (await compu.traer(usuarioId))[tabla];
         if (filas.length > 0) await compu.guardar(usuarioId, { tabla, accion: "sacar", filas });
     }

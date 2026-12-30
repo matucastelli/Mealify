@@ -1,10 +1,14 @@
 import { claveIngrediente, esDeDespensa, esEspeciaConocida, nombreIngrediente, seCompra } from "./ingredientes.js";
 import { aBase, calcularCompra } from "./paquetes.js";
 import { porcionesACocinar } from "./porciones.js";
+import { rangoDeSemana } from "./semana.js";
 import { esSimple } from "./simples.js";
+import { clavePropia } from "./storage.js";
 import { PASILLOS, traducir } from "./traducciones.js";
 
 const SIN_PASILLO = "Otros";
+// Lo agregado a mano, al final de la lista
+export const PASILLO_PROPIO = "Lo tuyo";
 const PASILLO_ESPECIAS = "Spices and Seasonings";
 
 // Junta los ingredientes de todas las recetas del plan: una fila por ingrediente,
@@ -118,6 +122,25 @@ export function separarDespensa(ingredientes, { marcadas, ocultas, faltan }) {
         despensa: ingredientes.filter(enCasa).sort((a, b) => lugar(a) - lugar(b)),
         paraComprar: ingredientes.filter(ingrediente => !enCasa(ingrediente)),
     };
+}
+
+// Suma lo agregado a mano (`propios`, ver getAgregados) a la lista de las recetas: se tilda, se cuenta y se limpia igual
+export function sumarPropios({ ingredientes, marcadas, ocultas }, propios) {
+    const con = (estado) => propios.filter(propio => propio.estado === estado).map(({ nombre }) => clavePropia(nombre));
+    return {
+        ingredientes: [...ingredientes, ...propios.map(({ nombre }) => ({ clave: clavePropia(nombre), nombre, pasillo: PASILLO_PROPIO, recetas: [], esPropio: true }))],
+        marcadas: [...marcadas, ...con("marcada")],
+        ocultas: [...ocultas, ...con("oculta")],
+    };
+}
+
+// El mensaje de "Compartir": lo que falta comprar, por pasillo, con lo agregado a mano primero. Con las cantidades y sin
+// las recetas, para que sea corto. `aviso`: si falta alguna receta, quien lo recibe también tiene que saberlo
+export function textoParaCompartir(semana, pendientes, aviso = "") {
+    const grupos = agruparPorPasillo(pendientes);
+    const ordenados = [...grupos.filter(({ pasillo }) => pasillo === PASILLO_PROPIO), ...grupos.filter(({ pasillo }) => pasillo !== PASILLO_PROPIO)];
+    const renglon = ({ nombre, comprar }) => `- ${nombre.charAt(0).toUpperCase()}${nombre.slice(1)}${comprar ? `: ${comprar}` : ""}`;
+    return [`Compras · ${rangoDeSemana(semana)}`, ...ordenados.map(({ pasillo, ingredientes }) => [pasillo, ...ingredientes.map(renglon)].join("\n")), aviso].filter(Boolean).join("\n\n");
 }
 
 // Las porciones de cada receta en cada comida de la semana en que aparece: Map de id → [1, 2]

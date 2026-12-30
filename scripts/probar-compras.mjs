@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { actualizarClaves, claveIngrediente, nombreIngrediente, seCompra } from "../src/lib/ingredientes.js";
 import { esPorcionChica, PASOS_PORCIONES, porcionesACocinar, siguienteParaCocinar, siguientePorcion, textoPorciones } from "../src/lib/porciones.js";
-import { armarListaCompras, compararPasillos, porcionesEnElPlan, revisarComprados, separarDespensa } from "../src/lib/listaCompras.js";
+import { armarListaCompras, compararPasillos, porcionesEnElPlan, revisarComprados, separarDespensa, sumarPropios, textoParaCompartir } from "../src/lib/listaCompras.js";
 
 let fallas = 0;
 function caso(nombre, prueba) {
@@ -78,9 +78,10 @@ caso("subir las porciones devuelve a pendientes lo comprado, y bajarlas lo tilda
 });
 
 caso("pasos de las porciones: media y de 1 a 12", () => {
-    assert.deepEqual(PASOS_PORCIONES, [0.5, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    assert.deepEqual(PASOS_PORCIONES, [0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
     assert.equal(siguientePorcion(1, -1), 0.5);
     assert.equal(siguientePorcion(0.5, 1), 1);
+    assert.deepEqual([siguientePorcion(1, 1), siguientePorcion(2, 1), siguientePorcion(2.5, 1), siguientePorcion(4, -1), siguientePorcion(3, -1)], [1.5, 2.5, 3, 3, 2.5]);
     assert.equal(siguientePorcion(5, 1), 6);
     assert.equal(siguientePorcion(12, 1), null);
     assert.equal(siguientePorcion(0.5, -1), null);
@@ -330,6 +331,26 @@ caso("cuando se usa muy poco de un paquete, se dice", () => {
     assert.equal(usaPoco("cornstarch", 1, "tsp", "Baking"), false);
     assert.equal(usaPoco("cardamom", 1, "tsp", "Spices and Seasonings"), false);
     assert.equal(usaPoco("oyster sauce", 5, "servings"), false);
+});
+
+caso("lo agregado a mano va al final de la lista, con su estado", () => {
+    const deRecetas = { ingredientes: [{ clave: "garlic", nombre: "Ajo", pasillo: "Verdulería" }], marcadas: ["garlic"], ocultas: ["salt"] };
+    const lista = sumarPropios(deRecetas, [{ nombre: "Papel", estado: "pendiente", orden: 0 }, { nombre: "Pan", estado: "marcada", orden: 1 }, { nombre: "Velas", estado: "oculta", orden: 2 }]);
+    assert.deepEqual(lista.ingredientes.map(({ nombre, pasillo }) => [nombre, pasillo]), [["Ajo", "Verdulería"], ["Papel", "Lo tuyo"], ["Pan", "Lo tuyo"], ["Velas", "Lo tuyo"]]);
+    assert.deepEqual([lista.marcadas, lista.ocultas], [["garlic", "tuyo:Pan"], ["salt", "tuyo:Velas"]]);
+    // Nunca es de "Seguro ya tenés", ni lo que se compró de una receta con el mismo nombre
+    assert.equal(separarDespensa(lista.ingredientes, { ...lista, faltan: [] }).despensa.length, 0);
+});
+
+caso("lo que se comparte: por pasillo, lo agregado a mano primero, con cantidades y sin recetas", () => {
+    const pendientes = [
+        { nombre: "ajo", pasillo: "Verdulería", comprar: "2 cabezas", recetas: ["Pasta"] },
+        { nombre: "Cilantro", pasillo: "Verdulería", comprar: "", recetas: ["Pollo"] },
+        { nombre: "Pollo", pasillo: "Carnicería", comprar: "1,5 kg", recetas: ["Pollo"] },
+        { nombre: "papel higiénico", pasillo: "Lo tuyo", recetas: [] },
+    ];
+    assert.equal(textoParaCompartir("2026-12-28", pendientes), "Compras · 28 dic al 3 ene\n\nLo tuyo\n- Papel higiénico\n\nVerdulería\n- Ajo: 2 cabezas\n- Cilantro\n\nCarnicería\n- Pollo: 1,5 kg");
+    assert.equal(textoParaCompartir("2026-12-28", pendientes.slice(0, 1), "Faltan los ingredientes de 1 receta."), "Compras · 28 dic al 3 ene\n\nVerdulería\n- Ajo: 2 cabezas\n\nFaltan los ingredientes de 1 receta.");
 });
 
 console.log(fallas === 0 ? "\nTodo bien" : `\n${fallas} caso(s) con fallas`);

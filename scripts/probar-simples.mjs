@@ -124,7 +124,7 @@ caso("lo escrito a mano va a la cuenta y vuelve igual, sin guardarse de nuevo", 
     const vacio = () => dia();
     const plan = Object.fromEntries(["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"].map(nombre => [nombre, vacio()]));
     plan.lunes.colaciones = [banana, crearSimpleEscrito({ nombre: "Medialuna", calorias: 200 }), crearSimpleEscrito({ nombre: "Mate", calorias: null })];
-    const filas = filasDesdeLocal({ favoritos: [], planes: { "2026-12-28": plan }, compras: {}, personas: 1, perfil: null, perfilOmitido: false, pesos: [] });
+    const filas = filasDesdeLocal({ favoritos: [], planes: { "2026-12-28": plan }, compras: {}, agregados: {}, personas: 1, perfil: null, perfilOmitido: false, pesos: [] });
     assert.deepEqual(localDesdeFilas(filas).planes, { "2026-12-28": plan });
     // La base devuelve las claves en otro orden
     const traidas = { ...filas, plan: filas.plan.map(fila => ({ ...fila, simple: Object.fromEntries(Object.entries(fila.simple).reverse()) })) };

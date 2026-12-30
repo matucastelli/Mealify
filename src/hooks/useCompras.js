@@ -1,20 +1,24 @@
 import { useEffect, useRef, useState } from "react";
-import { getCompras, getComprasPorSemana, toggleCompra, pasarCompras, mostrarCompras, sacarDeFaltan, borrarCompras, guardarCompras, getPersonas, guardarPersonas } from "../lib/storage.js";
+import { getCompras, getComprasPorSemana, toggleCompra, pasarCompras, mostrarCompras, sacarDeFaltan, borrarCompras, guardarCompras, getPersonas, guardarPersonas, agregarPropio, cambiarPropios, clavePropia, esPropia, getAgregados, quitarPropio, reponerPropio } from "../lib/storage.js";
 import { revisarComprados } from "../lib/listaCompras.js";
 import { guardarEnCuenta, useDatosTraidos } from "./useSincronizacion.js";
 
 const NADA = { marcadas: [], ocultas: [] };
 const SIN_FALTAN = [];
 const SIN_COMPRAR = new Map();
+const SIN_PROPIOS = [];
 
-// Lo tildado, lo limpiado y lo que falta de lo que se suele tener en casa, de la semana que se ve
+// Lo tildado, lo limpiado, lo que falta de lo que se suele tener en casa y lo agregado a mano (`propios`), de la semana
+// que se ve. `marcadas` y `ocultas` son solo de las recetas: las de `propios` van en su `estado`
 export function useCompras(usuarioId, semana) {
     const [compras, setCompras] = useState(getComprasPorSemana);
+    const [agregados, setAgregados] = useState(getAgregados);
     const [personas, setPersonas] = useState(getPersonas);
     // Cuánto se compró de cada cosa en cada semana: { [semana]: Map de clave → { totales, comprar,
     // estado } }. Solo mientras la app está abierta, para saber qué dejó de alcanzar
     const [compradoPorSemana, setCompradoPorSemana] = useState({});
     const { marcadas, ocultas, faltan = SIN_FALTAN } = compras[semana] ?? NADA;
+    const propios = agregados[semana] ?? SIN_PROPIOS;
     const comprado = compradoPorSemana[semana] ?? SIN_COMPRAR;
     const faltaMas = [...comprado.keys()].filter(clave => !marcadas.includes(clave) && !ocultas.includes(clave));
 
@@ -27,6 +31,7 @@ export function useCompras(usuarioId, semana) {
             new Map([...anotado].filter(([clave]) => !tildada(compras[enSemana], clave) || tildada(traidas[enSemana], clave))),
         ])));
         setCompras(traidas);
+        setAgregados(getAgregados());
         setPersonas(getPersonas());
     });
 
@@ -35,6 +40,7 @@ export function useCompras(usuarioId, semana) {
 
     function actualizar() {
         setCompras(getComprasPorSemana());
+        setAgregados(getAgregados());
         guardarEnCuenta();
     }
 
@@ -46,7 +52,10 @@ export function useCompras(usuarioId, semana) {
     }
 
     function alternarCompra({ clave, esDespensa }) {
-        if (marcadas.includes(clave)) mostrarCompras(semana, [clave], esDespensa ? [clave] : []);
+        if (esPropia(clave)) {
+            const propio = propios.find(({ nombre }) => clavePropia(nombre) === clave);
+            cambiarPropios(semana, [clave], propio.estado === "marcada" ? "pendiente" : "marcada");
+        } else if (marcadas.includes(clave)) mostrarCompras(semana, [clave], esDespensa ? [clave] : []);
         else toggleCompra(semana, clave);
         olvidarComprado([clave]);
         actualizar();
@@ -64,17 +73,38 @@ export function useCompras(usuarioId, semana) {
 
     // `destino`: "marcadas" u "ocultas"
     function pasar(claves, destino, enSemana = semana) {
-        pasarCompras(enSemana, claves, destino);
+        pasarCompras(enSemana, claves.filter(clave => !esPropia(clave)), destino);
+        cambiarPropios(enSemana, claves.filter(esPropia), destino === "ocultas" ? "oculta" : "marcada");
         actualizar();
     }
 
     // Vuelven a pendientes (por ejemplo, al sumar una receta a una semana que no se está viendo)
     function mostrar(claves, enSemana, aFaltan) {
-        mostrarCompras(enSemana, claves, aFaltan);
+        mostrarCompras(enSemana, claves.filter(clave => !esPropia(clave)), aFaltan);
+        cambiarPropios(enSemana, claves.filter(esPropia), "pendiente");
         olvidarComprado(claves, enSemana);
         actualizar();
     }
 
+    // Devuelve false si ya estaba
+    function agregar(nombre) {
+        const seAgrego = agregarPropio(semana, nombre);
+        if (seAgrego) actualizar();
+        return seAgrego;
+    }
+
+    // Devuelve cómo volver a ponerlo
+    function quitar(clave) {
+        const propio = propios.find(({ nombre }) => clavePropia(nombre) === clave);
+        quitarPropio(semana, clave);
+        actualizar();
+        return () => {
+            reponerPropio(semana, propio);
+            actualizar();
+        };
+    }
+
+    // Lo agregado a mano no sale de las recetas: queda
     function borrar(enSemana) {
         borrarCompras(enSemana);
         setCompradoPorSemana(actual => ({ ...actual, [enSemana]: new Map() }));
@@ -120,7 +150,7 @@ export function useCompras(usuarioId, semana) {
         actualizar();
     };
 
-    return { marcadas, ocultas, faltan, personas, alternarCompra, anotarQueFalta, anotarQueHay, pasar, mostrar, borrar, reponer, cambiarPersonas, revisar, faltaMas, volverATildar: () => volverATildar.current() };
+    return { marcadas, ocultas, faltan, propios, personas, agregar, quitar, alternarCompra, anotarQueFalta, anotarQueHay, pasar, mostrar, borrar, reponer, cambiarPersonas, revisar, faltaMas, volverATildar: () => volverATildar.current() };
 }
 
 // Las deja como estaban: tildadas o limpiadas

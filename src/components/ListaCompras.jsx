@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useEsMovil } from "../hooks/useEsMovil.js";
-import { agruparPorPasillo, separarDespensa } from "../lib/listaCompras.js";
+import { agruparPorPasillo, PASILLO_PROPIO, separarDespensa, textoParaCompartir } from "../lib/listaCompras.js";
 import { MAX_PERSONAS } from "../lib/constantes.js";
-import { getPasillosPlegados, guardarPasillosPlegados } from "../lib/storage.js";
-import { enumerar } from "../lib/textos.js";
+import { rangoDeSemana } from "../lib/semana.js";
+import { getPasillosPlegados, guardarPasillosPlegados, MAXIMO_NOMBRE_PROPIO } from "../lib/storage.js";
 import AvisoFaltantes from "./AvisoFaltantes.jsx";
 import ComoFunciona from "./ComoFunciona.jsx";
 import { FranjaSinFiltrar } from "./FranjaAlergias.jsx";
@@ -12,16 +12,22 @@ import SelectorSemana from "./SelectorSemana.jsx";
 // Es la de la semana que se ve, la misma que en el plan.
 // `fallidas` son las recetas del plan que no se pudieron traer y `noDisponibles` las que ya no existen:
 // sus ingredientes faltan en la lista, y hay que decirlo.
-// `ingredientes` son todos los del plan. Los limpiados (`ocultas`) no se listan, pero cuentan como
+// `ingredientes` son todos los del plan y, al final, lo agregado a mano (`esPropio`). Los limpiados (`ocultas`) no se listan, pero cuentan como
 // comprados: así el avance no se pierde. `faltaMas` son los que se habían comprado y ya no alcanzan.
 // El aceite, la sal y las especias van aparte ("Seguro ya tenés") y no cuentan, salvo los de `faltan`.
 // Con `ejemplo` (sin cuenta) no se cambia de semana ni se guardan los pasillos plegados
-export default function ListaCompras({ ejemplo = false, alergias = [], oculto, semana, actual, onCambiarSemana, onAbrirCalendario, onVolver, sinRecetas, planVacio, ingredientes: todos, cargando, fallidas, noDisponibles, reintentando, onReintentar, marcadas, ocultas, faltan, faltaMas, personas, onCambiarPersonas, onMeFalta, onToggleCompra, onLimpiar, onRestaurar, onIrAlPlan }) {
+export default function ListaCompras({ ejemplo = false, alergias = [], oculto, semana, actual, onCambiarSemana, onAbrirCalendario, onVolver, sinRecetas, planVacio, ingredientes: todos, cargando, fallidas, noDisponibles, reintentando, onReintentar, marcadas, ocultas, faltan, faltaMas, personas, onCambiarPersonas, onMeFalta, onToggleCompra, onAgregar, onQuitar, onCompartir, onLimpiar, onRestaurar, onIrAlPlan }) {
     const titulo = useRef(null);
     const { despensa, paraComprar } = separarDespensa(todos, { marcadas, ocultas, faltan });
     const ingredientes = paraComprar.filter(ingrediente => !ocultas.includes(ingrediente.clave));
     const limpiados = paraComprar.length - ingredientes.length;
-    const comprados = paraComprar.length - ingredientes.filter(ingrediente => !marcadas.includes(ingrediente.clave)).length;
+
+    const pendientes = ingredientes.filter(ingrediente => !marcadas.includes(ingrediente.clave));
+    const comprados = paraComprar.length - pendientes.length;
+    const sinCargar = textoFaltantes(fallidas, "que no pudimos cargar");
+    const sinExistir = textoFaltantes(noDisponibles, noDisponibles === 1 ? "que ya no está disponible" : "que ya no están disponibles");
+    const avisoFaltan = [sinCargar, sinExistir].filter(Boolean).join(" ");
+    const hayDeRecetas = todos.some(({ esPropio }) => !esPropio);
 
     // El botón que se tocó desaparece: el foco pasa a lo que quedó en su lugar, sin mover la lista
     function usar(accion, siguiente) {
@@ -34,37 +40,43 @@ export default function ListaCompras({ ejemplo = false, alergias = [], oculto, s
             <div className="seccion-cabecera">
                 <div>
                     <h2 ref={titulo} tabIndex={-1}>Compras</h2>
-                    <p>Los ingredientes de las recetas de tu plan.</p>
-                    <p className="compras-contador" role="status">
-                        {!cargando && paraComprar.length > 0 && `${comprados} de ${paraComprar.length} comprados`}
-                    </p>
                     <ComoFunciona />
                 </div>
+                {!cargando && pendientes.length > 0 && (
+                    <button type="button" className="btn-secundario btn-compartir" onClick={() => onCompartir(textoParaCompartir(semana, pendientes, avisoFaltan))}>
+                        <i className="fa-solid fa-compartir" aria-hidden="true"></i> Compartir
+                    </button>
+                )}
             </div>
             {!ejemplo && <SelectorSemana semana={semana} actual={actual} onCambiar={onCambiarSemana} onAbrirCalendario={onAbrirCalendario} onVolver={onVolver} />}
-            {!cargando && paraComprar.length > 0 && (
-                <div className="compras-avance" aria-hidden="true">
-                    <div style={{ width: `${(comprados / paraComprar.length) * 100}%` }}></div>
+            {/* Mientras carga, cada cosa ya ocupa su lugar: así nada se corre al llegar la lista */}
+            <div className={`compras-avance ${cargando || paraComprar.length > 0 ? "" : "sin-nada"}`}>
+                <div aria-hidden="true">
+                    <div style={{ width: cargando || paraComprar.length === 0 ? 0 : `${(comprados / paraComprar.length) * 100}%` }}></div>
                 </div>
-            )}
-            {!cargando && todos.length > 0 && <FranjaSinFiltrar alergias={alergias}>Revisá la lista antes de comprar.</FranjaSinFiltrar>}
+                <p role="status">
+                    {!cargando && paraComprar.length > 0 && <>{comprados} de {paraComprar.length}<span className="sr-only"> comprados</span></>}
+                </p>
+            </div>
+            {(cargando || hayDeRecetas) && <FranjaSinFiltrar alergias={alergias}>Revisá la lista antes de comprar.</FranjaSinFiltrar>}
             <AvisoFaltantes
-                texto={reintentando ? "Volviendo a cargar tus recetas…" : textoFaltantes(fallidas, "que no pudimos cargar")}
+                texto={reintentando ? "Volviendo a cargar tus recetas…" : sinCargar}
                 reintentando={reintentando}
                 onReintentar={onReintentar}
             />
-            <AvisoFaltantes texto={textoFaltantes(noDisponibles, noDisponibles === 1 ? "que ya no está disponible" : "que ya no están disponibles")} />
-            {!cargando && ingredientes.length + despensa.length > 0 && <ParaCuantos personas={personas} onCambiar={onCambiarPersonas} />}
-            <div id="listaCompras">
+            <AvisoFaltantes texto={sinExistir} />
+            {(cargando || hayDeRecetas) && <ParaCuantos personas={personas} onCambiar={onCambiarPersonas} />}
+            <div id="listaCompras" aria-busy={cargando}>
+                {cargando && <div className="lista-compras"><div className="despensa por-llegar"></div></div>}
                 {!cargando && despensa.length > 0 && (
                     <div className="lista-compras">
                         <SeguroYaTenes ingredientes={despensa} onMeFalta={onMeFalta} alQuedarVacio={() => titulo.current.focus({ preventScroll: true })} />
                     </div>
                 )}
-                <ContenidoLista key={semana} ejemplo={ejemplo} semana={semana} actual={actual} soloDespensa={paraComprar.length === 0 && despensa.length > 0} onLimpiar={() => usar(onLimpiar, "#btnRestaurarCompras")} sinRecetas={sinRecetas} planVacio={planVacio} hayFaltantes={fallidas + noDisponibles > 0 || reintentando} ingredientes={ingredientes} cargando={cargando} marcadas={marcadas} faltaMas={faltaMas} onToggleCompra={onToggleCompra} onIrAlPlan={onIrAlPlan} />
+                <ContenidoLista key={semana} ejemplo={ejemplo} semana={semana} actual={actual} soloDespensa={paraComprar.length === 0 && despensa.length > 0} onLimpiar={() => usar(onLimpiar, "#btnRestaurarCompras")} sinRecetas={sinRecetas} planVacio={planVacio} hayFaltantes={fallidas + noDisponibles > 0 || reintentando} ingredientes={ingredientes} cargando={cargando} marcadas={marcadas} faltaMas={faltaMas} onToggleCompra={onToggleCompra} onAgregar={onAgregar} onQuitar={onQuitar} todoComprado={paraComprar.length > 0 && pendientes.length === 0} onIrAlPlan={onIrAlPlan} />
                 {!cargando && limpiados > 0 && (
                     <div className="compras-limpiados">
-                        <p>{limpiados === 1 ? "Limpiaste 1 ingrediente" : `Limpiaste ${limpiados} ingredientes`}</p>
+                        <p>{limpiados === 1 ? "Limpiaste 1 cosa" : `Limpiaste ${limpiados} cosas`}</p>
                         <button id="btnRestaurarCompras" className="btn-limpiar-compras" onClick={() => usar(onRestaurar, ".comprados summary")}>Restaurar lista</button>
                     </div>
                 )}
@@ -92,12 +104,8 @@ function ParaCuantos({ personas, onCambiar }) {
 
     return (
         <div className="para-cuantos" role="group" aria-labelledby="para-cuantos-titulo">
-            <div>
-                <p id="para-cuantos-titulo" className="para-cuantos-titulo">
-                    <i className="fa-solid fa-user-group" aria-hidden="true"></i> ¿Para cuántos comprás?
-                </p>
-                <p className="para-cuantos-ayuda">{personas === 1 ? "Con las porciones de tu plan" : "Contamos tus porciones y una más por cada persona"}</p>
-            </div>
+            <i className="fa-solid fa-user-group" aria-hidden="true"></i>
+            <p id="para-cuantos-titulo" className="para-cuantos-titulo">¿Para cuántos?</p>
             <div className="para-cuantos-pasos">
                 {botonPaso(-1, "−", "Una persona menos")}
                 <span aria-live="polite">
@@ -111,17 +119,10 @@ function ParaCuantos({ personas, onCambiar }) {
 
 // Lo simple (una banana) no va a la lista: puede haber plan y no haber nada para comprar
 function textoListaVacia(sinRecetas, planVacio) {
-    if (!sinRecetas) return "Ya limpiaste todos los ingredientes de tu plan.";
+    if (!sinRecetas) return "Las recetas de esta semana no tienen nada para comprar.";
     return planVacio
         ? "Agregá recetas a esta semana para generar su lista de compras."
         : "La lista se arma con los ingredientes de tus recetas, y esta semana todavía no tiene ninguna.";
-}
-
-const enMinuscula = (nombre) => nombre.charAt(0).toLowerCase() + nombre.slice(1);
-
-function resumirNombres(ingredientes) {
-    const nombres = ingredientes.map(({ nombre }, i) => i === 0 ? nombre : enMinuscula(nombre));
-    return nombres.length <= 5 ? enumerar(nombres) : `${nombres.slice(0, 4).join(", ")} y ${nombres.length - 4} más`;
 }
 
 // Un renglón que se abre para revisar. Lo que falta pasa a su pasillo
@@ -143,7 +144,6 @@ function SeguroYaTenes({ ingredientes, onMeFalta, alQuedarVacio }) {
                 <i className="fa-solid fa-jar" aria-hidden="true"></i>
                 <div className="despensa-texto">
                     <h3>Seguro ya tenés · {ingredientes.length}</h3>
-                    <small className="despensa-nombres">{resumirNombres(ingredientes)}</small>
                     <small className="despensa-ayuda">No se cuentan. Si te falta algo, tocalo.</small>
                 </div>
                 <span className="despensa-abrir" aria-hidden="true"></span>
@@ -172,9 +172,10 @@ function describirUso({ necesitas, comprar, usaPoco, recetas }) {
     return [cuanto, usaPoco && "Se usa muy poco: podés reemplazarlo", ...recetas].filter(Boolean).join(" · ");
 }
 
-function ContenidoLista({ ejemplo, semana, actual, soloDespensa, onLimpiar, sinRecetas, planVacio, hayFaltantes, ingredientes, cargando, marcadas, faltaMas, onToggleCompra, onIrAlPlan }) {
+function ContenidoLista({ ejemplo, semana, actual, soloDespensa, onLimpiar, sinRecetas, planVacio, hayFaltantes, ingredientes, cargando, marcadas, faltaMas, todoComprado, onToggleCompra, onAgregar, onQuitar, onIrAlPlan }) {
     // Los pasillos plegados de cada semana: { [semana]: ["Verdulería"] }
     const [plegados, setPlegados] = useState(() => ejemplo ? {} : getPasillosPlegados());
+    const [verComprados, setVerComprados] = useState(false);
     const esMovil = useEsMovil();
     // Lo recién tildado que sigue en su lugar: clave → el alto que tenía, para que la lista no se mueva
     const [recientes, setRecientes] = useState(new Map());
@@ -202,17 +203,42 @@ function ContenidoLista({ ejemplo, semana, actual, soloDespensa, onLimpiar, sinR
     const plegable = (pasillo) => ({ plegado: (plegados[semana] ?? []).includes(pasillo), onPlegar: (plegado) => plegar(pasillo, plegado) });
 
     if (cargando) {
-        return <div className="estado-vacio"><p>Cargando ingredientes...</p></div>;
+        return (
+            <div className="lista-compras lista-por-llegar">
+                <p className="sr-only" role="status">Cargando ingredientes…</p>
+                {Array.from({ length: 8 }, (_, i) => <div key={i} className="por-llegar" aria-hidden="true"></div>)}
+            </div>
+        );
     }
 
-    if (ingredientes.length === 0) {
-        // El aviso de arriba ya dice por qué no hay nada; con solo sal y aceite, no hay nada más que decir
-        if (hayFaltantes || soloDespensa) return null;
+    // Lo que se agrega aparece en su grupo, aunque estuviera plegado
+    function agregar(nombre) {
+        const seAgrego = onAgregar(nombre);
+        if (seAgrego && plegable(PASILLO_PROPIO).plegado) plegar(PASILLO_PROPIO, false);
+        return seAgrego;
+    }
+
+    function quitar(e, ingrediente) {
+        const item = e.currentTarget.closest(".item-compra");
+        const vecino = (item.nextElementSibling ?? item.previousElementSibling)?.querySelector("input");
+        onQuitar(ingrediente);
+        enfocarSiSePerdio(vecino ?? document.getElementById("campo-agregar-compra"));
+    }
+
+    const campo = <AgregarAlgoMas key="agregar" onAgregar={agregar} pideCuenta={ejemplo} />;
+
+    if (ingredientes.length === 0 && !todoComprado) {
         return (
-            <div className="estado-vacio">
-                <i className="fa-solid fa-basket-shopping icono-lista-vacia"></i>
-                <p>{textoListaVacia(sinRecetas, planVacio)}</p>
-                {sinRecetas && <button className="btn-filtro" onClick={onIrAlPlan}>Ir al plan</button>}
+            <div className="lista-compras">
+                {/* El aviso de arriba ya dice por qué no hay nada; con solo sal y aceite, no hay nada más que decir */}
+                {!hayFaltantes && !soloDespensa && (
+                    <div className="estado-vacio">
+                        <i className="fa-solid fa-basket-shopping icono-lista-vacia"></i>
+                        <p>{textoListaVacia(sinRecetas, planVacio)}</p>
+                        {sinRecetas && <button className="btn-filtro" onClick={onIrAlPlan}>Ir al plan</button>}
+                    </div>
+                )}
+                {campo}
             </div>
         );
     }
@@ -234,12 +260,23 @@ function ContenidoLista({ ejemplo, semana, actual, soloDespensa, onLimpiar, sinR
     const estaMarcado = ingrediente => marcadas.includes(ingrediente.clave);
     const esReciente = ingrediente => estaMarcado(ingrediente) && recientes.has(ingrediente.clave);
     const lista = (items) => items.map(ingrediente => (
-        <ItemCompra key={ingrediente.clave} ingrediente={ingrediente} marcado={estaMarcado(ingrediente)} altoReciente={esReciente(ingrediente) ? recientes.get(ingrediente.clave) : null} faltaMas={faltaMas.includes(ingrediente.clave)} onAlternar={alternar} />
+        <ItemCompra key={ingrediente.clave} ingrediente={ingrediente} marcado={estaMarcado(ingrediente)} altoReciente={esReciente(ingrediente) ? recientes.get(ingrediente.clave) : null} faltaMas={faltaMas.includes(ingrediente.clave)} onAlternar={alternar} onQuitar={quitar} />
     ));
     const comprados = ingredientes.filter(ingrediente => estaMarcado(ingrediente) && !esReciente(ingrediente));
+    // Lo último que se tildó en el celular todavía se puede deshacer en su lugar. Si faltan recetas, no se sabe
+    const listo = todoComprado && comprados.length === ingredientes.length && !hayFaltantes;
+    const verDeNuevo = { plegado: !verComprados, onPlegar: (plegado) => setVerComprados(!plegado) };
 
     return (
         <div className="lista-compras">
+            {listo && (
+                <div key="listo" className="compras-listo">
+                    <i className="fa-solid fa-circle-check" aria-hidden="true"></i>
+                    <h3>¡Listo!</h3>
+                    <p>{sinRecetas ? "Compraste todo lo de tu lista." : `Tenés todo para ${semana === actual ? "esta semana" : `la semana del ${rangoDeSemana(semana)}`}.`}</p>
+                    <button type="button" className="btn-principal" onClick={onIrAlPlan}>Ver mi plan</button>
+                </div>
+            )}
             {agruparPorPasillo(ingredientes).map(grupo => {
                 const enSuLugar = grupo.ingredientes.filter(ingrediente => !estaMarcado(ingrediente) || esReciente(ingrediente));
                 const total = grupo.ingredientes.length;
@@ -249,13 +286,49 @@ function ContenidoLista({ ejemplo, semana, actual, soloDespensa, onLimpiar, sinR
                     </GrupoCompras>
                 );
             })}
+            {!listo && campo}
             {comprados.length > 0 && (
-                <GrupoCompras key="comprados" {...plegable("Ya comprados")} titulo="Ya comprados" contador={comprados.length} clase="comprados">
+                <GrupoCompras key={listo ? "comprados-listo" : "comprados"} {...(listo ? verDeNuevo : plegable("Ya comprados"))} titulo="Ya comprados" contador={comprados.length} clase="comprados">
                     <button id="btnLimpiarCompras" className="btn-limpiar-compras" onClick={onLimpiar}>Limpiar marcados</button>
                     {lista(comprados)}
                 </GrupoCompras>
             )}
+            {listo && campo}
         </div>
+    );
+}
+
+// Papel, pan: lo que no sale de las recetas. Si no se agregó (ya estaba o, con `pideCuenta`, falta entrar), lo escrito queda
+function AgregarAlgoMas({ onAgregar, pideCuenta }) {
+    const [texto, setTexto] = useState("");
+    const [error, setError] = useState("");
+    const campo = useRef(null);
+
+    function sumar(e) {
+        e.preventDefault();
+        const nombre = texto.trim();
+        if (!nombre) {
+            campo.current.focus();
+        } else if (onAgregar(nombre)) {
+            setTexto("");
+            setError("");
+            // Lo agregado empuja el campo: sigue a la vista, para sumar otra cosa
+            requestAnimationFrame(() => {
+                campo.current?.focus({ preventScroll: true });
+                campo.current?.scrollIntoView({ block: "nearest" });
+            });
+        } else if (!pideCuenta) {
+            setError(`“${nombre}” ya está en tu lista.`);
+            campo.current.focus();
+        }
+    }
+
+    return (
+        <form className="agregar-compra" onSubmit={sumar}>
+            <input ref={campo} id="campo-agregar-compra" type="text" aria-label="Agregar algo más a la lista" placeholder="Agregar algo más" maxLength={MAXIMO_NOMBRE_PROPIO} autoComplete="off" enterKeyHint="done" aria-invalid={error !== ""} aria-describedby="error-agregar-compra" value={texto} onChange={(e) => { setTexto(e.target.value); setError(""); }} />
+            <button type="submit" className="btn-secundario">Sumar</button>
+            <p id="error-agregar-compra" className="mensaje-error" role="alert">{error}</p>
+        </form>
     );
 }
 
@@ -282,12 +355,15 @@ function GrupoCompras({ titulo, contador, clase = "", plegado, onPlegar, childre
     );
 }
 
-// `altoReciente`: recién se tildó y sigue en su lugar. "Deshacer" es parte del renglón: tocarlo lo destilda
-function ItemCompra({ ingrediente, marcado, altoReciente, faltaMas, onAlternar }) {
-    const detalle = describirUso(ingrediente);
+// `altoReciente`: recién se tildó y sigue en su lugar. "Deshacer" es parte del renglón: tocarlo lo destilda.
+// Lo agregado a mano (`esPropio`) lleva además la × para quitarlo, fuera de la etiqueta
+function ItemCompra({ ingrediente, marcado, altoReciente, faltaMas, onAlternar, onQuitar }) {
+    const { esPropio } = ingrediente;
+    const detalle = !esPropio && describirUso(ingrediente);
+    const renglon = { className: `item-compra ${marcado ? "comprado" : ""} ${altoReciente ? "reciente" : ""}`, style: altoReciente ? { minHeight: altoReciente } : undefined };
 
-    return (
-        <label className={`item-compra ${marcado ? "comprado" : ""} ${altoReciente ? "reciente" : ""}`} style={altoReciente ? { minHeight: altoReciente } : undefined}>
+    const etiqueta = (
+        <label {...(esPropio ? { className: "item-compra-etiqueta" } : renglon)}>
             <input
                 type="checkbox"
                 className="check-compra"
@@ -301,5 +377,16 @@ function ItemCompra({ ingrediente, marcado, altoReciente, faltaMas, onAlternar }
             </span>
             {altoReciente ? <span className="item-compra-deshacer" aria-hidden="true">Deshacer</span> : ingrediente.comprar && <strong>{ingrediente.comprar}</strong>}
         </label>
+    );
+    if (!esPropio) return etiqueta;
+    return (
+        <div {...renglon}>
+            {etiqueta}
+            {!altoReciente && (
+                <button type="button" className="item-compra-quitar" aria-label={`Quitar ${ingrediente.nombre}`} onClick={(e) => onQuitar(e, ingrediente)}>
+                    <i className="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+            )}
+        </div>
     );
 }

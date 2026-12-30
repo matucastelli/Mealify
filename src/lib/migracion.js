@@ -1,6 +1,6 @@
 // Al entrar en un dispositivo que ya tenía datos de antes de la cuenta: se suben, se pregunta
-// con qué plan seguir, o se cargan los de la cuenta. Los favoritos, las alergias y las semanas que la
-// cuenta no tiene siempre se suman. Nada del dispositivo se reemplaza hasta que la cuenta confirmó el guardado.
+// con qué plan seguir, o se cargan los de la cuenta. Los favoritos, las alergias, lo agregado a mano
+// en Compras y las semanas que la cuenta no tiene siempre se suman. Nada del dispositivo se reemplaza hasta que la cuenta confirmó el guardado.
 import { ordenarAlergias } from "./alergias.js";
 import { DIAS } from "./constantes.js";
 import { aplicarCambio, diferencias, filasDesdeLocal, localDesdeFilas, tieneDatos } from "./datosCuenta.js";
@@ -44,12 +44,14 @@ function compararSemanas(dispositivo, cuenta) {
 function cambiosQueSuman(dispositivo, cuenta) {
     const { soloDispositivo } = compararSemanas(dispositivo, cuenta);
     const [deAca, deLaCuenta] = [dispositivo, cuenta].map(({ perfiles: [perfil] }) => perfil.alergias);
+    const agregadosEnLaCuenta = new Set(cuenta.agregados.map(({ semana, nombre }) => `${semana}|${nombre}`));
     const faltaAlguna = deAca.some(alergia => !deLaCuenta.includes(alergia));
     return [
         { tabla: "perfiles", filas: faltaAlguna ? [{ alergias: ordenarAlergias([...deLaCuenta, ...deAca]) }] : [] },
         { tabla: "favoritos", filas: favoritosNuevos(dispositivo, cuenta) },
         { tabla: "plan", filas: deSemanas(dispositivo.plan, soloDispositivo) },
         { tabla: "compras", filas: deSemanas(dispositivo.compras, soloDispositivo) },
+        { tabla: "agregados", filas: dispositivo.agregados.filter(({ semana, nombre }) => !agregadosEnLaCuenta.has(`${semana}|${nombre}`)) },
     ].filter(({ filas }) => filas.length > 0).map(cambio => ({ ...cambio, accion: "poner" }));
 }
 
