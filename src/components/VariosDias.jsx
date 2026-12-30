@@ -1,5 +1,5 @@
 import { DIAS, FRANJAS } from "../lib/constantes.js";
-import { fechasDeLaSemana } from "../lib/semana.js";
+import { etiquetaDeDia, fechasDeLaSemana } from "../lib/semana.js";
 import OpcionFiltro from "./OpcionFiltro.jsx";
 
 const ATAJOS = [
@@ -48,7 +48,7 @@ export default function VariosDias({ id, plan, semana, franja, elegidos, onCambi
                         <label key={valor} className={elegido ? "elegida" : yaEsta ? "ya-esta" : ""}>
                             <input
                                 type="checkbox"
-                                aria-label={`${nombre} ${fecha.getDate()}${yaEsta ? ", ya está" : ""}`}
+                                aria-label={`${etiquetaDeDia({ nombre, fecha })}${yaEsta ? ", ya está" : ""}`}
                                 checked={elegido}
                                 disabled={yaEsta}
                                 onChange={() => alternar(valor)}

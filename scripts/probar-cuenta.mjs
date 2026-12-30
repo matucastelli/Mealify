@@ -239,6 +239,16 @@ await caso("más de 1.000 filas llegan todas", async () => {
     assert.deepEqual(cliente.pedidos.filter(([tabla]) => tabla === "plan").map(([, a]) => a), [0, 1000, 2000]);
 });
 
+await caso("sin respuesta o con una falla del servidor se espera; un rechazo no se reintenta", async () => {
+    const conStatus = (status) => {
+        const consulta = { delete: () => consulta, eq: () => consulta, in: () => consulta, upsert: () => consulta, abortSignal: async () => ({ data: null, error: { message: "x", code: "x" }, status }) };
+        const [cambio] = diferencias(filasDesdeLocal(vacios()), filasDesdeLocal({ ...vacios(), favoritos: [receta(10)] }));
+        return crearNube({ from: () => consulta }).guardar("ana", cambio).then(() => assert.fail(), error => Boolean(error.sinConexion));
+    };
+    assert.deepEqual(await Promise.all([0, 429, 500, 503].map(conStatus)), [true, true, true, true]);
+    assert.deepEqual(await Promise.all([400, 401, 403, 409].map(conStatus)), [false, false, false, false]);
+});
+
 await caso("agregar una receta y mover otra a la vez no le borra las porciones a la que se movió", async () => {
     const antes = filasDesdeLocal(completos());
     const datos = completos();
@@ -262,7 +272,7 @@ function crearCuenta(datos = vacios()) {
         filas: filasDesdeLocal(datos), guardados: [], sinRed: false, demora: null,
         async paso() {
             await (cuenta.demora ?? Promise.resolve());
-            if (cuenta.sinRed) throw new Error("sin red");
+            if (cuenta.sinRed) throw Object.assign(new Error("sin red"), { sinConexion: true });
         },
         async traer() {
             await cuenta.paso();
@@ -293,10 +303,11 @@ function crearCuenta(datos = vacios()) {
     return cuenta;
 }
 
-function crearDispositivo(nube, datos = vacios(), dueno = null) {
-    const d = { datos: clonar(datos), dueno, traidos: 0, avisos: 0 };
-    const copia = { leer: () => clonar(d.datos), escribir: nuevos => { d.datos = clonar(nuevos); }, dueno: () => d.dueno, cambiarDueno: id => { d.dueno = id; }, danada: () => false };
-    d.sinc = crearSincronizador({ nube, copia, alTraer: () => d.traidos++, alFallar: () => d.avisos++ });
+// `base`: lo que quedó anotado la última vez, si faltaba mandar algo
+function crearDispositivo(nube, datos = vacios(), dueno = null, base = null) {
+    const d = { datos: clonar(datos), dueno, base: clonar(base), danada: false, esperando: false, traidos: 0, avisos: 0 };
+    const copia = { leer: () => clonar(d.datos), escribir: nuevos => { d.datos = clonar(nuevos); }, dueno: () => d.dueno, cambiarDueno: id => { d.dueno = id; }, danada: () => d.danada, leerBase: () => clonar(d.base), anotarBase: base => { d.base = clonar(base); } };
+    d.sinc = crearSincronizador({ nube, copia, alTraer: () => d.traidos++, alFallar: () => d.avisos++, alEsperar: si => { d.esperando = si; } });
     d.subidas = 0;
     d.fallasMigracion = 0;
     d.pregunta = null;
@@ -362,7 +373,26 @@ await caso("muchos cambios seguidos llegan completos y en orden", async () => {
     assert.deepEqual(cuenta.datos(), d.datos);
 });
 
-await caso("sin conexión: el cambio vuelve atrás y avisa una sola vez", async () => {
+await caso("si la cuenta rechaza un cambio, vuelve atrás y avisa una sola vez", async () => {
+    const cuenta = crearCuenta(completos());
+    const d = crearDispositivo(cuenta);
+    d.sinc.conectar("ana");
+    await d.sinc.terminar();
+    cuenta.rechazar = "favoritos";
+    d.cambiar(datos => { datos.favoritos = []; });
+    assert.equal(await d.sinc.terminar(), false);
+    assert.deepEqual(d.datos, completos());
+    assert.equal(d.avisos, 1);
+    assert.equal(d.base, null);
+    assert.equal(d.esperando, false);
+    // Se puede repetir
+    cuenta.rechazar = null;
+    d.cambiar(datos => { datos.favoritos = []; });
+    assert.equal(await d.sinc.terminar(), true);
+    assert.deepEqual(cuenta.datos().favoritos, []);
+});
+
+await caso("sin conexión: los cambios quedan y se mandan cuando vuelve", async () => {
     const cuenta = crearCuenta(completos());
     const d = crearDispositivo(cuenta);
     d.sinc.conectar("ana");
@@ -370,27 +400,110 @@ await caso("sin conexión: el cambio vuelve atrás y avisa una sola vez", async 
     cuenta.sinRed = true;
     d.cambiar(datos => { datos.favoritos = []; });
     assert.equal(await d.sinc.terminar(), false);
-    assert.deepEqual(d.datos, completos());
-    assert.equal(d.avisos, 1);
-    // Vuelve la conexión y se puede repetir
+    d.cambiar(datos => { datos.personas = 5; });
+    await d.sinc.terminar();
+    assert.deepEqual(d.datos, { ...completos(), favoritos: [], personas: 5 });
+    assert.deepEqual([d.avisos, d.esperando, d.sinc.faltaMandar()], [0, true, true]);
+    assert.deepEqual(cuenta.datos(), completos());
     cuenta.sinRed = false;
-    d.cambiar(datos => { datos.favoritos = []; });
+    d.sinc.refrescar();
     assert.equal(await d.sinc.terminar(), true);
-    assert.deepEqual(cuenta.datos().favoritos, []);
+    assert.deepEqual(cuenta.datos(), { ...completos(), favoritos: [], personas: 5 });
+    assert.deepEqual([d.datos.personas, d.esperando, d.sinc.faltaMandar(), d.base], [5, false, false, null]);
 });
 
-await caso("abrir sin conexión muestra la copia, sin aviso", async () => {
+await caso("sin conexión y se cierra la app: al abrirla se manda lo que faltaba, sin pisar lo de otro dispositivo", async () => {
+    const cuenta = crearCuenta(completos());
+    const antes = crearDispositivo(cuenta);
+    antes.sinc.conectar("ana");
+    await antes.sinc.terminar();
+    cuenta.sinRed = true;
+    antes.cambiar(datos => { datos.planes[ESTA].martes.cena.push(item("99", 2)); datos.favoritos.shift(); });
+    // Se cierra antes de saber que no llegó
+    const guardado = clonar([antes.datos, antes.base]);
+
+    // Se abre otra vez sin conexión, se cambia algo más y se vuelve a cerrar
+    const enElMedio = crearDispositivo(cuenta, guardado[0], "ana", guardado[1]);
+    enElMedio.sinc.conectar("ana");
+    await enElMedio.sinc.terminar();
+    assert.deepEqual([enElMedio.datos, enElMedio.sinc.faltaMandar()], [guardado[0], true]);
+    enElMedio.cambiar(datos => { datos.compras[ESTA].marcadas.push("ajo"); });
+    await enElMedio.sinc.terminar();
+
+    // Mientras tanto, en otro dispositivo
+    cuenta.sinRed = false;
+    const otro = crearDispositivo(cuenta);
+    otro.sinc.conectar("ana");
+    await otro.sinc.terminar();
+    otro.cambiar(datos => { datos.personas = 7; datos.favoritos.push(receta(60)); });
+    await otro.sinc.terminar();
+
+    const d = crearDispositivo(cuenta, enElMedio.datos, "ana", enElMedio.base);
+    d.sinc.conectar("ana");
+    await d.sinc.terminar();
+    assert.deepEqual(d.datos, cuenta.datos());
+    assert.deepEqual(d.datos.favoritos.map(f => f.id), [10, 20, 60]);
+    assert.deepEqual(d.datos.planes[ESTA].martes.cena, [item("99", 2)]);
+    assert.deepEqual(d.datos.compras[ESTA].marcadas, ["ajo", "huevo", "pollo, sin piel"]);
+    assert.equal(d.datos.personas, 7);
+    assert.deepEqual([d.base, d.esperando, d.avisos], [null, false, 0]);
+});
+
+await caso("se corta en el medio de un guardado: se manda lo que falta", async () => {
+    const cuenta = crearCuenta(completos());
+    const d = crearDispositivo(cuenta);
+    d.sinc.conectar("ana");
+    await d.sinc.terminar();
+    const guardar = cuenta.guardar;
+    cuenta.guardar = async (...datos) => { await guardar(...datos); cuenta.sinRed = true; };
+    d.cambiar(datos => { datos.favoritos.push(receta(40)); datos.pesos.pop(); datos.perfil.peso = 80; datos.personas = 2; });
+    assert.equal(await d.sinc.terminar(), false);
+    assert.equal(cuenta.guardados.length, 1);
+    cuenta.guardar = guardar;
+    cuenta.sinRed = false;
+    d.sinc.refrescar();
+    assert.equal(await d.sinc.terminar(), true);
+    assert.deepEqual(cuenta.datos(), d.datos);
+    assert.deepEqual([d.datos.favoritos.length, d.datos.pesos.length, d.datos.personas], [4, 1, 2]);
+});
+
+await caso("lo anotado no se usa si es de otra cuenta, si la copia está dañada o si no sirve", async () => {
+    const vieja = { usuarioId: "ana", filas: filasDesdeLocal(completos()) };
+    for (const [base, danada] of [[{ ...vieja, usuarioId: "beto" }, false], [vieja, true], [{ usuarioId: "ana", filas: { plan: 3 } }, false], [{ usuarioId: "ana" }, false]]) {
+        const cuenta = crearCuenta(completos());
+        const d = crearDispositivo(cuenta, vacios(), "ana", base);
+        d.danada = danada;
+        d.sinc.conectar("ana");
+        await d.sinc.terminar();
+        assert.deepEqual(cuenta.datos(), completos());
+        assert.deepEqual(d.datos, completos());
+    }
+    // Anotada por una versión que no tenía una tabla
+    const { agregados, ...sinAgregados } = filasDesdeLocal(completos());
+    const cuenta = crearCuenta(completos());
+    const d = crearDispositivo(cuenta, { ...completos(), personas: 4 }, "ana", { usuarioId: "ana", filas: sinAgregados });
+    d.sinc.conectar("ana");
+    await d.sinc.terminar();
+    assert.deepEqual(cuenta.datos(), { ...completos(), personas: 4 });
+    assert.equal(agregados.length, 2);
+});
+
+await caso("abrir sin conexión muestra la copia, y lo que se cambia se manda después", async () => {
     const cuenta = crearCuenta(completos());
     cuenta.sinRed = true;
     const d = crearDispositivo(cuenta, completos(), "ana");
     d.sinc.conectar("ana");
-    await d.sinc.terminar();
+    assert.equal(await d.sinc.terminar(), true);
     assert.deepEqual(d.datos, completos());
-    assert.equal(d.avisos, 0);
+    assert.deepEqual([d.avisos, d.esperando, d.sinc.faltaMandar()], [0, true, false]);
     d.cambiar(datos => { datos.personas = 8; });
     await d.sinc.terminar();
-    assert.equal(d.datos.personas, 3);
-    assert.equal(d.avisos, 1);
+    assert.equal(d.datos.personas, 8);
+    cuenta.sinRed = false;
+    d.sinc.refrescar();
+    await d.sinc.terminar();
+    assert.deepEqual(cuenta.datos(), { ...completos(), personas: 8 });
+    assert.deepEqual([d.avisos, d.esperando], [0, false]);
 });
 
 await caso("si se guarda solo una parte, queda como la cuenta", async () => {
@@ -597,7 +710,7 @@ await caso("lo guardado en el dispositivo, en palabras", () => {
 await caso("avisa que la cuenta cargó recién cuando llegó, y una vez por conexión", async () => {
     const cuenta = crearCuenta(completos());
     const cargas = [];
-    const copia = { leer: () => copia.datos, escribir: datos => { copia.datos = datos; }, dueno: () => copia.de, cambiarDueno: id => { copia.de = id; }, danada: () => false, datos: vacios(), de: null };
+    const copia = { leer: () => copia.datos, escribir: datos => { copia.datos = datos; }, dueno: () => copia.de, cambiarDueno: id => { copia.de = id; }, danada: () => false, leerBase: () => null, anotarBase: () => {}, datos: vacios(), de: null };
     const sinc = crearSincronizador({
         nube: cuenta, copia, alTraer() {}, alFallar() {},
         // Al avisar, la copia ya tiene el perfil: si no, se ofrecería la bienvenida de más

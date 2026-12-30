@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { supabase } from "../lib/supabase.js";
+import { cuentasPrendidas, obtenerSupabase } from "../lib/supabase.js";
 import { estaDanada, olvidarDanados } from "../lib/almacen.js";
-import { crearNube } from "../lib/nube.js";
+import { crearNube, errorSinConexion } from "../lib/nube.js";
 import { crearSincronizador } from "../lib/sincronizar.js";
 import { crearMigrador } from "../lib/migracion.js";
 import { filasDesdeLocal, tieneDatos } from "../lib/datosCuenta.js";
-import { borrarDatosLocales, cambiarCuentaLocal, escribirDatosLocales, getCuentaLocal, leerDatosLocales } from "../lib/storage.js";
+import { anotarBaseCuenta, borrarDatosLocales, cambiarCuentaLocal, escribirDatosLocales, getBaseCuenta, getCuentaLocal, leerDatosLocales } from "../lib/storage.js";
 
 // Funciones que vuelven a leer la copia de localStorage cuando llega algo de la cuenta
 const lectores = new Set();
@@ -14,8 +14,24 @@ const releerTodo = () => lectores.forEach(releer => releer());
 let mostrarAviso = () => {};
 let mostrarPregunta = () => {};
 let anotarCarga = () => {};
+let anotarEspera = () => {};
 
-const nube = supabase == null ? null : crearNube(supabase);
+// Cada cuánto se vuelve a probar si se cortó: con mala señal el navegador no avisa cuando vuelve
+const ESPERA_REINTENTAR_MS = 20000;
+
+// Cada pedido espera a que esté la librería y la sesión renovada: sin ella iría como si no hubiera cuenta, y se
+// rechazaría
+const conSesion = (accion) => async (...datos) => {
+    if (!navigator.onLine) throw errorSinConexion();
+    const cliente = await obtenerSupabase();
+    const { data } = await cliente.auth.getSession();
+    if (data.session == null) throw errorSinConexion();
+    return crearNube(cliente)[accion](...datos);
+};
+
+const nube = cuentasPrendidas
+    ? Object.fromEntries(["traer", "guardar", "importar", "reemplazarPlan"].map(accion => [accion, conSesion(accion)]))
+    : null;
 const copia = {
     leer: leerDatosLocales,
     escribir: escribirDatosLocales,
@@ -23,6 +39,8 @@ const copia = {
     // Se llama cuando la copia ya tiene lo de la cuenta: lo dañado quedó reemplazado
     cambiarDueno: (usuarioId) => { olvidarDanados(); cambiarCuentaLocal(usuarioId); },
     danada: estaDanada,
+    leerBase: getBaseCuenta,
+    anotarBase: anotarBaseCuenta,
 };
 
 // null con las cuentas apagadas: la app queda solo con localStorage
@@ -32,6 +50,7 @@ const sincronizador = nube == null ? null : crearSincronizador({
     alTraer: releerTodo,
     alFallar: () => mostrarAviso({ texto: "No pudimos guardar el cambio. Probá de nuevo." }),
     alCargar: usuarioId => anotarCarga(usuarioId),
+    alEsperar: si => anotarEspera(si),
 });
 
 const migrador = nube == null ? null : crearMigrador({
@@ -55,6 +74,11 @@ export function guardarEnCuenta() {
 // Devuelve false si quedó algo sin guardar
 export async function terminarDeGuardar() {
     return await sincronizador?.terminar() ?? true;
+}
+
+// Si hay cambios que esperan la conexión: al cerrar sesión se perderían
+export function haySinSubir() {
+    return sincronizador?.faltaMandar() ?? false;
 }
 
 // `releer` se anota una sola vez: si se sacara y se volviera a anotar en cada dibujo, al cerrar
@@ -103,16 +127,19 @@ function elegirConexion(estado, usuarioId) {
 
 // Conecta la copia local con la cuenta y la actualiza al volver a la app. `migracion` es lo que
 // hay que preguntar al entrar con datos en el dispositivo y en la cuenta, o null. `cargada` dice
-// si ya llegó lo de la cuenta: antes, que falte algo no significa que la cuenta no lo tenga
+// si ya llegó lo de la cuenta: antes, que falte algo no significa que la cuenta no lo tenga. `esperando`: no se
+// pudo hablar con la cuenta y se vuelve a probar
 export function useSincronizacion({ estado, usuario }, onAviso) {
     const usuarioId = usuario?.id;
     const [migracion, setMigracion] = useState(null);
     const [cuentaCargada, setCuentaCargada] = useState(null);
+    const [esperando, setEsperando] = useState(false);
 
     useEffect(() => {
         mostrarAviso = onAviso;
         mostrarPregunta = setMigracion;
         anotarCarga = setCuentaCargada;
+        anotarEspera = setEsperando;
     });
 
     useEffect(() => {
@@ -144,6 +171,12 @@ export function useSincronizacion({ estado, usuario }, onAviso) {
         };
     }, []);
 
+    useEffect(() => {
+        if (!esperando) return;
+        const temporizador = setInterval(() => sincronizador.refrescar(), ESPERA_REINTENTAR_MS);
+        return () => clearInterval(temporizador);
+    }, [esperando]);
+
     const cargada = usuarioId != null && cuentaCargada === usuarioId;
-    return { migracion, cargada, elegirPlan: plan => migrador.elegir(plan) };
+    return { migracion, cargada, esperando, elegirPlan: plan => migrador.elegir(plan) };
 }

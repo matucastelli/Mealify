@@ -35,6 +35,14 @@ const PERFIL_VACIO = {
 
 const FILAS_VACIAS = { perfiles: [PERFIL_VACIO], favoritos: [], plan: [], compras: [], agregados: [], pesos: [] };
 
+// Filas anotadas en el dispositivo, quizás por una versión anterior de la app a la que le falta una tabla. null si no sirven
+export function repararFilas(filas) {
+    if (typeof filas !== "object" || filas == null) return null;
+    const completas = { ...FILAS_VACIAS, ...filas };
+    const sirven = Object.keys(FILAS_VACIAS).every(tabla => Array.isArray(completas[tabla])) && completas.perfiles.length === 1;
+    return sirven ? { ...completas, perfiles: [{ ...PERFIL_VACIO, ...completas.perfiles[0] }] } : null;
+}
+
 const iguales = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const claveDe = (tabla, fila) => JSON.stringify(TABLAS[tabla].clave.map(columna => fila[columna]));
 const elegir = (objeto, campos) => Object.fromEntries(campos.filter(campo => objeto[campo] !== undefined).map(campo => [campo, objeto[campo]]));

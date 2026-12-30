@@ -4,6 +4,13 @@ import App from "./App.jsx";
 import LimiteDeError from "./components/LimiteDeError.jsx";
 import "../style.css";
 
+// Para abrir sin internet (ver sin-conexion.js). Después de cargar, para no demorar lo que se ve
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => {});
+    });
+}
+
 createRoot(document.getElementById("root")).render(
     <StrictMode>
         <LimiteDeError>
