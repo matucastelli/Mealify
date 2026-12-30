@@ -4,6 +4,7 @@ import { claveDeSemana, comidaEnFrase } from "../lib/semana.js";
 import { mostrarErrores } from "../lib/errores.js";
 import { formatearNumero } from "../lib/macros.js";
 import { MAXIMO_NOMBRE, buscarSimples, crearSimple, crearSimpleEscrito, validarSimple } from "../lib/simples.js";
+import { FranjaSinFiltrar } from "./FranjaAlergias.jsx";
 import Modal from "./Modal.jsx";
 
 const conMayuscula = (texto) => texto.charAt(0).toUpperCase() + texto.slice(1);
@@ -11,7 +12,7 @@ const conMayuscula = (texto) => texto.charAt(0).toUpperCase() + texto.slice(1);
 // "+ Agregar" de desayuno, merienda y colaciones, y "Cargar algo simple" de las otras comidas: elegir de una
 // lista con sus calorías o, si no está, escribirla. `onElegir` recibe el item y devuelve false si ya
 // estaba en esa comida
-export default function ModalSimple({ destino, onElegir, onElegirReceta, onCerrar }) {
+export default function ModalSimple({ destino, alergias, onElegir, onElegirReceta, onCerrar }) {
     const [texto, setTexto] = useState("");
     const [escribiendo, setEscribiendo] = useState(false);
     const [repetida, setRepetida] = useState("");
@@ -32,6 +33,7 @@ export default function ModalSimple({ destino, onElegir, onElegirReceta, onCerra
     return (
         <Modal id="modal-simple" abierto onCerrar={onCerrar} idTitulo="titulo-modal-simple" idBotonCerrar="btnCerrarSimple">
             <h3 id="titulo-modal-simple">{destino.franja === "colaciones" ? "Agregar colación" : `Agregar al ${comida}`}</h3>
+            {!escribiendo && <FranjaSinFiltrar alergias={alergias}>Fijate qué tiene cada comida.</FranjaSinFiltrar>}
             {escribiendo ? (
                 <FormularioSimple
                     // Lo que se buscó y no estaba ya queda escrito

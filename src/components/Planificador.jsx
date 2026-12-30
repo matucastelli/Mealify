@@ -8,6 +8,7 @@ import { esPorcionChica } from "../lib/porciones.js";
 import { enumerar } from "../lib/textos.js";
 import { estadoDelDia, formatearNumero, macrosDelDia, promedioSemanal } from "../lib/macros.js";
 import AvisoFaltantes from "./AvisoFaltantes.jsx";
+import { FranjaSinFiltrar } from "./FranjaAlergias.jsx";
 import ImagenReceta from "./ImagenReceta.jsx";
 import PorcionesPlan from "./PorcionesPlan.jsx";
 import { PuntoRecetas } from "./ModalCalendario.jsx";
@@ -31,7 +32,7 @@ const NOMBRES_MACROS = [
 // `personas` son para cuántas se cocina: con más de una, se avisa si a los demás les toca más de una porción.
 // `ofertaObjetivo` ({ onCalcular, onOmitir }) está mientras se pueda ofrecer calcular el objetivo: se muestra cuando ya
 // hay calorías para comparar. Con `ejemplo` (sin cuenta) no se cambia de semana ni se vacía
-export default function Planificador({ ejemplo = false, ofertaObjetivo, oculto, semana, actual, personas, onCambiarSemana, onAbrirCalendario, onVolver, onCopiar, onElegirParaCopiar, planes, plan, recetas, fallidas, reintentando, onReintentar, objetivo, onVerReceta, onEliminar, onCambiarPorciones, onSoltar, onAbrirMover, onAbrirRepetir, onAbrirAgregar, onIrAProgreso, diaVisible, onCambiarDia, onVaciar }) {
+export default function Planificador({ ejemplo = false, alergias = [], ofertaObjetivo, oculto, semana, actual, personas, onCambiarSemana, onAbrirCalendario, onVolver, onCopiar, onElegirParaCopiar, planes, plan, recetas, fallidas, reintentando, onReintentar, objetivo, onVerReceta, onEliminar, onCambiarPorciones, onSoltar, onAbrirMover, onAbrirRepetir, onAbrirAgregar, onIrAProgreso, diaVisible, onCambiarDia, onVaciar }) {
     const recetaArrastrada = useRef(null);
     const [franjaActiva, setFranjaActiva] = useState(null);
     // La comida que tiene los botones de porciones a la vista: una sola
@@ -129,6 +130,7 @@ export default function Planificador({ ejemplo = false, ofertaObjetivo, oculto, 
                     <ResumenBreve key={claveResumen} {...datosResumen} abierto={resumenAbierto} onAlternar={() => setResumenAbierto(abierto => !abierto)} />
                 )}
             </div>
+            {!planVacio && <FranjaSinFiltrar alergias={alergias}>Revisá los ingredientes de cada receta.</FranjaSinFiltrar>}
             {caloriasOferta > 0 && (
                 <OfertaObjetivo calorias={caloriasOferta} onCalcular={ofertaObjetivo.onCalcular} onOmitir={() => { ofertaObjetivo.onOmitir(); enfocarTitulo(); }} />
             )}

@@ -1,10 +1,11 @@
 import { claveDeSemana, comidaEnFrase } from "../lib/semana.js";
+import { FranjaSinFiltrar } from "./FranjaAlergias.jsx";
 import ImagenReceta from "./ImagenReceta.jsx";
 import Modal from "./Modal.jsx";
 
 // "+ Agregar" de una franja del plan: elegir entre los favoritos, ir a buscar una receta o cargar algo
 // simple (una banana)
-export default function ModalElegirReceta({ destino, favoritos, idsEnFranja, onElegir, onBuscar, onElegirSimple, onCerrar }) {
+export default function ModalElegirReceta({ destino, favoritos, alergias, idsEnFranja, onElegir, onBuscar, onElegirSimple, onCerrar }) {
     return (
         <Modal id="modal-elegir-receta" abierto onCerrar={onCerrar} idTitulo="titulo-modal-elegir" idBotonCerrar="btnCerrarElegir">
             <h3 id="titulo-modal-elegir">Agregar al {comidaEnFrase(destino, claveDeSemana())}</h3>
@@ -13,6 +14,7 @@ export default function ModalElegirReceta({ destino, favoritos, idsEnFranja, onE
             ) : (
                 <>
                     <p className="modal-subtitulo">De tus favoritos</p>
+                    <FranjaSinFiltrar alergias={alergias}>Revisá los ingredientes de cada receta.</FranjaSinFiltrar>
                     <ul className="lista-elegir-receta">
                         {favoritos.map(receta => {
                             const yaEsta = idsEnFranja.includes(String(receta.id));

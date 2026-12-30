@@ -36,6 +36,11 @@
     --alto-barra: calc(60px + env(safe-area-inset-bottom));
 }
 
+/* Lo que recibe el foco con el teclado no queda detrás del encabezado ni de la barra del celular */
+html {
+    scroll-padding: 70px 0 calc(var(--alto-barra) + 12px);
+}
+
 body {
     font-family: 'Poppins', 'Reserva Poppins', sans-serif;
     color: var(--color-texto);
@@ -3190,6 +3195,14 @@ footer {
     margin-bottom: var(--espaciado-medio);
 }
 
+.limite-contacto {
+    margin-top: var(--espaciado-medio);
+}
+
+.limite-contacto a {
+    color: var(--color-primario);
+}
+
 .pregunta-inicio {
     margin: var(--espaciado-chico) var(--espaciado-medio) 0;
     font-size: 1.1rem;
@@ -3298,10 +3311,19 @@ footer {
 }
 
 @media (max-width: 660px) {
-    #buscar .franja-alergias,
-    #favoritos .franja-alergias {
+    .seccion > .franja-alergias {
         margin-inline: var(--espaciado-chico);
     }
+}
+
+/* Alineada con "¿Para cuántos comprás?", que va debajo */
+#compras > .franja-alergias {
+    max-width: none;
+    margin: 0 max(var(--espaciado-medio), calc((100% - 900px) / 2 + var(--espaciado-medio))) var(--espaciado-medio);
+}
+
+#modal-simple .franja-alergias {
+    margin-top: var(--espaciado-chico);
 }
 
 #modal-receta .franja-alergias {
@@ -3400,6 +3422,11 @@ footer {
 @media (min-width: 768px) {
     .tarjeta-alergias {
         grid-column: 1 / -1;
+    }
+
+    #planificador > .franja-alergias {
+        width: fit-content;
+        max-width: calc(100% - 2 * var(--espaciado-medio));
     }
 
     #favoritos > .franja-alergias {

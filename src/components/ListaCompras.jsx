@@ -4,6 +4,7 @@ import { MAX_PERSONAS } from "../lib/constantes.js";
 import { getPasillosPlegados, guardarPasillosPlegados } from "../lib/storage.js";
 import { enumerar } from "../lib/textos.js";
 import AvisoFaltantes from "./AvisoFaltantes.jsx";
+import { FranjaSinFiltrar } from "./FranjaAlergias.jsx";
 import SelectorSemana from "./SelectorSemana.jsx";
 
 // Es la de la semana que se ve, la misma que en el plan.
@@ -13,7 +14,7 @@ import SelectorSemana from "./SelectorSemana.jsx";
 // comprados: así el avance no se pierde. `faltaMas` son los que se habían comprado y ya no alcanzan.
 // El aceite, la sal y las especias van aparte ("Seguro ya tenés") y no cuentan, salvo los de `faltan`.
 // Con `ejemplo` (sin cuenta) no se cambia de semana ni se guardan los pasillos plegados
-export default function ListaCompras({ ejemplo = false, oculto, semana, actual, onCambiarSemana, onAbrirCalendario, onVolver, sinRecetas, planVacio, ingredientes: todos, cargando, fallidas, noDisponibles, reintentando, onReintentar, marcadas, ocultas, faltan, faltaMas, personas, onCambiarPersonas, onMeFalta, onToggleCompra, onLimpiar, onRestaurar, onIrAlPlan }) {
+export default function ListaCompras({ ejemplo = false, alergias = [], oculto, semana, actual, onCambiarSemana, onAbrirCalendario, onVolver, sinRecetas, planVacio, ingredientes: todos, cargando, fallidas, noDisponibles, reintentando, onReintentar, marcadas, ocultas, faltan, faltaMas, personas, onCambiarPersonas, onMeFalta, onToggleCompra, onLimpiar, onRestaurar, onIrAlPlan }) {
     const titulo = useRef(null);
     const { despensa, paraComprar } = separarDespensa(todos, { marcadas, ocultas, faltan });
     const ingredientes = paraComprar.filter(ingrediente => !ocultas.includes(ingrediente.clave));
@@ -43,6 +44,7 @@ export default function ListaCompras({ ejemplo = false, oculto, semana, actual, 
                     <div style={{ width: `${(comprados / paraComprar.length) * 100}%` }}></div>
                 </div>
             )}
+            {!cargando && todos.length > 0 && <FranjaSinFiltrar alergias={alergias}>Revisá la lista antes de comprar.</FranjaSinFiltrar>}
             <AvisoFaltantes
                 texto={reintentando ? "Volviendo a cargar tus recetas…" : textoFaltantes(fallidas, "que no pudimos cargar")}
                 reintentando={reintentando}

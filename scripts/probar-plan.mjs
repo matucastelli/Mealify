@@ -93,7 +93,7 @@ caso("cambiar las porciones de algo que ya no está, o a un valor que no va, no 
     planCon(["1"]);
     const antes = localStorage.getItem("planes");
     cambiarPorciones("9", SEMANA, "lunes", "cena", 2);
-    for (const mal of [0, 1.5, 13, null]) cambiarPorciones("1", SEMANA, "lunes", "cena", mal);
+    for (const mal of [0, 1.25, 13, null]) cambiarPorciones("1", SEMANA, "lunes", "cena", mal);
     assert.equal(localStorage.getItem("planes"), antes);
 });
 

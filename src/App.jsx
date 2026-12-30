@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { alNoPoderGuardar, local } from "./lib/almacen.js";
 import { leerConocida, leerReceta, obtenerRecetaCacheada, recordarReceta } from "./lib/cacheRecetas.js";
 import { armarListaCompras, porcionesEnElPlan } from "./lib/listaCompras.js";
 import { porcionesACocinar } from "./lib/porciones.js";
@@ -50,7 +51,7 @@ import Cortina from "./components/Cortina.jsx";
 // Al volver de la página de Google, o con una sesión guardada, se abre directo la app, sin pasar
 // por la portada
 const vuelveDeGoogle = cuentasPrendidas && new URLSearchParams(window.location.search).has(PARAMETRO_VUELTA);
-const abrirApp = vuelveDeGoogle || (cuentasPrendidas && localStorage.getItem(CLAVE_SESION) != null);
+const abrirApp = vuelveDeGoogle || (cuentasPrendidas && local.leer(CLAVE_SESION) != null);
 // Si se recargó o se volvió atrás en medio del ingreso, no se retoma nada
 if (!vuelveDeGoogle) descartarPendiente();
 
@@ -122,6 +123,10 @@ export default function App() {
     const [pendiente, setPendiente] = useState(null);
     const cuentaCreada = useRef(false);
     const { estado: estadoSesion, usuario } = useSesion();
+    // Con la cuenta abierta lo que se carga igual va a la cuenta
+    useEffect(() => alNoPoderGuardar(() => {
+        if (estadoSesion !== "conCuenta") setAviso({ texto: "No pudimos guardar en este dispositivo. Lo que cargues se va a perder al cerrar la página.", largo: true });
+    }), [estadoSesion]);
     const { migracion, cargada, elegirPlan } = useSincronizacion({ estado: estadoSesion, usuario }, setAviso);
     // Sin cuenta solo se puede buscar y ver recetas. Mientras se lee la sesión todavía no se sabe
     const sinCuenta = cuentasPrendidas && estadoSesion === "sinCuenta";
@@ -856,6 +861,7 @@ export default function App() {
                                 onIrABuscar={() => irA("buscar")}
                             />
                             <Planificador
+                                alergias={alergias}
                                 personas={personas}
                                 oculto={seccionActiva !== "planificador"}
                                 {...selectorSemana}
@@ -882,6 +888,7 @@ export default function App() {
                                 onAbrirAgregar={abrirAgregar}
                             />
                             <ListaCompras
+                                alergias={alergias}
                                 oculto={seccionActiva !== "compras"}
                                 {...selectorSemana}
                                 sinRecetas={idsPlan.length === 0}
@@ -982,6 +989,7 @@ export default function App() {
             {franjaParaAgregar && (eligiendoSimple ? (
                 <ModalSimple
                     destino={franjaParaAgregar}
+                    alergias={alergias}
                     onElegir={elegirParaFranja}
                     onElegirReceta={() => setEligiendoSimple(false)}
                     onCerrar={() => setFranjaParaAgregar(null)}
@@ -990,6 +998,7 @@ export default function App() {
                 <ModalElegirReceta
                     destino={franjaParaAgregar}
                     favoritos={favoritos}
+                    alergias={alergias}
                     idsEnFranja={(planes[franjaParaAgregar.semana]?.[franjaParaAgregar.dia][franjaParaAgregar.franja] ?? []).map(item => item.id)}
                     onElegir={(idReceta) => elegirParaFranja(comoItem(idReceta))}
                     onBuscar={buscarParaFranja}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase.js";
+import { estaDanada, olvidarDanados } from "../lib/almacen.js";
 import { crearNube } from "../lib/nube.js";
 import { crearSincronizador } from "../lib/sincronizar.js";
 import { crearMigrador } from "../lib/migracion.js";
@@ -15,7 +16,14 @@ let mostrarPregunta = () => {};
 let anotarCarga = () => {};
 
 const nube = supabase == null ? null : crearNube(supabase);
-const copia = { leer: leerDatosLocales, escribir: escribirDatosLocales, dueno: getCuentaLocal, cambiarDueno: cambiarCuentaLocal };
+const copia = {
+    leer: leerDatosLocales,
+    escribir: escribirDatosLocales,
+    dueno: getCuentaLocal,
+    // Se llama cuando la copia ya tiene lo de la cuenta: lo dañado quedó reemplazado
+    cambiarDueno: (usuarioId) => { olvidarDanados(); cambiarCuentaLocal(usuarioId); },
+    danada: estaDanada,
+};
 
 // null con las cuentas apagadas: la app queda solo con localStorage
 const sincronizador = nube == null ? null : crearSincronizador({

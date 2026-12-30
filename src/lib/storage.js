@@ -1,16 +1,23 @@
 import { ordenarAlergias } from "./alergias.js";
+import { local } from "./almacen.js";
 import { DIAS, FRANJAS, MAX_PERSONAS } from "./constantes.js";
 import { actualizarClaves } from "./ingredientes.js";
-import { PASOS_PORCIONES } from "./porciones.js";
+import { ACTIVIDADES, METAS, SEXOS } from "./macros.js";
 import { claveDeSemana } from "./semana.js";
 
+// Lo guardado puede estar dañado: cada lectura se queda con lo que tiene la forma esperada (ver almacen.js)
+const esObjeto = (dato) => typeof dato === "object" && dato != null && !Array.isArray(dato);
+const listaDe = (sirve) => (datos) => Array.isArray(datos) ? datos.filter(sirve) : undefined;
+const textos = listaDe(dato => typeof dato === "string");
+// { "AAAA-MM-DD": ... }, en orden
+const semanas = (datos) => esObjeto(datos)
+    ? Object.fromEntries(Object.entries(datos).filter(([semana, dato]) => /^\d{4}-\d{2}-\d{2}$/.test(semana) && dato != null).sort(([a], [b]) => a < b ? -1 : 1))
+    : undefined;
+
+const escribirDatos = (clave, datos, opciones) => local.escribir(clave, JSON.stringify(datos), opciones);
+
 export function getFavoritos() {
-    const datosGuardados = localStorage.getItem("favoritos");
-    if (datosGuardados == null) {
-        return [];
-    } else {
-        return JSON.parse(datosGuardados);
-    }
+    return local.leerDatos("favoritos", [], listaDe(receta => esObjeto(receta) && receta.id != null));
 }
 
 export function toggleFavorito(receta) {
@@ -24,14 +31,14 @@ export function toggleFavorito(receta) {
         nuevosFavoritos = [...favoritos, receta];
     }
 
-    localStorage.setItem("favoritos", JSON.stringify(nuevosFavoritos));
+    escribirDatos("favoritos", nuevosFavoritos);
 }
 
 // Para deshacer: vuelve al final, que es el orden que usa la cuenta. Devuelve false si ya estaba
 export function agregarFavorito(receta) {
     const favoritos = getFavoritos();
     if (favoritos.some(fav => fav.id === receta.id)) return false;
-    localStorage.setItem("favoritos", JSON.stringify([...favoritos, receta]));
+    escribirDatos("favoritos", [...favoritos, receta]);
     return true;
 }
 
@@ -43,7 +50,8 @@ export function crearPlanVacio() {
     return Object.fromEntries(DIAS.map(dia => [dia.valor, Object.fromEntries(FRANJAS.map(franja => [franja.valor, []]))]));
 }
 
-const esPorcionValida = (porciones) => PASOS_PORCIONES.includes(porciones);
+// Acepta de medio en medio, aunque todavía no se pueda elegir 1½: puede venir de una versión más nueva
+const esPorcionValida = (porciones) => typeof porciones === "number" && porciones >= 0.5 && porciones <= 12 && Number.isInteger(porciones * 2);
 
 // Completa lo que falte y descarta lo que esta versión no entiende. Los planes de antes tenían solo ids
 function leerPlan(guardado) {
@@ -55,7 +63,7 @@ function leerPlan(guardado) {
             franjas[franja] = items
                 .map(item => typeof item === "object" && item != null ? item : { id: item })
                 .filter(({ id }) => id != null)
-                .map(({ id, porciones, simple }) => ({ id: String(id), porciones: esPorcionValida(porciones) ? porciones : 1, ...(simple && { simple }) }));
+                .map(({ id, porciones, simple }) => ({ id: String(id), porciones: esPorcionValida(porciones) ? porciones : 1, ...(esObjeto(simple) && { simple }) }));
         }
     }
     return plan;
@@ -67,28 +75,27 @@ const estaVacio = (plan) => Object.values(plan).every(franjas => Object.values(f
 // Se escribe lo nuevo antes de borrar lo viejo. Si lo nuevo ya está, lo viejo es de una pestaña
 // que quedó abierta con la versión anterior, y se ignora
 export function pasarAPlanesPorSemana(hoy = new Date()) {
-    const viejas = ["plan", "comprasMarcadas", "comprasOcultas"].filter(clave => localStorage.getItem(clave) != null);
+    const viejas = ["plan", "comprasMarcadas", "comprasOcultas"].filter(clave => local.leer(clave) != null);
     if (viejas.length === 0) return;
-    const leer = (clave) => JSON.parse(localStorage.getItem(clave) ?? "null");
-    if (localStorage.getItem("planes") == null) {
-        const plan = leerPlan(leer("plan"));
+    if (local.leer("planes") == null) {
+        const plan = leerPlan(local.leerDatos("plan", null, datos => esObjeto(datos) ? datos : undefined));
         guardarPlanes(estaVacio(plan) ? {} : { [claveDeSemana(hoy)]: plan });
     }
-    if (localStorage.getItem("comprasPorSemana") == null) {
-        guardarComprasPorSemana(sinVacias({ [claveDeSemana(hoy)]: { marcadas: leer("comprasMarcadas") ?? [], ocultas: leer("comprasOcultas") ?? [] } }));
+    if (local.leer("comprasPorSemana") == null) {
+        guardarComprasPorSemana(sinVacias({ [claveDeSemana(hoy)]: { marcadas: local.leerDatos("comprasMarcadas", [], textos), ocultas: local.leerDatos("comprasOcultas", [], textos) } }));
     }
-    viejas.forEach(clave => localStorage.removeItem(clave));
+    viejas.forEach(clave => local.borrar(clave));
 }
 
 // Todas las semanas con recetas: { "AAAA-MM-DD": plan }
 export function getPlanes() {
     pasarAPlanesPorSemana();
-    const guardados = JSON.parse(localStorage.getItem("planes") ?? "{}");
-    return Object.fromEntries(Object.keys(guardados).sort().map(semana => [semana, leerPlan(guardados[semana])]));
+    const guardados = local.leerDatos("planes", {}, semanas);
+    return Object.fromEntries(Object.entries(guardados).map(([semana, plan]) => [semana, leerPlan(plan)]));
 }
 
 function guardarPlanes(planes) {
-    localStorage.setItem("planes", JSON.stringify(planes));
+    escribirDatos("planes", planes);
 }
 
 export function getPlan(semana) {
@@ -150,13 +157,16 @@ export function moverReceta(id, semana, diaOrigen, franjaOrigen, diaDestino, fra
 // La clave de un ingrediente era "nombre|unidad" y después el nombre tal como venía en la receta;
 // ahora es el nombre limpio (ver ingredientes.js). Lo guardado de antes se pasa al leerlo
 export function getComprasPorSemana() {
+    return Object.fromEntries(Object.entries(leerComprasGuardadas()).map(([semana, compras]) => [semana, leerCompras(compras)]));
+}
+
+function leerComprasGuardadas() {
     pasarAPlanesPorSemana();
-    const guardadas = JSON.parse(localStorage.getItem("comprasPorSemana") ?? "{}");
-    return Object.fromEntries(Object.keys(guardadas).sort().map(semana => [semana, leerCompras(guardadas[semana])]));
+    return local.leerDatos("comprasPorSemana", {}, semanas);
 }
 
 function leerCompras(guardadas) {
-    const limpiar = (claves) => actualizarClaves((claves ?? []).map(clave => clave.includes("|") ? clave.slice(0, clave.lastIndexOf("|")) : clave));
+    const limpiar = (claves) => actualizarClaves((textos(claves) ?? []).map(clave => clave.includes("|") ? clave.slice(0, clave.lastIndexOf("|")) : clave));
     return conFaltan({ marcadas: limpiar(guardadas?.marcadas), ocultas: limpiar(guardadas?.ocultas) }, limpiar(guardadas?.faltan));
 }
 
@@ -169,18 +179,15 @@ function conFaltan({ marcadas, ocultas }, faltan = []) {
 const sinVacias = (compras) => Object.fromEntries(Object.entries(compras).filter(([, { marcadas, ocultas, faltan = [] }]) => marcadas.length + ocultas.length + faltan.length > 0));
 
 function guardarComprasPorSemana(compras) {
-    localStorage.setItem("comprasPorSemana", JSON.stringify(compras));
+    escribirDatos("comprasPorSemana", compras);
 }
 
 export function getCompras(semana) {
-    pasarAPlanesPorSemana();
-    return leerCompras(JSON.parse(localStorage.getItem("comprasPorSemana") ?? "{}")[semana]);
+    return leerCompras(leerComprasGuardadas()[semana]);
 }
 
 export function guardarCompras(semana, { marcadas, ocultas, faltan }) {
-    pasarAPlanesPorSemana();
-    const guardadas = JSON.parse(localStorage.getItem("comprasPorSemana") ?? "{}");
-    guardarComprasPorSemana(sinVacias({ ...guardadas, [semana]: conFaltan({ marcadas, ocultas }, faltan) }));
+    guardarComprasPorSemana(sinVacias({ ...getComprasPorSemana(), [semana]: conFaltan({ marcadas, ocultas }, faltan) }));
 }
 
 export function toggleCompra(semana, clave) {
@@ -221,124 +228,81 @@ export function borrarCompras(semana) {
 
 // Los pasillos plegados de cada semana: { "AAAA-MM-DD": ["Verdulería"] }. Solo en este dispositivo
 export function getPasillosPlegados() {
-    try {
-        const plegados = JSON.parse(localStorage.getItem("pasillosPlegados") ?? "{}");
-        return Object.fromEntries(Object.entries(plegados ?? {}).filter(([, pasillos]) => Array.isArray(pasillos)));
-    } catch {
-        return {};
-    }
+    const plegados = local.leerDatos("pasillosPlegados", {}, semanas, { callado: true });
+    return Object.fromEntries(Object.entries(plegados).filter(([, pasillos]) => Array.isArray(pasillos)));
 }
 
 // Los de las semanas que ya pasaron se olvidan
 export function guardarPasillosPlegados(plegados, actual) {
     const vigentes = Object.entries(plegados).filter(([semana, pasillos]) => semana >= actual && pasillos.length > 0);
-    try {
-        localStorage.setItem("pasillosPlegados", JSON.stringify(Object.fromEntries(vigentes)));
-    } catch {
-        // localStorage lleno o no disponible: queda solo en memoria
-    }
+    escribirDatos("pasillosPlegados", Object.fromEntries(vigentes), { callado: true });
 }
 
 /*-------- Personas, perfil y pesos --------*/
 
 // Para cuántas personas se cocina: solo cambia las cantidades de la lista de compras
 export function getPersonas() {
-    try {
-        const personas = Number(localStorage.getItem("personas"));
-        return Number.isInteger(personas) && personas >= 1 && personas <= MAX_PERSONAS ? personas : 1;
-    } catch {
-        return 1;
-    }
+    const personas = Number(local.leer("personas"));
+    return Number.isInteger(personas) && personas >= 1 && personas <= MAX_PERSONAS ? personas : 1;
 }
 
 export function guardarPersonas(personas) {
-    try {
-        localStorage.setItem("personas", String(personas));
-    } catch {
-        // localStorage lleno o no disponible: queda solo en memoria
-    }
+    local.escribir("personas", String(personas));
 }
 
 // Perfil para el objetivo diario: { sexo, edad, altura, peso, actividad, meta, reparto }.
 // `reparto: null` es el recomendado. null si todavía no se cargó
 export function getPerfil() {
-    try {
-        const datosGuardados = localStorage.getItem("perfil");
-        return datosGuardados == null ? null : JSON.parse(datosGuardados);
-    } catch {
-        return null;
-    }
+    return local.leerDatos("perfil", null, perfil => esPerfil(perfil) ? perfil : undefined);
+}
+
+// Con otra cosa no se puede calcular el objetivo
+function esPerfil(perfil) {
+    return esObjeto(perfil)
+        && ["edad", "altura", "peso"].every(campo => Number.isFinite(perfil[campo]))
+        && [[SEXOS, "sexo"], [ACTIVIDADES, "actividad"], [METAS, "meta"]].every(([opciones, campo]) => opciones.some(({ valor }) => valor === perfil[campo]))
+        && (perfil.reparto == null || ["proteinaPorKg", "grasasPct"].every(campo => Number.isFinite(perfil.reparto[campo])));
 }
 
 export function guardarPerfil(perfil) {
-    try {
-        localStorage.setItem("perfil", JSON.stringify(perfil));
-    } catch {
-        // localStorage lleno o no disponible: el perfil queda solo en memoria
-    }
+    escribirDatos("perfil", perfil);
 }
 
 // true si en la bienvenida se tocó "Ahora no": no se vuelve a ofrecer
 export function getPerfilOmitido() {
-    try {
-        return localStorage.getItem("perfilOmitido") === "true";
-    } catch {
-        return false;
-    }
+    return local.leer("perfilOmitido") === "true";
 }
 
 export function omitirPerfil() {
-    try {
-        localStorage.setItem("perfilOmitido", "true");
-    } catch {
-        // localStorage no disponible
-    }
+    local.escribir("perfilOmitido", "true", { callado: true });
 }
 
 // Pesos cargados en Mi progreso: [{ fecha: "AAAA-MM-DD", kg }], ordenados por fecha
 export function getPesos() {
-    try {
-        const datosGuardados = localStorage.getItem("pesos");
-        return datosGuardados == null ? [] : JSON.parse(datosGuardados);
-    } catch {
-        return [];
-    }
+    return local.leerDatos("pesos", [], listaDe(peso => /^\d{4}-\d{2}-\d{2}$/.test(peso?.fecha) && Number.isFinite(peso.kg)));
 }
 
 export function guardarPesos(pesos) {
-    try {
-        localStorage.setItem("pesos", JSON.stringify(pesos));
-    } catch {
-        // localStorage lleno o no disponible: los pesos quedan solo en memoria
-    }
+    escribirDatos("pesos", pesos);
 }
 
 // Alergias propias: ["lacteos", "mani"] (ver alergias.js)
 export function getAlergias() {
-    try {
-        const alergias = JSON.parse(localStorage.getItem("alergias") ?? "[]");
-        return Array.isArray(alergias) ? ordenarAlergias(alergias) : [];
-    } catch {
-        return [];
-    }
+    return ordenarAlergias(local.leerDatos("alergias", [], textos));
 }
 
 export function guardarAlergias(alergias) {
-    try {
-        localStorage.setItem("alergias", JSON.stringify(alergias));
-    } catch {
-        // localStorage lleno o no disponible: quedan solo en memoria
-    }
+    escribirDatos("alergias", alergias);
 }
 
 // Con cuenta, lo de localStorage es una copia. Acá va el id de su dueño; null si son datos
 // de antes de tener cuenta
 export function getCuentaLocal() {
-    return localStorage.getItem("cuentaLocal");
+    return local.leer("cuentaLocal");
 }
 
 export function cambiarCuentaLocal(usuarioId) {
-    localStorage.setItem("cuentaLocal", usuarioId);
+    local.escribir("cuentaLocal", usuarioId, { callado: true });
 }
 
 export function leerDatosLocales() {
@@ -355,20 +319,20 @@ export function leerDatosLocales() {
 }
 
 export function escribirDatosLocales({ favoritos, planes, compras, personas, perfil, perfilOmitido, pesos, alergias }) {
-    localStorage.setItem("favoritos", JSON.stringify(favoritos));
+    escribirDatos("favoritos", favoritos);
     guardarPlanes(planes);
     guardarComprasPorSemana(compras);
-    localStorage.setItem("personas", String(personas));
-    localStorage.setItem("pesos", JSON.stringify(pesos));
-    localStorage.setItem("alergias", JSON.stringify(alergias));
-    if (perfil == null) localStorage.removeItem("perfil");
-    else localStorage.setItem("perfil", JSON.stringify(perfil));
-    if (perfilOmitido) localStorage.setItem("perfilOmitido", "true");
-    else localStorage.removeItem("perfilOmitido");
+    guardarPersonas(personas);
+    guardarPesos(pesos);
+    guardarAlergias(alergias);
+    if (perfil == null) local.borrar("perfil");
+    else guardarPerfil(perfil);
+    if (perfilOmitido) omitirPerfil();
+    else local.borrar("perfilOmitido");
 }
 
 // El cache de recetas queda: no es personal
 export function borrarDatosLocales() {
     ["favoritos", "planes", "comprasPorSemana", "plan", "comprasMarcadas", "comprasOcultas", "pasillosPlegados", "personas", "perfil", "perfilOmitido", "pesos", "alergias", "cuentaLocal"]
-        .forEach(clave => localStorage.removeItem(clave));
+        .forEach(clave => local.borrarConDanado(clave));
 }

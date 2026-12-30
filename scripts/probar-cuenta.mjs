@@ -286,7 +286,7 @@ function crearCuenta(datos = vacios()) {
 
 function crearDispositivo(nube, datos = vacios(), dueno = null) {
     const d = { datos: clonar(datos), dueno, traidos: 0, avisos: 0 };
-    const copia = { leer: () => clonar(d.datos), escribir: nuevos => { d.datos = clonar(nuevos); }, dueno: () => d.dueno, cambiarDueno: id => { d.dueno = id; } };
+    const copia = { leer: () => clonar(d.datos), escribir: nuevos => { d.datos = clonar(nuevos); }, dueno: () => d.dueno, cambiarDueno: id => { d.dueno = id; }, danada: () => false };
     d.sinc = crearSincronizador({ nube, copia, alTraer: () => d.traidos++, alFallar: () => d.avisos++ });
     d.subidas = 0;
     d.fallasMigracion = 0;
@@ -588,7 +588,7 @@ await caso("lo guardado en el dispositivo, en palabras", () => {
 await caso("avisa que la cuenta cargó recién cuando llegó, y una vez por conexión", async () => {
     const cuenta = crearCuenta(completos());
     const cargas = [];
-    const copia = { leer: () => copia.datos, escribir: datos => { copia.datos = datos; }, dueno: () => copia.de, cambiarDueno: id => { copia.de = id; }, datos: vacios(), de: null };
+    const copia = { leer: () => copia.datos, escribir: datos => { copia.datos = datos; }, dueno: () => copia.de, cambiarDueno: id => { copia.de = id; }, danada: () => false, datos: vacios(), de: null };
     const sinc = crearSincronizador({
         nube: cuenta, copia, alTraer() {}, alFallar() {},
         // Al avisar, la copia ya tiene el perfil: si no, se ofrecería la bienvenida de más

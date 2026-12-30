@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { local } from "../lib/almacen.js";
 import { CLAVE_SESION, supabase } from "../lib/supabase.js";
 
 // Lo que la app necesita del usuario de Supabase
@@ -23,7 +24,7 @@ export function useSesion() {
         const { data } = supabase.auth.onAuthStateChange((_evento, nuevaSesion) => {
             // Sin internet, una sesión vencida no se puede renovar y llega vacía aunque siga
             // guardada: se espera a que vuelva la conexión
-            if (nuevaSesion == null && localStorage.getItem(CLAVE_SESION) != null) return;
+            if (nuevaSesion == null && local.leer(CLAVE_SESION) != null) return;
             const usuario = resumirUsuario(nuevaSesion?.user);
             setSesion({ estado: usuario == null ? "sinCuenta" : "conCuenta", usuario });
         });

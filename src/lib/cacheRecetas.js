@@ -1,35 +1,26 @@
+import { local } from "./almacen.js";
 import { obtenerDetalleReceta } from "./api.js";
 import { adaptarReceta } from "./textoReceta.js";
 
 // Cache de detalles de recetas compartido por toda la app y guardado en localStorage,
 // para no volver a pedir (y gastar cuota de Spoonacular) cada vez que se recarga la página.
 // La clave cambia cuando cambia lo que trae cada receta (traducción, pasos traducidos, macros):
-// los caches viejos se descartan y las recetas se vuelven a pedir
+// los caches viejos se descartan y las recetas se vuelven a pedir. Está también en almacen.js
 const CLAVE_STORAGE = "cacheRecetasEs3";
 const CLAVES_VIEJAS = ["cacheRecetas", "cacheRecetasEs", "cacheRecetasEs2"];
 // Alcanza para pasar de una semana a otra sin volver a pedirlas
 const MAXIMO_GUARDADAS = 150;
 
-try {
-    CLAVES_VIEJAS.forEach(clave => localStorage.removeItem(clave));
-} catch {
-    // localStorage no disponible
-}
+CLAVES_VIEJAS.forEach(clave => local.borrar(clave));
+
+const esReceta = (receta) => typeof receta === "object" && receta != null && typeof receta.title === "string";
+const paresDeRecetas = (datos) => Array.isArray(datos) ? datos.filter(par => Array.isArray(par) && esReceta(par[1])) : [];
 
 // Lo que ya se sabe de las que se agregaron al plan desde una tarjeta: { id, title, image, macros }. El plan las
 // muestra aunque el detalle no cargue (por ejemplo, sin cuota). No tienen ingredientes, y las que se
 // agregaron desde las recetas iniciales o desde Favoritos tampoco `macros`
 const CLAVE_CONOCIDAS = "recetasConocidas";
-const conocidas = new Map(leerConocidas());
-
-function leerConocidas() {
-    try {
-        const guardadas = JSON.parse(localStorage.getItem(CLAVE_CONOCIDAS));
-        return Array.isArray(guardadas) ? guardadas : [];
-    } catch {
-        return [];
-    }
-}
+const conocidas = new Map(local.leerDatos(CLAVE_CONOCIDAS, [], paresDeRecetas, { callado: true }));
 
 export function recordarReceta({ id, title, image, macros }) {
     const clave = String(id);
@@ -37,38 +28,21 @@ export function recordarReceta({ id, title, image, macros }) {
     // Al final: se descartan las más viejas
     conocidas.delete(clave);
     conocidas.set(clave, { id, title, image, macros });
-    try {
-        localStorage.setItem(CLAVE_CONOCIDAS, JSON.stringify([...conocidas].slice(-MAXIMO_GUARDADAS)));
-    } catch {
-        // Igual que arriba: sigue en memoria
-    }
+    local.escribir(CLAVE_CONOCIDAS, JSON.stringify([...conocidas].slice(-MAXIMO_GUARDADAS)), { callado: true });
 }
 
 export const leerConocida = (id) => conocidas.get(String(id));
 
-const cacheRecetas = new Map(leerGuardadas());
+// Las guardadas antes de adaptar los textos se adaptan al leerlas, sin volver a pedirlas
+const cacheRecetas = new Map(local.leerDatos(CLAVE_STORAGE, [], datos => paresDeRecetas(datos).map(([id, receta]) => [id, adaptarReceta(receta)]), { callado: true }));
 const pedidosEnCurso = new Map();
 // Ids cuyo último pedido falló (red o servidor). Salen recién cuando otro pedido anda
 const fallidas = new Set();
 
-function leerGuardadas() {
-    try {
-        const datosGuardados = localStorage.getItem(CLAVE_STORAGE);
-        // Las guardadas antes de adaptar los textos se adaptan al leerlas, sin volver a pedirlas
-        return datosGuardados == null ? [] : JSON.parse(datosGuardados).map(([id, receta]) => [id, adaptarReceta(receta)]);
-    } catch {
-        return [];
-    }
-}
-
 function guardar() {
     // Las que quedaron en inglés (DeepL falló) no se guardan, así se vuelven a pedir en la próxima carga
     const recetasValidas = [...cacheRecetas].filter(([, receta]) => receta?.idioma === "es").slice(-MAXIMO_GUARDADAS);
-    try {
-        localStorage.setItem(CLAVE_STORAGE, JSON.stringify(recetasValidas));
-    } catch {
-        // localStorage lleno o no disponible: el cache sigue funcionando en memoria
-    }
+    local.escribir(CLAVE_STORAGE, JSON.stringify(recetasValidas), { callado: true });
 }
 
 export function tieneReceta(id) {
