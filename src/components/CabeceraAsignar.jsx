@@ -4,7 +4,7 @@ import ImagenReceta from "./ImagenReceta.jsx";
 export default function CabeceraAsignar({ etiqueta, receta }) {
     return (
         <div className="asignar-receta">
-            <ImagenReceta src={receta.image} icono={receta.icono} />
+            <ImagenReceta tamano="chica" src={receta.image} icono={receta.icono} />
             <h3 id="titulo-modal-asignar">
                 <span className="asignar-etiqueta">{etiqueta}</span> <span className="asignar-titulo">{receta.title}</span>
             </h3>

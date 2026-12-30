@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { enfocarTitulo } from "../lib/foco.js";
 import { registrarVentana } from "../lib/ventanas.js";
 
@@ -19,6 +19,8 @@ export default function Modal({ id, abierto, onCerrar, idTitulo, idBotonCerrar, 
 
 function DialogoAbierto({ id, onCerrar, idTitulo, idBotonCerrar, refFoco, children }) {
     const contenido = useRef(null);
+    // Se anota antes de dibujar: un campo con autoFocus ya habría cambiado el foco
+    const [elementoAnterior] = useState(() => document.activeElement);
     const alCerrar = useRef(onCerrar);
     alCerrar.current = onCerrar;
 
@@ -26,7 +28,6 @@ function DialogoAbierto({ id, onCerrar, idTitulo, idBotonCerrar, refFoco, childr
     useEffect(() => registrarVentana(() => alCerrar.current()), []);
 
     useEffect(() => {
-        const elementoAnterior = document.activeElement;
         (refFoco?.current ?? contenido.current).focus();
         refFoco?.current?.select();
 

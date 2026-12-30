@@ -11,8 +11,9 @@ import SelectorSemana from "./SelectorSemana.jsx";
 // sus ingredientes faltan en la lista, y hay que decirlo.
 // `ingredientes` son todos los del plan. Los limpiados (`ocultas`) no se listan, pero cuentan como
 // comprados: así el avance no se pierde. `faltaMas` son los que se habían comprado y ya no alcanzan.
-// El aceite, la sal y las especias van aparte ("Seguro ya tenés") y no cuentan, salvo los de `faltan`
-export default function ListaCompras({ oculto, semana, actual, onCambiarSemana, onAbrirCalendario, onVolver, sinRecetas, planVacio, ingredientes: todos, cargando, fallidas, noDisponibles, reintentando, onReintentar, marcadas, ocultas, faltan, faltaMas, personas, onCambiarPersonas, onMeFalta, onToggleCompra, onLimpiar, onRestaurar, onIrAlPlan }) {
+// El aceite, la sal y las especias van aparte ("Seguro ya tenés") y no cuentan, salvo los de `faltan`.
+// Con `ejemplo` (sin cuenta) no se cambia de semana ni se guardan los pasillos plegados
+export default function ListaCompras({ ejemplo = false, oculto, semana, actual, onCambiarSemana, onAbrirCalendario, onVolver, sinRecetas, planVacio, ingredientes: todos, cargando, fallidas, noDisponibles, reintentando, onReintentar, marcadas, ocultas, faltan, faltaMas, personas, onCambiarPersonas, onMeFalta, onToggleCompra, onLimpiar, onRestaurar, onIrAlPlan }) {
     const titulo = useRef(null);
     const { despensa, paraComprar } = separarDespensa(todos, { marcadas, ocultas, faltan });
     const ingredientes = paraComprar.filter(ingrediente => !ocultas.includes(ingrediente.clave));
@@ -36,7 +37,7 @@ export default function ListaCompras({ oculto, semana, actual, onCambiarSemana, 
                     </p>
                 </div>
             </div>
-            <SelectorSemana semana={semana} actual={actual} onCambiar={onCambiarSemana} onAbrirCalendario={onAbrirCalendario} onVolver={onVolver} />
+            {!ejemplo && <SelectorSemana semana={semana} actual={actual} onCambiar={onCambiarSemana} onAbrirCalendario={onAbrirCalendario} onVolver={onVolver} />}
             {!cargando && paraComprar.length > 0 && (
                 <div className="compras-avance" aria-hidden="true">
                     <div style={{ width: `${(comprados / paraComprar.length) * 100}%` }}></div>
@@ -55,7 +56,7 @@ export default function ListaCompras({ oculto, semana, actual, onCambiarSemana, 
                         <SeguroYaTenes ingredientes={despensa} onMeFalta={onMeFalta} alQuedarVacio={() => titulo.current.focus({ preventScroll: true })} />
                     </div>
                 )}
-                <ContenidoLista key={semana} semana={semana} actual={actual} soloDespensa={paraComprar.length === 0 && despensa.length > 0} onLimpiar={() => usar(onLimpiar, "#btnRestaurarCompras")} sinRecetas={sinRecetas} planVacio={planVacio} hayFaltantes={fallidas + noDisponibles > 0 || reintentando} ingredientes={ingredientes} cargando={cargando} marcadas={marcadas} faltaMas={faltaMas} onToggleCompra={onToggleCompra} onIrAlPlan={onIrAlPlan} />
+                <ContenidoLista key={semana} ejemplo={ejemplo} semana={semana} actual={actual} soloDespensa={paraComprar.length === 0 && despensa.length > 0} onLimpiar={() => usar(onLimpiar, "#btnRestaurarCompras")} sinRecetas={sinRecetas} planVacio={planVacio} hayFaltantes={fallidas + noDisponibles > 0 || reintentando} ingredientes={ingredientes} cargando={cargando} marcadas={marcadas} faltaMas={faltaMas} onToggleCompra={onToggleCompra} onIrAlPlan={onIrAlPlan} />
                 {!cargando && limpiados > 0 && (
                     <div className="compras-limpiados">
                         <p>{limpiados === 1 ? "Limpiaste 1 ingrediente" : `Limpiaste ${limpiados} ingredientes`}</p>
@@ -160,15 +161,15 @@ function SeguroYaTenes({ ingredientes, onMeFalta, alQuedarVacio }) {
 // "Necesitás ~13 ml · Pollo a la parrilla"
 const describirUso = ({ necesitas, recetas }) => [necesitas && `Necesitás ${necesitas}`, ...recetas].filter(Boolean).join(" · ");
 
-function ContenidoLista({ semana, actual, soloDespensa, onLimpiar, sinRecetas, planVacio, hayFaltantes, ingredientes, cargando, marcadas, faltaMas, onToggleCompra, onIrAlPlan }) {
+function ContenidoLista({ ejemplo, semana, actual, soloDespensa, onLimpiar, sinRecetas, planVacio, hayFaltantes, ingredientes, cargando, marcadas, faltaMas, onToggleCompra, onIrAlPlan }) {
     // Los pasillos plegados de cada semana: { [semana]: ["Verdulería"] }
-    const [plegados, setPlegados] = useState(getPasillosPlegados);
+    const [plegados, setPlegados] = useState(() => ejemplo ? {} : getPasillosPlegados());
 
     function plegar(pasillo, plegado) {
         const otros = (plegados[semana] ?? []).filter(otro => otro !== pasillo);
         const nuevos = { ...plegados, [semana]: plegado ? [...otros, pasillo] : otros };
         setPlegados(nuevos);
-        guardarPasillosPlegados(nuevos, actual);
+        if (!ejemplo) guardarPasillosPlegados(nuevos, actual);
     }
 
     const plegable = (pasillo) => ({ plegado: (plegados[semana] ?? []).includes(pasillo), onPlegar: (plegado) => plegar(pasillo, plegado) });

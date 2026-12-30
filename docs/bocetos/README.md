@@ -54,7 +54,7 @@ La 15 y la 18 se eligieron con `prototipo-semanas-porciones.html`. El diseño co
 | 27b. Los íconos que tapan el nombre | **A**: flotan sobre el borde de arriba de la tarjeta. La otra: B, un botón de tres puntos con menú (`27b-tarjeta-del-plan.html`) |
 | 27c. Cerrar las porciones | **1**: un botón "Listo". La otra: 2, una × en la esquina (`27b-tarjeta-del-plan.html`) |
 | 29. La portada | C, se puede probar ahí mismo, pero con el planificador de protagonista: ver 29b. Las otras: A, el plan y su lista juntos; B, la lista como protagonista (`29-portada.html`) |
-| 29b. La portada con el plan | Falta elegir: A, el texto al costado, como hoy; B, el texto arriba y el plan a todo el ancho. Y la frase: 1, 2 o 3 (`29b-portada-con-plan.html`, se puede tocar) |
+| 29b. La portada con el plan | **A**: el texto al costado, con la **frase 2** ("Todas tus comidas de la semana, en un solo plan"). La otra: B, el texto arriba y el plan a todo el ancho; y las frases 1 y 3 (`29b-portada-con-plan.html`, se puede tocar) |
 | 30. Plan y Compras sin cuenta | **A**: un ejemplo que se recorre. La otra: B, el ejemplo de fondo (`30-primera-visita.html`) |
 | 30b. Cuándo ofrecer el objetivo | **1**: una tarjeta en el plan. La otra: 2, la ventana de hoy, más tarde (`30-primera-visita.html`) |
 

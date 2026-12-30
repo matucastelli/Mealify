@@ -34,7 +34,7 @@ export default function RecetaCard({ receta, esFavorito, cargandoDetalle, onTogg
             {/* No es un botón: con teclado y lectores de pantalla ya está el título, que hace lo mismo */}
             <div className={`receta-foto ${cargandoDetalle ? "cargando" : ""}`} onClick={abrirDesdeFoto}>
                 {/* Sin descripción: sería el mismo texto que el título */}
-                <ImagenReceta src={receta.image} />
+                <ImagenReceta tamano="mediana" src={receta.image} />
                 {cargandoDetalle && <i className="fa-solid fa-spinner" aria-hidden="true"></i>}
             </div>
             <div className="receta-info">

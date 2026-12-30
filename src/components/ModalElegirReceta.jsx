@@ -19,7 +19,7 @@ export default function ModalElegirReceta({ destino, favoritos, idsEnFranja, onE
                             return (
                                 <li key={receta.id}>
                                     <button className="opcion-receta" disabled={yaEsta} onClick={() => onElegir(receta.id)}>
-                                        <ImagenReceta src={receta.image} />
+                                        <ImagenReceta tamano="chica" src={receta.image} />
                                         <span className="opcion-receta-titulo">{receta.title}</span>
                                         {yaEsta && <span className="opcion-receta-estado">Ya está</span>}
                                     </button>

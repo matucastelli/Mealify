@@ -6,16 +6,6 @@ const TEXTOS = {
         titulo: "Guardá tus favoritos",
         texto: "Entrá para guardar las recetas que te gustan y tenerlas en todos tus dispositivos.",
     },
-    planificador: {
-        icono: "fa-calendar-week",
-        titulo: "Armá tu semana",
-        texto: "Entrá para planificar tus comidas y tenerlas en todos tus dispositivos.",
-    },
-    compras: {
-        icono: "fa-basket-shopping",
-        titulo: "Tu lista de compras, armada sola",
-        texto: "Entrá, armá tu plan y te decimos qué comprar.",
-    },
     progreso: {
         icono: "fa-weight-hanging",
         titulo: "Seguí tu progreso",
@@ -23,7 +13,7 @@ const TEXTOS = {
     },
 };
 
-// Lo que se ve sin cuenta en las secciones que la necesitan. `datos` es lo que quedó en el
+// Lo que se ve sin cuenta en Favoritos y en Mi progreso (en el plan y en las compras, ver Ejemplo). `datos` es lo que quedó en el
 // dispositivo de antes de las cuentas: { favoritos, planes, pesos, perfil, alergias }
 export default function InvitacionCuenta({ seccion, datos, onEntrar }) {
     const { icono, titulo, texto } = TEXTOS[seccion];
