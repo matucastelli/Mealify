@@ -8,7 +8,8 @@ import { crearPlanVacio, getPlanes, getVistaPlan, guardarVistaPlan, hayAlgoGuard
 import { claveDeSemana, comidaEnFrase, contarRecetas, describirCantidad, diaDeHoy, diaSiguiente, lugaresDe, MAXIMO_ADELANTE, proximaComida, proponerComida, rangoDeSemana, resumirLugares, siguienteLibre, sumarSemanas, ultimaSemanaConRecetas } from "./lib/semana.js";
 import { esSimple, nombreSimple } from "./lib/simples.js";
 import { CLAVE_SESION, cuentasPrendidas } from "./lib/supabase.js";
-import { borrarCuenta, cerrarSesion, PARAMETRO_VUELTA } from "./lib/cuenta.js";
+import { borrarCuenta, cerrarSesion } from "./lib/cuenta.js";
+import { vuelta } from "./lib/google.js";
 import { AVISO_CUENTA_CREADA } from "./lib/ingreso.js";
 import { enfocarEnPlan, enfocarTitulo } from "./lib/foco.js";
 import { descartarPendiente, guardarPendiente, tomarPendiente } from "./lib/pendiente.js";
@@ -53,7 +54,7 @@ const ModalContrasena = cargarAparte(() => import("./components/ventanasCuenta.j
 const ModalBorrarCuenta = cargarAparte(() => import("./components/ventanasCuenta.js"), { nombre: "ModalBorrarCuenta", esVentana: true });
 const ModalMigracion = cargarAparte(() => import("./components/ventanasCuenta.js"), { nombre: "ModalMigracion", esVentana: true });
 
-const vuelveDeGoogle = cuentasPrendidas && new URLSearchParams(window.location.search).has(PARAMETRO_VUELTA);
+const vuelveDeGoogle = cuentasPrendidas && vuelta != null;
 
 // Con qué se abre la app: null es la portada. Quien ya la usa la saltea: va al plan si esta semana tiene algo y, si no
 // (o al volver de la página de Google), a Buscar. Con las cuentas prendidas y sin sesión, el plan es el de ejemplo
@@ -228,11 +229,10 @@ export default function App() {
         if (seccionActiva === "planificador") setAviso(anterior => anterior?.accion?.esParaIr ? null : anterior);
     }, [seccionActiva]);
 
-    // Cuando ya se sabe si Google dejó la sesión iniciada: avisa y limpia la dirección
+    // Cuando ya se sabe si se pudo entrar con Google, avisa
     useEffect(() => {
         if (!faltaAvisarVuelta.current || estadoSesion === "cargando") return;
         faltaAvisarVuelta.current = false;
-        window.history.replaceState(window.history.state, "", window.location.pathname + window.location.hash);
         setAviso({ texto: estadoSesion === "conCuenta" ? "Ya entraste a tu cuenta" : "No pudimos entrar con Google. Probá de nuevo." });
     }, [estadoSesion]);
 
