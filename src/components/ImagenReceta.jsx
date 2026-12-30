@@ -2,7 +2,9 @@ import { useState } from "react";
 
 // Los tamaños que tiene Spoonacular de cada foto, más grandes de lo que se ven por las pantallas de celular:
 // "chica" para las miniaturas y "mediana" para las tarjetas
-const MEDIDAS = { chica: "240x150", mediana: "312x231" };
+const MEDIDAS = { chica: "240x150", mediana: "312x231", grande: "480x360" };
+// Lo que mide en la tarjeta: a lo ancho desde la tablet y, en el celular, cuadrada (recortada a los costados; ver .receta-foto)
+const ANCHO_EN_TARJETA = "(min-width: 768px) 312px, 150px";
 
 const enTamano = (src, tamano) => src?.replace(/(img\.spoonacular\.com\/recipes\/\d+)-\d+x\d+\./, `$1-${MEDIDAS[tamano]}.`);
 
@@ -22,6 +24,8 @@ export default function ImagenReceta({ src, alt = "", icono, tamano }) {
             </div>
         );
     }
+    // En las tarjetas, el navegador elige entre dos según la pantalla
+    const opciones = tamano === "mediana" && foto !== src ? `${foto} 312w, ${enTamano(src, "grande")} 480w` : undefined;
     // `loading` va antes que `src`: si no, el navegador ya la empezó a bajar
-    return <img loading={tamano ? "lazy" : undefined} src={foto} alt={alt} onError={() => setFallidas([...fallidas, foto])} />;
+    return <img loading={tamano ? "lazy" : undefined} sizes={opciones && ANCHO_EN_TARJETA} srcSet={opciones} src={foto} alt={alt} onError={() => setFallidas([...fallidas, foto])} />;
 }

@@ -101,8 +101,22 @@ button, input, select, textarea {
     align-items: center;
     gap: var(--espaciado-chico);
     min-height: 57px;
-    padding: 6px var(--espaciado-chico-medio);
+    padding: 6px var(--espaciado-medio);
     border-bottom: 1px solid #ccc;
+}
+
+/* En el celular se va al bajar y vuelve al subir (useSeEsconde). Con el menú de la cuenta abierto o si se llega
+   con el teclado, se queda */
+@media (max-width: 767px) {
+    #header-principal.escondido:not(:has(:focus-visible, [aria-expanded="true"])) {
+        transform: translateY(-100%);
+    }
+}
+
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+    #header-principal {
+        transition: transform 0.2s ease-out;
+    }
 }
 
 h1 {
@@ -115,6 +129,8 @@ h1 {
     left: 0;
     right: 0;
     bottom: 0;
+    /* Debajo del menú de la cuenta, que está en el encabezado */
+    z-index: 29;
     display: flex;
     height: var(--alto-barra);
     padding-bottom: env(safe-area-inset-bottom);
@@ -131,7 +147,7 @@ h1 {
     gap: 3px;
     min-width: 0;
     padding: 0;
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     color: #555;
     white-space: nowrap;
     background: none;
@@ -159,26 +175,29 @@ h1 {
     }
 }
 
+/* A 320px los nombres casi se tocan: el lugar se reparte según el largo de cada uno */
+@media (max-width: 340px) {
+    .tab {
+        flex: 1 1 auto;
+        letter-spacing: -0.02em;
+    }
+}
+
 .marca {
     margin: 0;
 }
 
-/* El logo + nombre es un botón (vuelve al inicio). En celular el nombre queda centrado */
+/* El logo + nombre es un botón (vuelve al inicio) */
 .btn-marca {
-    display: grid;
-    grid-template-columns: auto 1fr;
+    display: flex;
     align-items: center;
-    width: 100%;
+    gap: var(--espaciado-chico);
     padding: 0;
     border: none;
     background: none;
     font: inherit;
     color: inherit;
     cursor: pointer;
-}
-
-.btn-marca span {
-    text-align: center;
 }
 
 .oculto {
@@ -191,17 +210,13 @@ h1 {
 }
 
 .buscador-wrapper {
-    display: flex;
-    width: 100%;
-    padding: var(--espaciado-chico);
+    padding: var(--espaciado-chico) 0;
     position: relative;
-    max-width: 80vh;
-    margin: 0 auto;
 }
 
 .icono-buscar {
     position: absolute;
-    left: 15px;
+    left: 12px;
     top: 48%;
     transform: translateY(-50%);
     color: #8f8b8b;
@@ -213,7 +228,7 @@ h1 {
     min-height: 44px;
     border-radius: 999px;
     border: 1px solid var(--color-borde-campo);
-    padding: 6px 48px 6px var(--espaciado-grande);
+    padding: 6px 48px 6px 36px;
     font-size: 1rem;
     /* Sin esto, Safari le pone su propia forma */
     appearance: none;
@@ -226,7 +241,7 @@ h1 {
 
 .btn-limpiar-busqueda {
     position: absolute;
-    right: calc(var(--espaciado-chico) + 2px);
+    right: 2px;
     top: var(--espaciado-chico);
     width: 44px;
     height: 44px;
@@ -236,6 +251,72 @@ h1 {
     border: none;
     border-radius: 50%;
     cursor: pointer;
+}
+
+/* Las últimas búsquedas, debajo del campo y encima de lo que sigue */
+.busquedas-recientes {
+    position: absolute;
+    top: calc(100% - 4px);
+    left: 0;
+    right: 0;
+    z-index: 5;
+    padding: 4px 0;
+    background-color: var(--color-fondo);
+    border: 1px solid var(--color-terciario);
+    border-radius: 12px;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+}
+
+.busquedas-recientes > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--espaciado-chico);
+    padding: 0 14px;
+    font-size: 0.875rem;
+    color: #595959;
+}
+
+.busquedas-recientes ul {
+    list-style: none;
+}
+
+.busquedas-recientes li button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 46px;
+    padding: 0 14px;
+    font-size: 1rem;
+    text-align: left;
+    color: inherit;
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+
+/* Hacia adentro: toca los bordes de la lista */
+.busquedas-recientes li button:focus-visible {
+    outline-offset: -3px;
+}
+
+.busquedas-recientes li i {
+    flex: none;
+    color: #595959;
+}
+
+.busquedas-recientes li span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media (hover: hover) {
+    .busquedas-recientes li button:hover {
+        background-color: var(--color-secundario);
+    }
 }
 
 .cantidad-resultados {
@@ -280,16 +361,6 @@ h1 {
         border-radius: var(--radio-borde);
     }
 
-    .btn-marca {
-        display: flex;
-        gap: var(--espaciado-chico);
-        width: auto;
-    }
-
-    .btn-marca span {
-        text-align: left;
-    }
-
     /* El tab activo se subraya, como una pestaña */
     .tab.activo {
         background-color: var(--color-secundario);
@@ -324,12 +395,12 @@ h1 {
 
 /* En celular: la foto a la izquierda y, al lado, el texto con la estrella y abajo el botón */
 .receta-card {
+    position: relative;
     display: grid;
-    grid-template-columns: 104px 1fr auto;
-    grid-template-rows: 1fr auto;
+    grid-template-columns: 104px 1fr;
     grid-template-areas:
-        "foto info favorito"
-        "foto plan plan";
+        "foto info"
+        "plan plan";
     align-items: start;
     margin-top: var(--espaciado-chico);
     gap: var(--espaciado-chico) var(--espaciado-chico-medio);
@@ -337,8 +408,8 @@ h1 {
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
     background-color: var(--color-secundario);
     border-radius: var(--radio-borde);
-    margin-left: var(--espaciado-chico);
-    margin-right: var(--espaciado-chico);
+    margin-left: var(--espaciado-medio);
+    margin-right: var(--espaciado-medio);
     transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
 
@@ -350,13 +421,26 @@ h1 {
     }
 }
 
-/* Toma el alto del texto, sin estirarlo. Abre la receta, como el título */
+/* Siempre cuadrada, aunque el nombre sea largo. Abre la receta, como el título */
 .receta-foto {
     grid-area: foto;
-    align-self: stretch;
     position: relative;
-    min-height: 108px;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: var(--radio-borde);
     cursor: pointer;
+}
+
+/* Las fotos chicas vienen con un marco blanco: agrandada un poco, queda afuera */
+.receta-foto img {
+    transform: scale(1.18);
+}
+
+/* La tarjeta también es gris: un poco más oscuro, para que se vea */
+.receta-foto .imagen-reemplazo {
+    background-color: #e6e6e6;
+    color: #8a8a8a;
+    font-size: 2rem;
 }
 
 .receta-foto img,
@@ -405,6 +489,8 @@ h1 {
     font-size: 1rem;
     font-weight: 700;
     line-height: 1.35;
+    /* El lugar de la estrella */
+    padding-right: 36px;
 }
 
 /* Subrayado, para que se note que se toca */
@@ -442,13 +528,6 @@ h1 {
     box-shadow: inset 0 0 0 1px var(--color-primario);
 }
 
-/* A 320px, en un renglón */
-@media (max-width: 360px) {
-    .receta-card .btn-agregar-plan.otra-vez {
-        padding-inline: var(--espaciado-chico);
-    }
-}
-
 /* Tiempo y calorías, en etiquetas */
 .receta-datos {
     display: flex;
@@ -460,7 +539,7 @@ h1 {
 
 .receta-datos li {
     padding: 3px 10px;
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
     font-weight: 500;
     background-color: var(--color-fondo);
     border-radius: 999px;
@@ -468,14 +547,15 @@ h1 {
 
 .receta-datos i {
     margin-right: 2px;
-    color: var(--color-primario);
+    color: #595959;
 }
 
 .btn-favorito {
-    grid-area: favorito;
+    position: absolute;
+    top: 4px;
+    right: 4px;
     width: 44px;
     height: 44px;
-    margin: -8px -8px 0 0;
     border: none;
     background: none;
     cursor: pointer;
@@ -487,10 +567,47 @@ h1 {
     color: var(--color-primario); 
 }
 
-/* 14px: con más, "Agregar al plan" se parte en dos líneas a 320px */
+/* El lugar de una receta que está por llegar, con la misma forma */
+.por-venir .receta-foto,
+.por-venir .receta-info span,
+.por-venir .btn-agregar-plan {
+    background-color: #e2e2e2;
+    border-radius: var(--radio-borde);
+    cursor: default;
+}
+
+.por-venir .receta-info span {
+    width: 85%;
+    height: 1.2rem;
+    margin-top: 4px;
+}
+
+.por-venir .receta-info span + span {
+    width: 5.5rem;
+    height: 1.5rem;
+    margin-top: 6px;
+    border-radius: 999px;
+}
+
+@media (hover: hover) {
+    .por-venir:hover {
+        transform: none;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .por-venir > div {
+        animation: por-venir 1.2s ease-in-out infinite alternate;
+    }
+}
+
+@keyframes por-venir {
+    to { opacity: 0.45; }
+}
+
 .btn-agregar-plan {
     grid-area: plan;
-    justify-self: start;
     min-height: 44px;
     padding: var(--espaciado-chico) var(--espaciado-medio);
     font-size: 0.875rem;
@@ -610,7 +727,7 @@ h1 {
     /* El espacio de arriba lo deja .modal-cabecera */
     padding: 0 var(--relleno) var(--relleno);
     border-radius: var(--radio-borde);
-    max-width: 500px;
+    max-width: var(--ancho, 500px);
     width: 90%;
     max-height: 80vh;
     overflow-y: auto;
@@ -620,6 +737,32 @@ h1 {
     /* Lo que recibe el foco con el teclado no queda detrás de la cabecera */
     scroll-padding-top: 52px;
     position: relative;
+}
+
+/* Celular: una hoja que sube desde abajo */
+@media (max-width: 767px) {
+    .modal-fondo {
+        align-items: flex-end;
+    }
+
+    .modal-fondo .modal-contenido {
+        --relleno: var(--espaciado-medio);
+        width: 100%;
+        max-width: none;
+        max-height: calc(100% - 44px);
+        padding-bottom: calc(var(--espaciado-medio) + env(safe-area-inset-bottom));
+        border-radius: 18px 18px 0 0;
+    }
+}
+
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+    .modal-fondo .modal-contenido {
+        animation: hoja-subir 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+}
+
+@keyframes hoja-subir {
+    from { transform: translateY(100%); }
 }
 
 /* La × tiene su propia franja, fija al bajar: el contenido pasa por detrás y nunca queda tapado un control */
@@ -696,7 +839,7 @@ h1 {
     display: inline-block;
     background-color: var(--color-secundario);
     color: var(--color-texto);
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
     padding: 2px 10px;
     border-radius: var(--radio-borde);
     margin-top: var(--espaciado-chico);
@@ -881,20 +1024,10 @@ h1 {
     color: var(--color-primario);
 }
 
-/* Celular: la receta es una hoja que sube desde abajo, con la foto de borde a borde, el nombre
-   y la × fijos arriba y las acciones fijas abajo */
+/* Celular: la receta, con la foto de borde a borde, el nombre y la × fijos arriba y las acciones fijas abajo */
 @media (max-width: 767px) {
-    #modal-receta {
-        align-items: flex-end;
-    }
-
     #modal-receta .modal-contenido {
-        --relleno: var(--espaciado-medio);
-        width: 100%;
-        max-width: none;
-        max-height: calc(100% - 44px);
         padding-bottom: 0;
-        border-radius: 18px 18px 0 0;
         /* Lo que recibe el foco con el teclado no queda detrás de la barra ni de las acciones */
         scroll-padding: 60px 0 90px;
     }
@@ -965,16 +1098,6 @@ h1 {
     }
 }
 
-@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
-    #modal-receta .modal-contenido {
-        animation: hoja-subir 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
-    }
-}
-
-@keyframes hoja-subir {
-    from { transform: translateY(100%); }
-}
-
 /* Pasos numerados con el número en un círculo */
 .modal-contenido .pasos-receta {
     list-style: none;
@@ -1034,7 +1157,7 @@ label {
 /* Ventana para elegir día y comida: agregar, mover o repetir */
 #modal-asignar .modal-contenido {
     --relleno: var(--espaciado-medio);
-    max-width: 420px;
+    --ancho: 420px;
     padding-bottom: 0;
     scroll-padding: 90px 0 84px;
 }
@@ -1110,7 +1233,7 @@ label {
     justify-content: center;
     min-height: 50px;
     margin: 0;
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
     line-height: 1.2;
     color: var(--color-primario);
     border-left: 1px solid #e3c4b3;
@@ -1134,7 +1257,7 @@ label {
 /* "Repetir": se eligen varios, y los que ya la tienen no se pueden tocar */
 .asignar-ayuda {
     float: right;
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
     font-weight: 400;
     color: #595959;
 }
@@ -1173,9 +1296,21 @@ label {
 }
 
 .asignar-marca {
-    height: 14px;
+    height: 16px;
+    font-size: 0.8125rem;
+    line-height: 16px;
+    white-space: nowrap;
+}
+
+.asignar-marca i {
     font-size: 0.7rem;
-    line-height: 14px;
+}
+
+/* "ya está" entra en la columna del día */
+@media (max-width: 389px) {
+    .asignar-marca {
+        letter-spacing: -0.055em;
+    }
 }
 
 .asignar-dias .ya-esta {
@@ -1223,7 +1358,7 @@ label {
 
 .asignar-comidas .opcion-detalle {
     min-width: 0;
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
     line-height: 1.3;
     text-align: right;
     overflow-wrap: break-word;
@@ -1262,17 +1397,10 @@ label {
     font-size: 1rem;
 }
 
-/* Celular: hoja desde abajo, como la de la receta */
 @media (max-width: 767px) {
-    #modal-asignar {
-        align-items: flex-end;
-    }
-
+    /* Más alta que las demás, para que entre todo sin bajar */
     #modal-asignar .modal-contenido {
-        width: 100%;
-        max-width: none;
         max-height: calc(100% - 20px);
-        border-radius: 18px 18px 0 0;
     }
 
     /* Con un nombre largo, en dos renglones: así las comidas se ven sin bajar */
@@ -1285,12 +1413,6 @@ label {
 
     .ventana-pie {
         padding-bottom: calc(14px + env(safe-area-inset-bottom));
-    }
-}
-
-@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
-    #modal-asignar .modal-contenido {
-        animation: hoja-subir 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
 }
 
@@ -1363,26 +1485,47 @@ label {
     #listaFavoritos {
         display: contents;
     }
+    /* La foto a lo ancho, con la estrella encima */
     .receta-card {
         display: flex;
         flex-direction: column;
-        align-items: center;
+        align-items: stretch;
+        margin-inline: var(--espaciado-chico);
+        padding: 0 0 12px;
     }
     .receta-foto {
-        align-self: center;
-        width: 200px;
-        height: 200px;
+        aspect-ratio: 5 / 3;
     }
-    /* El texto ocupa el alto sobrante: así la estrella y el botón quedan alineados abajo en toda la fila */
+    .receta-foto img {
+        transform: scale(1.1);
+    }
+    .receta-foto,
+    .receta-foto img,
+    .receta-foto .imagen-reemplazo,
+    .receta-foto.cargando::after {
+        border-radius: var(--radio-borde) var(--radio-borde) 0 0;
+    }
+    /* El texto ocupa el alto sobrante: así el botón queda alineado abajo en toda la fila */
     .receta-info {
-        align-self: stretch;
         flex: 1;
+        padding: 0 12px;
+    }
+    .receta-info h3 {
+        padding-right: 0;
     }
     .btn-favorito {
-        margin: 0;
+        top: 8px;
+        right: 8px;
+        background-color: var(--color-fondo);
+        border-radius: 50%;
+        box-shadow: 0 1px 5px rgba(0, 0, 0, 0.35);
+    }
+    /* Adentro del círculo: sobre la foto no siempre se vería */
+    .btn-favorito:focus-visible {
+        outline-offset: -3px;
     }
     .receta-card .btn-agregar-plan {
-        align-self: stretch;
+        margin-inline: 12px;
     }
 }
 
@@ -1394,7 +1537,7 @@ label {
 .selector-semana {
     max-width: 460px;
     margin: 0 auto var(--espaciado-medio);
-    padding: 0 var(--espaciado-chico);
+    padding: 0 var(--espaciado-medio);
     text-align: center;
 }
 
@@ -1449,7 +1592,7 @@ button.selector-semana-fecha {
 
 .selector-semana-fecha i {
     margin-right: 5px;
-    color: var(--color-primario);
+    color: #595959;
 }
 
 #modal-asignar .selector-semana {
@@ -1489,7 +1632,7 @@ p.selector-semana-fecha {
 
 @media (max-width: 767px) {
     .semana-vacia {
-        margin-inline: var(--espaciado-chico);
+        margin-inline: var(--espaciado-medio);
     }
 }
 
@@ -1513,7 +1656,7 @@ p.selector-semana-fecha {
 /* Calendario */
 #modal-calendario .modal-contenido {
     --relleno: var(--espaciado-medio);
-    max-width: 400px;
+    --ancho: 400px;
 }
 
 .calendario-mes {
@@ -1619,7 +1762,15 @@ p.selector-semana-fecha {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 5px;
-    margin: 0 var(--espaciado-chico);
+    margin: 0 var(--espaciado-medio);
+}
+
+/* A 320px, cada día llega a 40px de ancho */
+@media (max-width: 359px) {
+    .plan-tira {
+        gap: 4px;
+        margin-inline: var(--espaciado-chico);
+    }
 }
 
 .plan-tira-dia {
@@ -1699,7 +1850,7 @@ p.selector-semana-fecha {
 .plan-vistas {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    margin: 0 var(--espaciado-chico) var(--espaciado-chico);
+    margin: 0 var(--espaciado-medio) var(--espaciado-chico);
     border: 1px solid var(--color-primario);
     border-radius: var(--radio-borde);
 }
@@ -1723,7 +1874,7 @@ p.selector-semana-fecha {
 .semana-compacta {
     display: grid;
     gap: 6px;
-    margin: 0 var(--espaciado-chico) var(--espaciado-medio);
+    margin: 0 var(--espaciado-medio) var(--espaciado-medio);
     list-style: none;
 }
 
@@ -1789,7 +1940,7 @@ p.selector-semana-fecha {
 }
 
 .semana-compacta small {
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
     color: #595959;
 }
 
@@ -1799,7 +1950,7 @@ p.selector-semana-fecha {
     align-items: center;
     gap: var(--espaciado-chico-medio);
     min-height: 56px;
-    margin: 0 var(--espaciado-chico) var(--espaciado-medio);
+    margin: 0 var(--espaciado-medio) var(--espaciado-medio);
     padding: 4px var(--espaciado-medio);
     background-color: var(--color-suave);
     border: 1px solid #E3B79E;
@@ -1808,7 +1959,7 @@ p.selector-semana-fecha {
 
 .enlace-compras i {
     font-size: 1.1rem;
-    color: var(--color-primario);
+    color: #595959;
 }
 
 .enlace-compras p {
@@ -1824,7 +1975,7 @@ p.selector-semana-fecha {
     display: flex;
     flex-direction: column;
     gap: var(--espaciado-medio);
-    margin: var(--espaciado-chico);
+    margin: var(--espaciado-chico) var(--espaciado-medio);
 }
 
 .dia {
@@ -1841,7 +1992,7 @@ p.selector-semana-fecha {
 .dia-hoy {
     margin-left: var(--espaciado-chico);
     padding: 2px 10px;
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
     font-weight: 600;
     vertical-align: 2px;
     color: var(--color-fondo);
@@ -1885,7 +2036,7 @@ p.selector-semana-fecha {
     background-color: var(--color-fondo);
     border-radius: var(--radio-borde);
     padding: 4px;
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
     transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
 
@@ -1980,7 +2131,7 @@ button.receta-plan-ver {
 @media (min-width: 768px) {
     .porciones-plan-etiqueta {
         padding: 0 10px;
-        font-size: 0.8rem;
+        font-size: 0.8125rem;
         line-height: 1.25;
         text-align: left;
     }
@@ -1999,7 +2150,7 @@ button.receta-plan-ver {
     flex-basis: 100%;
     line-height: 1.35;
     color: #595959;
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
 }
 
 .porciones-plan-pasos {
@@ -2118,7 +2269,7 @@ button.receta-plan-ver {
     gap: var(--espaciado-chico) var(--espaciado-grande);
     align-items: center;
     /* Alineada con el texto de la cabecera (centrada, hasta 900px con 1rem de padding) */
-    margin: 0 max(var(--espaciado-chico), calc((100% - 900px) / 2 + var(--espaciado-medio))) var(--espaciado-medio);
+    margin: 0 max(var(--espaciado-medio), calc((100% - 900px) / 2 + var(--espaciado-medio))) var(--espaciado-medio);
     padding: var(--espaciado-medio);
     background-color: var(--color-secundario);
     border-radius: var(--radio-borde);
@@ -2169,7 +2320,6 @@ button.receta-plan-ver {
 @media (min-width: 768px) {
     .resumen-semana {
         grid-template-columns: auto minmax(0, 1fr);
-        margin-inline: max(var(--espaciado-medio), calc((100% - 900px) / 2 + var(--espaciado-medio)));
     }
 
     .resumen-nota {
@@ -2211,11 +2361,11 @@ button.receta-plan-ver {
 .dia-macro {
     display: flex;
     justify-content: space-between;
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
 }
 
 .dia-sin-datos {
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
     opacity: 0.8;
     margin-top: 4px;
 }
@@ -2257,7 +2407,7 @@ button.receta-plan-ver {
 
 .imagen-reemplazo.con-icono {
     background-color: #FDF4EF;
-    color: var(--color-primario);
+    color: #595959;
 }
 
 /* Cosas simples: buscador, lista con sus calorías y los enlaces de abajo siempre a la vista */
@@ -2320,8 +2470,11 @@ button.receta-plan-ver {
 .lista-simples .simple-calorias,
 .lista-simples i {
     flex-shrink: 0;
-    color: var(--color-primario);
     font-weight: 600;
+}
+
+.lista-simples i {
+    color: var(--color-primario);
 }
 
 /* El contorno del foco, adentro: la lista recorta lo que sobresale */
@@ -2415,7 +2568,7 @@ button.receta-plan-ver {
 
 .opcion-receta-estado {
     flex-shrink: 0;
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
 }
 
 .opcion-receta:disabled {
@@ -2589,7 +2742,7 @@ button.dia-kcal[aria-expanded="true"] i {
 
 .plan-comidas i {
     margin-right: 4px;
-    color: var(--color-primario);
+    color: #595959;
 }
 
 .en-tabla .dia {
@@ -2753,7 +2906,7 @@ button.dia-kcal[aria-expanded="true"] i {
     flex-wrap: wrap;
     align-items: center;
     column-gap: 8px;
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
     color: #595959;
     pointer-events: none;
 }
@@ -2964,7 +3117,7 @@ button.dia-kcal[aria-expanded="true"] i {
 .portada-barra i,
 .portada-lista-titulo i {
     margin-right: 3px;
-    color: var(--color-primario);
+    color: #595959;
 }
 
 .portada-barra span,
@@ -2997,7 +3150,7 @@ button.dia-kcal[aria-expanded="true"] i {
 
 .portada-hueco h3 {
     margin: 5px 0 3px;
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
     font-weight: 400;
     color: #595959;
 }
@@ -3113,7 +3266,7 @@ button.dia-kcal[aria-expanded="true"] i {
     margin-left: auto;
     font-weight: 600;
     white-space: nowrap;
-    color: var(--color-primario);
+    color: inherit;
 }
 
 .portada-casilla {
@@ -3555,11 +3708,24 @@ button.dia-kcal[aria-expanded="true"] i {
     .filtros-rapidos {
         width: auto;
         gap: 6px;
+        padding-inline: var(--espaciado-medio);
     }
 
     .filtros-rapidos .btn-filtro {
         flex: 1 0 auto;
         padding-inline: 4px;
+    }
+}
+
+/* A 320px, sin deslizar */
+@media (max-width: 359px) {
+    .filtros-rapidos {
+        gap: 4px;
+    }
+
+    .filtros-rapidos .btn-filtro {
+        padding-inline: 2px;
+        font-size: 0.85rem;
     }
 }
 
@@ -3569,15 +3735,15 @@ button.dia-kcal[aria-expanded="true"] i {
 .buscador-fila {
     display: flex;
     align-items: center;
-    max-width: 640px;
+    gap: var(--espaciado-chico);
+    max-width: 672px;
     margin: 0 auto;
-    padding-right: var(--espaciado-chico);
+    padding: 0 var(--espaciado-medio);
 }
 
 .buscador-fila .buscador-wrapper {
     flex: 1;
     min-width: 0;
-    max-width: none;
 }
 
 .btn-filtros {
@@ -3591,7 +3757,7 @@ button.dia-kcal[aria-expanded="true"] i {
 .filtros-cantidad {
     min-width: 22px;
     padding: 0 6px;
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
     line-height: 22px;
     text-align: center;
     color: var(--color-fondo);
@@ -3602,7 +3768,7 @@ button.dia-kcal[aria-expanded="true"] i {
 .franja-alergias {
     display: flex;
     gap: var(--espaciado-chico);
-    max-width: 624px;
+    max-width: 640px;
     margin: 0 auto var(--espaciado-chico);
     padding: 10px 14px;
     font-size: 0.9rem;
@@ -3622,16 +3788,16 @@ button.dia-kcal[aria-expanded="true"] i {
 
 .franja-alergias i {
     margin-top: 4px;
-    color: var(--color-primario);
+    color: #595959;
 }
 
 .franja-alergias .btn-link {
     display: block;
 }
 
-@media (max-width: 660px) {
+@media (max-width: 672px) {
     .seccion > .franja-alergias {
-        margin-inline: var(--espaciado-chico);
+        margin-inline: var(--espaciado-medio);
     }
 }
 
@@ -3659,9 +3825,9 @@ button.dia-kcal[aria-expanded="true"] i {
     flex-wrap: wrap;
     justify-content: center;
     gap: var(--espaciado-chico);
-    max-width: 640px;
+    max-width: 672px;
     margin: 0 auto;
-    padding: 0 var(--espaciado-chico);
+    padding: 0 var(--espaciado-medio);
 }
 
 .filtro-elegido {
@@ -3735,7 +3901,7 @@ button.dia-kcal[aria-expanded="true"] i {
 }
 
 .aviso-revisar i {
-    color: var(--color-primario);
+    color: #595959;
 }
 
 @media (min-width: 768px) {
@@ -3756,7 +3922,7 @@ button.dia-kcal[aria-expanded="true"] i {
 }
 
 #modal-filtros .modal-contenido {
-    max-width: 460px;
+    --ancho: 460px;
     padding-bottom: 0;
     scroll-padding: 44px 0 84px;
 }
@@ -3844,27 +4010,6 @@ button.dia-kcal[aria-expanded="true"] i {
     line-height: 1.5;
 }
 
-/* Celular: hoja desde abajo, como la de la receta */
-@media (max-width: 767px) {
-    #modal-filtros {
-        align-items: flex-end;
-    }
-
-    #modal-filtros .modal-contenido {
-        --relleno: var(--espaciado-medio);
-        width: 100%;
-        max-width: none;
-        max-height: calc(100% - 44px);
-        border-radius: 18px 18px 0 0;
-    }
-}
-
-@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
-    #modal-filtros .modal-contenido {
-        animation: hoja-subir 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
-    }
-}
-
 /* Comida del plan para la que se está eligiendo */
 .destino-elegido {
     display: flex;
@@ -3882,6 +4027,10 @@ button.dia-kcal[aria-expanded="true"] i {
 
 .destino-elegido i {
     margin-right: 4px;
+    color: #595959;
+}
+
+.destino-elegido.agregada i {
     color: var(--color-primario);
 }
 
@@ -3912,9 +4061,9 @@ button.dia-kcal[aria-expanded="true"] i {
     background-color: var(--color-fondo);
 }
 
-@media (max-width: 660px) {
+@media (max-width: 672px) {
     .destino-elegido {
-        margin-inline: var(--espaciado-chico);
+        margin-inline: var(--espaciado-medio);
     }
 }
 
@@ -3981,6 +4130,13 @@ button.dia-kcal[aria-expanded="true"] i {
 
 .seccion-cabecera h2 {
     color: var(--color-primario);
+    margin-bottom: 3px;
+    border-radius: 4px;
+}
+
+/* Pegado al texto: más afuera pisa la bajada */
+.seccion-cabecera h2:focus-visible {
+    outline-offset: 0;
 }
 
 .seccion-cabecera p {
@@ -4044,7 +4200,7 @@ button.dia-kcal[aria-expanded="true"] i {
 .despensa summary i {
     width: 1.25rem;
     text-align: center;
-    color: var(--color-primario);
+    color: #595959;
 }
 
 .despensa-texto {
@@ -4059,7 +4215,7 @@ button.dia-kcal[aria-expanded="true"] i {
 
 .despensa small {
     display: block;
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
     line-height: 1.4;
     color: #595959;
 }
@@ -4144,7 +4300,7 @@ button.dia-kcal[aria-expanded="true"] i {
 .para-cuantos > i {
     width: 1.25rem;
     text-align: center;
-    color: var(--color-primario);
+    color: #595959;
 }
 
 .para-cuantos-pasos {
@@ -4224,7 +4380,7 @@ button.dia-kcal[aria-expanded="true"] i {
     font-weight: 500;
     text-align: right;
     white-space: nowrap;
-    color: var(--color-primario);
+    color: inherit;
 }
 
 .compras-avance.sin-nada p {
@@ -4393,7 +4549,7 @@ button.dia-kcal[aria-expanded="true"] i {
     width: 1em;
     height: 1em;
     flex-shrink: 0;
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
     background-color: #666;
     -webkit-mask: var(--flecha) center / contain no-repeat;
     mask: var(--flecha) center / contain no-repeat;
@@ -4422,7 +4578,7 @@ button.dia-kcal[aria-expanded="true"] i {
 }
 
 .grupo-compras-contador {
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
     font-weight: 400;
     opacity: 0.7;
 }
@@ -4445,20 +4601,20 @@ button.dia-kcal[aria-expanded="true"] i {
 
 .item-compra-falta {
     color: var(--color-primario);
-    font-size: 0.8rem;
+    font-size: 0.875rem;
     font-weight: 600;
 }
 
 /* Entero, en los renglones que haga falta */
 .item-compra small {
-    font-size: 0.8rem;
+    font-size: 0.875rem;
     line-height: 1.4;
     overflow-wrap: anywhere;
     opacity: 0.7;
 }
 
 .item-compra strong {
-    color: var(--color-primario);
+    color: inherit;
     font-weight: 500;
     white-space: nowrap;
 }
@@ -4595,7 +4751,7 @@ button.dia-kcal[aria-expanded="true"] i {
 }
 
 .campo-ayuda {
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
     opacity: 0.75;
     margin-top: 4px;
 }
@@ -4745,7 +4901,7 @@ button.dia-kcal[aria-expanded="true"] i {
 }
 
 #modal-ayuda .modal-contenido {
-    max-width: 420px;
+    --ancho: 420px;
 }
 
 #modal-ayuda h3 {
@@ -4798,7 +4954,7 @@ button.dia-kcal[aria-expanded="true"] i {
 .aviso-profesional i {
     margin-top: 2px;
     font-size: 1.1rem;
-    color: var(--color-primario);
+    color: #595959;
 }
 
 .objetivo-macros {
@@ -4956,7 +5112,7 @@ button.dia-kcal[aria-expanded="true"] i {
     display: flex;
     justify-content: space-between;
     margin-top: 4px;
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
     opacity: 0.8;
 }
 
@@ -5038,7 +5194,7 @@ button.dia-kcal[aria-expanded="true"] i {
 
 /* Modal "Cargar peso": ícono de pesa, kg grande en el centro y la fecha en una etiqueta */
 #modal-peso .modal-contenido {
-    max-width: 340px;
+    --ancho: 340px;
     text-align: center;
 }
 
@@ -5050,7 +5206,7 @@ button.dia-kcal[aria-expanded="true"] i {
     height: 56px;
     margin: 0 auto var(--espaciado-chico);
     background-color: #fff3ec;
-    color: var(--color-primario);
+    color: #595959;
     border-radius: 50%;
     font-size: 1.5rem;
 }
@@ -5175,7 +5331,7 @@ button.dia-kcal[aria-expanded="true"] i {
 .macro-texto .macro-detalle {
     display: inline;
     margin-left: 6px;
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
     opacity: 0.75;
 }
 
@@ -5216,7 +5372,7 @@ button.dia-kcal[aria-expanded="true"] i {
 }
 
 .bienvenida-paso {
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
     opacity: 0.75;
     margin-top: var(--espaciado-medio);
 }
@@ -5457,7 +5613,7 @@ button.dia-kcal[aria-expanded="true"] i {
 #modal-borrar .modal-contenido,
 #modal-vaciar .modal-contenido,
 #modal-migracion .modal-contenido {
-    max-width: 380px;
+    --ancho: 380px;
 }
 
 #modal-ingreso h3,
@@ -5480,7 +5636,7 @@ button.dia-kcal[aria-expanded="true"] i {
 
 .ingreso-paso,
 .ingreso-ayuda {
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
     color: #595959;
 }
 
@@ -5836,7 +5992,7 @@ form + .ingreso-ayuda {
 }
 
 .campo-perfil .opcion-detalle {
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
 }
 
 .opcion-detalle {
@@ -6045,7 +6201,7 @@ form + .ingreso-ayuda {
 
 .privacidad-resumen i {
     font-size: 1.25rem;
-    color: var(--color-primario-claro);
+    color: #595959;
 }
 
 .privacidad-resumen h2 {

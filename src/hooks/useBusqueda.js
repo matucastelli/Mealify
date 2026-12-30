@@ -17,6 +17,7 @@ async function cargarIniciales(alergias) {
 // quedan en memoria: al volver a una búsqueda se ve igual, sin gastar cuota.
 //   inicial: no hay nada elegido, y se ven algunas recetas para empezar
 //   estado: "inicial", "buscando", "listo", "error" o "sinConexion"
+//   cargando: todavía no llegaron, también las primeras
 export function useBusqueda({ activa, termino, filtros, alergias, franja, alFallarMas }) {
     const [pedidas, setPedidas] = useState({});
     const [cargandoMas, setCargandoMas] = useState(false);
@@ -66,5 +67,5 @@ export function useBusqueda({ activa, termino, filtros, alergias, franja, alFall
         }
     }
 
-    return { inicial, estado: inicial && !fallo ? "inicial" : estado, recetas, total, cargandoMas, verMas, reintentar: pedir };
+    return { inicial, estado: inicial && !fallo ? "inicial" : estado, cargando: estado === "buscando", recetas, total, cargandoMas, verMas, reintentar: pedir };
 }

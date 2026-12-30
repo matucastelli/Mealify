@@ -1,17 +1,20 @@
 import { useRef } from "react";
+import Buscador from "./Buscador.jsx";
 import DestinoElegido from "./DestinoElegido.jsx";
 import FranjaAlergias from "./FranjaAlergias.jsx";
-import RecetaCard from "./RecetaCard.jsx";
+import RecetaCard, { TarjetaPorLlegar } from "./RecetaCard.jsx";
 import { nombrarAlergias, sinAlergias } from "../lib/alergias.js";
 import { conAlergias, filtrosElegidos, repartirAlergias } from "../lib/filtros.js";
 import { formatearNumero } from "../lib/macros.js";
 import { FRANJAS } from "../lib/constantes.js";
-import { MAXIMO_BUSQUEDA } from "../lib/ruta.js";
+import { enfocarTitulo } from "../lib/foco.js";
 
 // Están en el diccionario de búsqueda, así que se traducen al instante (api/_lib/traducir.js)
 const FILTROS_RAPIDOS = ["Pollo", "Carne", "Arroz", "Cerdo", "Vegano"];
 // Cuando no se encontró nada
 const SUGERENCIAS = ["Pasta", "Ensalada", "Sopa"];
+// Tarjetas vacías mientras llegan las recetas
+const POR_LLEGAR = [1, 2, 3, 4];
 
 // Lo que se ve en lugar de las recetas
 const FALLAS = {
@@ -25,7 +28,7 @@ export default function Buscar({ oculto, texto, onCambiarTexto, onBuscar, busque
     const campo = useRef(null);
     const resultados = useRef(null);
     const botonFiltros = useRef(null);
-    const { inicial, estado, recetas, total, cargandoMas } = busqueda;
+    const { inicial, estado, cargando, recetas, total, cargandoMas } = busqueda;
     const falla = FALLAS[estado];
     const { aplicadas, propias, ignoradas } = repartirAlergias(filtros, alergias);
     const elegidos = filtrosElegidos(filtros, alergias);
@@ -44,11 +47,10 @@ export default function Buscar({ oculto, texto, onCambiarTexto, onBuscar, busque
         botonFiltros.current.focus();
     }
 
-    function limpiar() {
-        // Si no se buscó ese texto, lo que se ve sigue siendo lo mismo
-        if (termino === "") onCambiarTexto("");
-        else onBuscar("");
-        campo.current.focus();
+    // El botón que se tocó desaparece: el foco va al título. En el campo se abrirían las últimas búsquedas
+    function buscarSugerida(palabra) {
+        onBuscar(palabra);
+        enfocarTitulo();
     }
 
     // El foco sigue en la primera de las recetas nuevas
@@ -73,30 +75,11 @@ export default function Buscar({ oculto, texto, onCambiarTexto, onBuscar, busque
             </div>
             <DestinoElegido {...eleccion} />
             <div className="buscador-fila">
-            <form role="search" className="buscador-wrapper" onSubmit={e => { e.preventDefault(); onBuscar(texto); }}>
-                <label htmlFor="buscador" className="sr-only">Buscar receta</label>
-                <i className="fa-solid fa-magnifying-glass icono-buscar" aria-hidden="true"></i>
-                <input
-                    ref={campo}
-                    type="search"
-                    id="buscador"
-                    placeholder="Buscar receta..."
-                    enterKeyHint="search"
-                    maxLength={MAXIMO_BUSQUEDA}
-                    autoComplete="off"
-                    value={texto}
-                    onChange={(e) => onCambiarTexto(e.target.value)}
-                />
-                {(texto !== "" || termino !== "") && (
-                    <button type="button" className="btn-limpiar-busqueda" aria-label="Limpiar la búsqueda" onClick={limpiar}>
-                        <i className="fa-solid fa-xmark" aria-hidden="true"></i>
-                    </button>
-                )}
-            </form>
-            <button ref={botonFiltros} type="button" className="btn-filtro btn-filtros" aria-haspopup="dialog" onClick={onAbrirFiltros}>
-                <i className="fa-solid fa-sliders" aria-hidden="true"></i> Filtros
-                {elegidos.length > 0 && <span className="filtros-cantidad">{elegidos.length}<span className="sr-only"> {elegidos.length === 1 ? "elegido" : "elegidos"}</span></span>}
-            </button>
+                <Buscador campo={campo} texto={texto} termino={termino} onCambiarTexto={onCambiarTexto} onBuscar={onBuscar} />
+                <button ref={botonFiltros} type="button" className="btn-filtro btn-filtros" aria-haspopup="dialog" onClick={onAbrirFiltros}>
+                    <i className="fa-solid fa-sliders" aria-hidden="true"></i> Filtros
+                    {elegidos.length > 0 && <span className="filtros-cantidad">{elegidos.length}<span className="sr-only"> {elegidos.length === 1 ? "elegido" : "elegidos"}</span></span>}
+                </button>
             </div>
 
             {propias.length > 0 && <FranjaAlergias>{sinAlergias(propias)}, por tus alergias. Igual, revisá los ingredientes.</FranjaAlergias>}
@@ -133,9 +116,7 @@ export default function Buscar({ oculto, texto, onCambiarTexto, onBuscar, busque
             {/* Siempre está, para que los lectores de pantalla anuncien lo que cambia adentro */}
             <div role="status">
                 {estado === "buscando" ? (
-                    <div className="estado-vacio">
-                        <p>Buscando recetas...</p>
-                    </div>
+                    <p className="cantidad-resultados">Buscando recetas…</p>
                 ) : falla ? (
                     <div className="estado-vacio">
                         <i className={`fa-solid ${falla.icono} icono-lista-vacia`} aria-hidden="true"></i>
@@ -153,14 +134,14 @@ export default function Buscar({ oculto, texto, onCambiarTexto, onBuscar, busque
             {seSugiere && (
                 <div className="busquedas-sugeridas">
                     {SUGERENCIAS.filter(palabra => !esElegido(palabra)).map(palabra => (
-                        <button key={palabra} type="button" className="btn-filtro" onClick={() => { onBuscar(palabra); campo.current.focus({ preventScroll: true }); }}>{palabra}</button>
+                        <button key={palabra} type="button" className="btn-filtro" onClick={() => buscarSugerida(palabra)}>{palabra}</button>
                     ))}
                 </div>
             )}
             {falla && <button className="btn-filtro btn-reintentar-busqueda" onClick={busqueda.reintentar}>Reintentar</button>}
 
             <div id="resultados" ref={resultados}>
-                {estado !== "buscando" && recetas.map(receta => (
+                {cargando ? POR_LLEGAR.map(lugar => <TarjetaPorLlegar key={lugar} />) : recetas.map(receta => (
                     <RecetaCard
                         key={receta.id}
                         receta={receta}

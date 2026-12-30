@@ -72,5 +72,14 @@ La 15 y la 18 se eligieron con `prototipo-semanas-porciones.html`. El diseño co
 | 35c. "Vaciar" con texto y el camino a la lista | Aprobado como está (`35-plan-celular.html`) |
 | 36. Las recetas que ya están en el plan | **A**: dice cuándo, y el botón pasa a "Agregar otra vez". La otra: B, una marca sobre la foto (`36-en-tu-plan.html`) |
 | 36b. Al abrir una que ya está en el plan | **1**: dice dónde está, con "Repetir" y "Mover". La otra: 2, solo dice dónde está (`36-en-tu-plan.html`) |
+| 37. Dónde usar el naranja | **B**: los títulos y las barras siguen en naranja; las cantidades pasan a negro y los íconos de adorno a gris. Las otras: A, también los títulos en negro; C, como estaba (`37-color.html`) |
+| 38. Las tarjetas en la compu | **A**: la foto a lo ancho y la ★ encima, en un círculo blanco. Las otras: B, la ★ al lado del nombre; C, como estaba (`38-tarjetas.html`) |
+| 38b. Las tarjetas en el celular | **1**: como están, con la foto al costado. La otra: 2, la foto a lo ancho (`38-tarjetas.html`). Al probarlo no le gustó la foto: la cambió en el 41 |
+| 38c. Mientras se buscan las recetas | **Sí**: tarjetas vacías con la misma forma (`38-tarjetas.html`) |
+| 39. El encabezado del celular | **A**: logo y nombre juntos a la izquierda (`39-encabezado-celular.html`) |
+| 39b. El encabezado al bajar | **1**: se esconde y vuelve apenas se sube (`39-encabezado-celular.html`) |
+| 39c. Ventanas y márgenes en el celular | **Sí**: todas suben desde abajo, y 16 px de margen en todas las secciones (`39-encabezado-celular.html`) |
+| 40. Las últimas búsquedas | **1**: las últimas tres, debajo del campo al tocarlo (`40-ultimas-busquedas.html`) |
+| 41. La foto de las recetas en el celular | **A, sin estar seguro**: cuadrada, siempre igual, con el botón abajo a lo ancho. La otra: B, a lo ancho como en la compu (`41-foto-celular.html`) |
 
 La 20 (`20-porciones-y-personas.html`) quedó con dudas y puede cambiar. Las otras opciones del mismo archivo: A, las personas se eligen en el plan; C, "Los demás comen: 1 porción / lo mismo que yo"; D, una cantidad para vos y otra para los demás. La C y la D guardan un dato más por comida, así que necesitan un cambio en la base. En la app, "Cocino para 2 personas" pasó a "¿Para cuántos comprás?" y el aviso de porción chica va debajo de los botones, para que no se corran al tocarlos.

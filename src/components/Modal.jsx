@@ -4,6 +4,9 @@ import { registrarVentana } from "../lib/ventanas.js";
 
 const SELECTOR_ENFOCABLES = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
+// Menos que esto no es un teclado, sino las barras del navegador
+const MINIMO_TECLADO = 100;
+
 // Diálogo accesible: solo existe en el DOM mientras está abierto (así no quedan controles
 // invisibles recibiendo foco), toma el foco al abrirse y lo mantiene adentro, se cierra con
 // Escape o tocando el fondo, y al cerrarse devuelve el foco al elemento que lo abrió (si ya no está,
@@ -18,11 +21,30 @@ export default function Modal({ id, abierto, onCerrar, idTitulo, idBotonCerrar, 
 }
 
 function DialogoAbierto({ id, onCerrar, idTitulo, idBotonCerrar, refFoco, children }) {
+    const fondo = useRef(null);
     const contenido = useRef(null);
     // Se anota antes de dibujar: un campo con autoFocus ya habría cambiado el foco
     const [elementoAnterior] = useState(() => document.activeElement);
     const alCerrar = useRef(onCerrar);
     alCerrar.current = onCerrar;
+
+    // El teclado del celular tapa la página en vez de achicarla: la ventana sube lo que ocupa
+    useEffect(() => {
+        const vista = window.visualViewport;
+        if (vista == null) return;
+        function acomodar() {
+            const alto = fondo.current.offsetHeight;
+            // Con zoom también se ve menos, pero no hay nada tapado
+            const tapado = vista.scale > 1.05 ? 0 : alto - vista.height - vista.offsetTop;
+            fondo.current.style.paddingBottom = tapado > MINIMO_TECLADO ? `${tapado}px` : "";
+        }
+        vista.addEventListener("resize", acomodar);
+        vista.addEventListener("scroll", acomodar);
+        return () => {
+            vista.removeEventListener("resize", acomodar);
+            vista.removeEventListener("scroll", acomodar);
+        };
+    }, []);
 
     // El botón Atrás la cierra como la ×
     useEffect(() => registrarVentana(() => alCerrar.current()), []);
@@ -61,7 +83,7 @@ function DialogoAbierto({ id, onCerrar, idTitulo, idBotonCerrar, refFoco, childr
     }, []);
 
     return (
-        <div id={id} className="modal-fondo" onMouseDown={(e) => { if (e.target === e.currentTarget) onCerrar(); }}>
+        <div ref={fondo} id={id} className="modal-fondo" onMouseDown={(e) => { if (e.target === e.currentTarget) onCerrar(); }}>
             <div
                 ref={contenido}
                 className="modal-contenido"

@@ -8,7 +8,7 @@ import { filasDesdeLocal } from "../src/lib/datosCuenta.js";
 import { calcularObjetivo } from "../src/lib/macros.js";
 import { siguientePorcion } from "../src/lib/porciones.js";
 import { crearSincronizador } from "../src/lib/sincronizar.js";
-import { agregarFavorito, agregarPropio, asignarReceta, borrarDatosLocales, cambiarCuentaLocal, cambiarPropios, clavePropia, escribirDatosLocales, getAgregados, getCuentaLocal, getFavoritos, getPasillosPlegados, getPlan, guardarCompras, guardarPesos, leerDatosLocales, quitarPropio, reponerPropio } from "../src/lib/storage.js";
+import { agregarFavorito, agregarPropio, asignarReceta, borrarDatosLocales, cambiarCuentaLocal, cambiarPropios, clavePropia, escribirDatosLocales, getAgregados, getBusquedasRecientes, getCuentaLocal, getFavoritos, getPasillosPlegados, getPlan, guardarCompras, guardarPesos, leerDatosLocales, olvidarBusquedas, quitarPropio, recordarBusqueda, reponerPropio } from "../src/lib/storage.js";
 
 const guardado = new Map();
 let bloqueado = false;
@@ -92,6 +92,22 @@ await caso("los pasillos plegados con el nombre de antes siguen plegados", () =>
     guardado.set("pasillosPlegados", JSON.stringify({ "2026-12-28": ["Verdulería", "Frutos secos", "Frutas secas"] }));
     assert.deepEqual(getPasillosPlegados(), { "2026-12-28": ["Verdulería", "Nueces y semillas", "Pasas y frutas desecadas"] });
     guardado.delete("pasillosPlegados");
+});
+
+await caso("las últimas tres búsquedas: sin repetir, primero la más nueva, y se van con los datos", () => {
+    ["pollo", "  ", "arroz  con leche", "sopa", " POLLO "].forEach(recordarBusqueda);
+    assert.deepEqual(getBusquedasRecientes(), ["POLLO", "sopa", "arroz con leche"]);
+    recordarBusqueda("tarta");
+    assert.deepEqual(getBusquedasRecientes(), ["tarta", "POLLO", "sopa"]);
+    olvidarBusquedas();
+    assert.deepEqual(getBusquedasRecientes(), []);
+    recordarBusqueda("tarta");
+    borrarDatosLocales();
+    assert.deepEqual(getBusquedasRecientes(), []);
+    for (const texto of ["{roto", "7", "[1,null,{}]"]) {
+        guardado.set("busquedasRecientes", texto);
+        assert.deepEqual(getBusquedasRecientes(), []);
+    }
 });
 
 await caso("lo agregado a mano a las compras: sin repetir, en orden y por semana", () => {
