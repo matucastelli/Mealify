@@ -72,5 +72,9 @@ La 15 y la 18 se eligieron con `prototipo-semanas-porciones.html`. El diseño co
 | 35c. "Vaciar" con texto y el camino a la lista | Aprobado como está (`35-plan-celular.html`) |
 | 36. Las recetas que ya están en el plan | **A**: dice cuándo, y el botón pasa a "Agregar otra vez". La otra: B, una marca sobre la foto (`36-en-tu-plan.html`) |
 | 36b. Al abrir una que ya está en el plan | **1**: dice dónde está, con "Repetir" y "Mover". La otra: 2, solo dice dónde está (`36-en-tu-plan.html`) |
+| 37. Dónde usar el naranja | Falta elegir (`37-color.html`) |
+| 38, 38b y 38c. Las tarjetas de recetas | Falta elegir (`38-tarjetas.html`) |
+| 39, 39b y 39c. Encabezado, ventanas y márgenes en el celular | Falta elegir (`39-encabezado-celular.html`) |
+| 40. Las últimas búsquedas | Falta elegir (`40-ultimas-busquedas.html`) |
 
 La 20 (`20-porciones-y-personas.html`) quedó con dudas y puede cambiar. Las otras opciones del mismo archivo: A, las personas se eligen en el plan; C, "Los demás comen: 1 porción / lo mismo que yo"; D, una cantidad para vos y otra para los demás. La C y la D guardan un dato más por comida, así que necesitan un cambio en la base. En la app, "Cocino para 2 personas" pasó a "¿Para cuántos comprás?" y el aviso de porción chica va debajo de los botones, para que no se corran al tocarlos.
