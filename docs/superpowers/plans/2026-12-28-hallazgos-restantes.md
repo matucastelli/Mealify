@@ -81,10 +81,10 @@ Es la que más ayuda a la visibilidad: es lo primero que ve quien llega.
 - [x] **F32, F34, F57** (boceto 29) La portada muestra lo propio de Mealify, "del plan a la góndola", con una lista real. Los nombres son los de la app ("zucchini") y no se cortan.
 - [x] **F31** (boceto 30) Sin cuenta, el plan y la lista muestran un ejemplo que se puede recorrer. Importa para el portfolio: con las cuentas prendidas, quien no se registra no ve el planificador.
 - [x] **F12** (boceto 30) El objetivo se ofrece después de agregar la primera receta, no antes. La explicación va solo en el paso 1.
-- [x] **F49, F50** (falta que el usuario confirme el mail) Pie: Privacidad siempre visible, con un texto que valga también con las cuentas apagadas. Preguntar qué mail va: el 2026-12-27 se decidió dejar el personal.
+- [x] **F49, F50** Pie: Privacidad siempre visible, con un texto que valga también con las cuentas apagadas. Preguntar qué mail va: el 2026-12-27 se decidió dejar el personal.
 - [x] **F48, F56** Las fotos cargan al acercarse y en el tamaño en que se ven (`-90x90`, `-240x150`, `-312x231`).
 - [x] **F54** Que la portada no salte al llegar la tipografía.
-- [ ] **F59** Bajar solo los íconos usados en lugar de Font Awesome entero. Traer los archivos de los íconos se consulta antes.
+- [x] **F59** Bajar solo los íconos usados en lugar de Font Awesome entero. Traer los archivos de los íconos se consulta antes.
 
 ---
 

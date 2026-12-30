@@ -1,3 +1,5 @@
+@import "./iconos.css";
+
 * {
     margin: 0;
     padding: 0;
@@ -3923,13 +3925,16 @@ footer {
     display: none;
 }
 
-/* Flecha de Font Awesome (chevron-down) que gira al abrir */
+/* Flecha que gira al abrir */
 .grupo-compras summary::after {
-    content: "\f078";
-    font-family: "Font Awesome 6 Free";
-    font-weight: 900;
+    content: "";
+    width: 1em;
+    height: 1em;
+    flex-shrink: 0;
     font-size: 0.8rem;
-    color: #666;
+    background-color: #666;
+    -webkit-mask: var(--flecha) center / contain no-repeat;
+    mask: var(--flecha) center / contain no-repeat;
     transition: transform 0.2s ease;
 }
 
@@ -4461,17 +4466,30 @@ footer {
     display: none;
 }
 
-/* Flecha de Font Awesome (chevron-down) que gira al abrir */
+/* Flecha que gira al abrir */
 .peso-registros summary::before {
-    content: "\f078";
-    font-family: "Font Awesome 6 Free";
-    font-weight: 900;
+    content: "";
+    width: 1em;
+    height: 1em;
+    flex-shrink: 0;
     font-size: 0.75rem;
+    background-color: currentColor;
+    -webkit-mask: var(--flecha) center / contain no-repeat;
+    mask: var(--flecha) center / contain no-repeat;
     transition: transform 0.2s ease;
 }
 
 .peso-registros[open] summary::before {
     transform: rotate(180deg);
+}
+
+/* Con colores forzados, como en iconos.css */
+@media (forced-colors: active) {
+    .grupo-compras summary::after,
+    .peso-registros summary::before {
+        forced-color-adjust: none;
+        background-color: CanvasText;
+    }
 }
 
 .peso-registros ul {

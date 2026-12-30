@@ -100,7 +100,7 @@ export default function Landing({ oculto, onEmpezar, onYaTengoCuenta }) {
                     <a href="https://www.linkedin.com/in/matias-castelli-68a2342a2" target="_blank" rel="noopener noreferrer">
                         <i className="fa-brands fa-linkedin" aria-hidden="true"></i> LinkedIn
                     </a>
-                    <a href="mailto:castellimatias5@gmail.com">
+                    <a href="mailto:mealifyapp16@gmail.com">
                         <i className="fa-solid fa-envelope" aria-hidden="true"></i> Contacto
                     </a>
                     <a href="/privacidad.html">

@@ -6,7 +6,7 @@ Deploy: Vercel (push a main = deploy automático a producción).
 ## Stack
 - React 19 + Vite, en JavaScript (sin TypeScript). Estado con hooks propios, sin librería de router ni de estado
 - API: Spoonacular, siempre a través de funciones serverless en /api (la key nunca va al cliente)
-- Íconos: Font Awesome (CDN). Tipografía: Poppins en toda la app (los controles la heredan con `font-family: inherit`)
+- Íconos: los de Font Awesome que se usan, en `iconos.css` (con las mismas clases; para sumar uno, su SVG va ahí y `scripts/probar-iconos.mjs` avisa si falta). Tipografía: Poppins en toda la app (los controles la heredan con `font-family: inherit`)
 - Estilos: style.css global (se importa en src/main.jsx); los componentes usan las mismas clases/IDs que la versión vanilla
 - Cuentas: Supabase (`@supabase/supabase-js`), con Google o email. Se prenden con `VITE_CUENTAS=si`; apagadas, la app guarda todo solo en el dispositivo
 - Persistencia: la cuenta (tablas en `supabase/migraciones/`) y localStorage, que es una copia (favoritos, planes y comprasPorSemana por semana (tildado, limpiado y lo que falta de "Seguro ya tenés"), pasillosPlegados (solo del dispositivo), personas, perfil, perfilOmitido, pesos, alergias, cuentaLocal = dueño de la copia, sesionCuenta = sesión, recetasConocidas = nombre, foto y calorías de lo agregado al plan, por si el detalle no carga); sessionStorage (cache recetas iniciales, pendiente)
