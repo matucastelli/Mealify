@@ -125,7 +125,7 @@ Son muchos y chicos. Van en tres commits.
 Es la que más cambia cómo se ve Mealify. Va antes de la parte 7 para no ajustar dos veces lo mismo.
 
 - [x] **F32** (boceto 37 B) Las cantidades en negro y los íconos de adorno en gris. El usuario eligió que los títulos y las barras sigan en naranja.
-- [x] **F31, F11** (bocetos 38 A, 38b 1 y 38c) En la compu, tarjetas con la foto a lo ancho y la ★ encima, y su forma vacía mientras cargan. Las fotos se piden en la medida nueva.
+- [x] **F31, F11** (bocetos 38 A, 38b 1, 38c y 41 A) En la compu, tarjetas con la foto a lo ancho y la ★ encima, y su forma vacía mientras cargan. Las fotos se piden en la medida nueva.
 - [x] **F54, F20, F21** (bocetos 39 A, 39b 1 y 39c) En el celular: logo y nombre juntos, todas las ventanas desde abajo y un solo margen de 16 px.
 - [x] **F27** (boceto 40, opción 1) Las últimas búsquedas al tocar el campo. Quedan solo en el dispositivo y se pueden borrar. Se suma a `privacidad.html`.
 - [x] **F55, F59** El recuadro de foco no pisa el texto. Letra de 13 px o más.

@@ -3,8 +3,8 @@ import { useState } from "react";
 // Los tamaños que tiene Spoonacular de cada foto, más grandes de lo que se ven por las pantallas de celular:
 // "chica" para las miniaturas y "mediana" para las tarjetas
 const MEDIDAS = { chica: "240x150", mediana: "312x231", grande: "480x360" };
-// Lo que ocupa en la tarjeta: a lo ancho desde la tablet y al costado en el celular (ver .receta-foto)
-const ANCHO_EN_TARJETA = "(min-width: 768px) 312px, 104px";
+// Lo que mide en la tarjeta: a lo ancho desde la tablet y, en el celular, cuadrada (recortada a los costados; ver .receta-foto)
+const ANCHO_EN_TARJETA = "(min-width: 768px) 312px, 150px";
 
 const enTamano = (src, tamano) => src?.replace(/(img\.spoonacular\.com\/recipes\/\d+)-\d+x\d+\./, `$1-${MEDIDAS[tamano]}.`);
 
