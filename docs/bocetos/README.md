@@ -65,5 +65,8 @@ La 15 y la 18 se eligieron con `prototipo-semanas-porciones.html`. El diseño co
 | 33b. Agregar cosas propias a Compras | **2**, un campo al final. La otra: 1, un botón arriba (`33-compras.html`). Ver 33d |
 | 33c. Todo comprado | **1**: un cierre "¡Listo!" y lo comprado plegado. La otra: 2, solo una frase arriba. El mensaje de "Compartir", aprobado como está (`33-compras.html`) |
 | 33d. La 33 y la 33b juntas | **D**, agregar al final. Las otras: E, en el primer renglón de la lista; F, en un renglón con "Compartir" (`33d-compras-junto.html`) |
+| 34 y 34b. El plan en la compu | Falta elegir (`34-plan-compu.html`) |
+| 35, 35b y 35c. El plan en el celular | Falta elegir (`35-plan-celular.html`) |
+| 36 y 36b. Qué recetas ya están en el plan | Falta elegir (`36-en-tu-plan.html`) |
 
 La 20 (`20-porciones-y-personas.html`) quedó con dudas y puede cambiar. Las otras opciones del mismo archivo: A, las personas se eligen en el plan; C, "Los demás comen: 1 porción / lo mismo que yo"; D, una cantidad para vos y otra para los demás. La C y la D guardan un dato más por comida, así que necesitan un cambio en la base. En la app, "Cocino para 2 personas" pasó a "¿Para cuántos comprás?" y el aviso de porción chica va debajo de los botones, para que no se corran al tocarlos.
