@@ -61,8 +61,9 @@ La 15 y la 18 se eligieron con `prototipo-semanas-porciones.html`. El diseño co
 | 31b. Privacidad y Contacto en la app | **1**: al pie de todas las secciones. Las otras: 2, en Mi progreso y en el menú de la cuenta; 3, solo en la portada (`31-aviso-y-enlaces.html`) |
 | 32. Usar la app sin cuenta | **C**: dejarlo como está (se busca y se ven recetas; Plan y Compras son un ejemplo). Las otras: A, todo sin cuenta y una tarjeta que ofrece crearla; B, lo mismo con un renglón chico (`32-sin-cuenta-y-ayuda.html`) |
 | 32b. "¿Cómo funciona?" | **1**: un enlace que abre todo junto. Las otras: 2, un "?" al lado de cada cosa; 3, sin explicación (`32-sin-cuenta-y-ayuda.html`) |
-| 33. La cabecera de Compras en el celular | Por elegir (`33-compras.html`) |
-| 33b. Agregar cosas propias a Compras | Por elegir (`33-compras.html`) |
-| 33c. Todo comprado | Por elegir (`33-compras.html`) |
+| 33. La cabecera de Compras en el celular | **A**, todo a la vista en renglones bajos, pero con "¿Cómo funciona?" arriba y "Compartir". La otra: B, dos botones que se abren (`33-compras.html`) |
+| 33b. Agregar cosas propias a Compras | **2**, un campo al final. La otra: 1, un botón arriba (`33-compras.html`). Ver 33d |
+| 33c. Todo comprado | **1**: un cierre "¡Listo!" y lo comprado plegado. La otra: 2, solo una frase arriba. El mensaje de "Compartir", aprobado como está (`33-compras.html`) |
+| 33d. La 33 y la 33b juntas | Por elegir: D, agregar al final; E, en el primer renglón de la lista; F, en un renglón con "Compartir" (`33d-compras-junto.html`) |
 
 La 20 (`20-porciones-y-personas.html`) quedó con dudas y puede cambiar. Las otras opciones del mismo archivo: A, las personas se eligen en el plan; C, "Los demás comen: 1 porción / lo mismo que yo"; D, una cantidad para vos y otra para los demás. La C y la D guardan un dato más por comida, así que necesitan un cambio en la base. En la app, "Cocino para 2 personas" pasó a "¿Para cuántos comprás?" y el aviso de porción chica va debajo de los botones, para que no se corran al tocarlos.
