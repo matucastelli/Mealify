@@ -97,8 +97,8 @@ Con las cuentas apagadas y prendidas. Lo grave que aparezca se arregla antes de 
 Sin publicitar la página. Pasos en "Lanzamiento", `supabase/README.md`. Antes:
 - [ ] Usuario: domicilio del responsable en Privacidad y registro de la base en la AAIP. Al abrir las cuentas se pueden guardar datos de otras personas, aunque la página no se publicite.
 - [ ] Usuario: "Password requirements" en Supabase, y cambiar la clave de Spoonacular.
-- [ ] Correr `probar-rls`, `probar-nube` y `probar-borrar` contra la base real.
-- [ ] Copia de seguridad: confirmar si el plan gratis de Supabase la incluye. Si no, decidir cómo hacerla.
+- [x] Correr `probar-rls`, `probar-nube` y `probar-borrar` contra la base real (2026-12-30, las tres bien).
+- [ ] Copia de seguridad: el plan gratis de Supabase no la incluye (confirmado el 2026-12-30 en su documentación, que recomienda exportar los datos cada tanto). Falta decidir cómo hacerla.
 - [ ] Enterarse si algo se rompe: hoy un error en producción solo queda en los registros de Vercel.
 
 ## C. Cuota de Spoonacular
