@@ -47,17 +47,17 @@ Se preguntan de nuevo en su parte, con "dejarlo como está" entre las opciones. 
 
 # Parte 1. Lo grave y la cuota
 
-- [ ] **F1, F2** La franja de Favoritos ("Acá no filtramos por tus alergias (gluten). Revisá los ingredientes…") también en `Planificador`, `ListaCompras` y "De tus favoritos" (`ModalElegirReceta`), si hay alergias y hay recetas. Sale de `FranjaAlergias`, que ya existe.
-- [ ] **F62** `storage.js` y `cacheRecetas.js`: una sola función para leer, que atrapa el error y revisa la forma. Lo dañado se guarda aparte (`danado:<clave>`) y se usa el valor vacío. Con cuenta, ver el caso 1. En `main.jsx`, un límite de error con "Algo se rompió" y "Recargar". Pruebas en `probar-guardado.mjs` (nuevo): JSON roto y forma inesperada en cada clave, y que nada vacío se mande a la cuenta.
-- [ ] **F63, F77** Mismo lugar: si no se puede leer o escribir, se sigue en memoria. Aviso: "No pudimos guardar en este dispositivo". Pruebas con el almacenamiento bloqueado y lleno.
-- [ ] **Preparar F28** `storage.js`: leer porciones de medio en medio (½ a 12), todavía sin poder elegirlas. Prueba en `probar-plan.mjs`.
-- [ ] **F65** `api.js`: 15 segundos como máximo por pedido. Después, el error con "Reintentar" que ya existe, distinto del de sin conexión.
-- [ ] **F89, F22, F14** `useBusqueda.js`: hoy cada visita nueva pide recetas al azar, que no se guardan y gastan cuota. Pasan a ser las primeras de una búsqueda sin texto que cambia cada día, como ya se hace con alergias: la CDN la guarda y la comparten todos. Se pide al abrir Buscar. Esas recetas traen calorías, así que todas las tarjetas muestran lo mismo y desaparece la lista de categorías en minúscula. `/api/random` se borra si nada más lo usa.
-- [ ] **F12** `listaCompras.js`: orden fijo de pasillos, con el recorrido de un súper: verdulería, carnicería, lácteos, panadería, almacén, bebidas, congelados. "Otros", al final. Un pasillo sin lugar en el orden va antes de "Otros". Pruebas en `probar-compras.mjs`.
-- [ ] **F3** `Aviso.jsx`: no se va mientras se navega con teclado, y Ctrl+Z (Cmd+Z en Mac) hace lo del botón "Deshacer". En un campo de texto, Ctrl+Z sigue siendo el del campo.
-- [ ] **F66** `scroll-padding` arriba y abajo, así el encabezado y la barra fija no tapan el control con foco.
-- [ ] **F41** (boceto 31) El aviso al tildar en el celular, sin tapar la lista. Se conserva "Deshacer".
-- [ ] **F37** (boceto 31b) Contacto, Privacidad, Términos y Spoonacular también desde adentro de la app.
+- [x] **F1, F2** La franja de Favoritos ("Acá no filtramos por tus alergias (gluten). Revisá los ingredientes…") también en `Planificador`, `ListaCompras` y "De tus favoritos" (`ModalElegirReceta`), si hay alergias y hay recetas. Sale de `FranjaAlergias`, que ya existe. También en la lista de comidas simples (`ModalSimple`), que ofrece tostadas y alfajor.
+- [x] **F62** `storage.js` y `cacheRecetas.js`: una sola función para leer, que atrapa el error y revisa la forma. Lo dañado se guarda aparte (`danado:<clave>`) y se usa el valor vacío. Con cuenta, ver el caso 1. En `main.jsx`, un límite de error con "Algo se rompió" y "Recargar". Pruebas en `probar-guardado.mjs` (nuevo): JSON roto y forma inesperada en cada clave, y que nada vacío se mande a la cuenta.
+- [x] **F63, F77** Mismo lugar: si no se puede leer o escribir, se sigue en memoria. Aviso: "No pudimos guardar en este dispositivo". Pruebas con el almacenamiento bloqueado y lleno.
+- [x] **Preparar F28** `storage.js`: leer porciones de medio en medio (½ a 12), todavía sin poder elegirlas. Prueba en `probar-plan.mjs`.
+- [x] **F65** `api.js`: 15 segundos como máximo por pedido. Después, el error con "Reintentar" que ya existe, distinto del de sin conexión.
+- [x] **F89, F22, F14** `useBusqueda.js`: hoy cada visita nueva pide recetas al azar, que no se guardan y gastan cuota. Pasan a ser las primeras de una búsqueda sin texto que cambia cada día, como ya se hace con alergias: la CDN la guarda y la comparten todos. Se pide al abrir Buscar. Esas recetas traen calorías, así que todas las tarjetas muestran lo mismo y desaparece la lista de categorías en minúscula. `/api/random` se borra si nada más lo usa.
+- [x] **F12** `listaCompras.js`: orden fijo de pasillos, con el recorrido de un súper: verdulería, carnicería, lácteos, panadería, almacén, bebidas, congelados. "Otros", al final. Un pasillo sin lugar en el orden va antes de "Otros". Pruebas en `probar-compras.mjs`.
+- [x] **F3** `Aviso.jsx`: no se va mientras se navega con teclado, y Ctrl+Z (Cmd+Z en Mac) hace lo del botón "Deshacer". En un campo de texto, Ctrl+Z sigue siendo el del campo.
+- [x] **F66** `scroll-padding` arriba y abajo, así el encabezado y la barra fija no tapan el control con foco.
+- [x] **F41** (boceto 31, elegido A) El aviso al tildar en el celular, sin tapar la lista. Se conserva "Deshacer".
+- [x] **F37** (boceto 31b, elegido 1) Contacto, Privacidad, Términos y Spoonacular también desde adentro de la app.
 
 # Parte 2. La cuenta y la primera visita
 

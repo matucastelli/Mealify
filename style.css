@@ -59,7 +59,7 @@ button, input, select, textarea {
 }
 
 /* Sobre fondo oscuro */
-footer :focus-visible,
+#landing footer :focus-visible,
 .aviso :focus-visible {
     outline-color: var(--color-fondo);
 }
@@ -2986,7 +2986,7 @@ button.dia-kcal[aria-expanded="true"] i {
     font-weight: 700;
 }
 
-footer {
+#landing footer {
     display: flex;
     flex-direction: column;
     font-weight: 500;
@@ -3014,6 +3014,25 @@ footer {
     min-height: 44px;
     text-decoration: none;
     color: var(--color-secundario);
+}
+
+/* Al final de cada sección de la app: los mismos enlaces, más chicos */
+.pie-app {
+    max-width: calc(900px - 2 * var(--espaciado-medio));
+    margin: var(--espaciado-medio) auto 0;
+    border-top: 1px solid var(--color-terciario);
+}
+
+.pie-app .footer-links {
+    gap: 0 var(--espaciado-medio);
+    padding: var(--espaciado-chico) var(--espaciado-medio);
+}
+
+.pie-app .footer-links a {
+    font-size: 0.85rem;
+    color: var(--color-primario);
+    text-decoration: underline;
+    text-underline-offset: 3px;
 }
 
 #btnEmpezar {
@@ -4037,6 +4056,19 @@ footer {
 
 .item-compra.comprado small {
     opacity: 1;
+}
+
+/* Celular: recién tildado, todavía en su lugar */
+.item-compra.reciente {
+    margin-inline: calc(-1 * var(--espaciado-chico));
+    padding-inline: var(--espaciado-chico);
+    background-color: var(--color-suave);
+}
+
+.item-compra-deshacer {
+    font-weight: 600;
+    color: var(--color-primario);
+    text-decoration: underline;
 }
 
 .icono-lista-vacia {

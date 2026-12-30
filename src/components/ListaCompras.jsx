@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useEsMovil } from "../hooks/useEsMovil.js";
 import { agruparPorPasillo, separarDespensa } from "../lib/listaCompras.js";
 import { MAX_PERSONAS } from "../lib/constantes.js";
 import { getPasillosPlegados, guardarPasillosPlegados } from "../lib/storage.js";
@@ -160,12 +161,31 @@ function SeguroYaTenes({ ingredientes, onMeFalta, alQuedarVacio }) {
     );
 }
 
+// En el celular lo tildado se queda en su lugar, para deshacerlo ahí mismo, hasta que pasa este tiempo sin tildar nada
+const ESPERA_EN_SU_LUGAR_MS = 4000;
+
 // "Necesitás ~13 ml · Pollo a la parrilla"
 const describirUso = ({ necesitas, recetas }) => [necesitas && `Necesitás ${necesitas}`, ...recetas].filter(Boolean).join(" · ");
 
 function ContenidoLista({ ejemplo, semana, actual, soloDespensa, onLimpiar, sinRecetas, planVacio, hayFaltantes, ingredientes, cargando, marcadas, faltaMas, onToggleCompra, onIrAlPlan }) {
     // Los pasillos plegados de cada semana: { [semana]: ["Verdulería"] }
     const [plegados, setPlegados] = useState(() => ejemplo ? {} : getPasillosPlegados());
+    const esMovil = useEsMovil();
+    // Lo recién tildado que sigue en su lugar: clave → el alto que tenía, para que la lista no se mueva
+    const [recientes, setRecientes] = useState(new Map());
+
+    useEffect(() => {
+        if (recientes.size === 0) return;
+        const temporizador = setTimeout(() => {
+            // Si el foco está en uno que se va, pasa al que queda al lado
+            const item = document.activeElement?.closest(".item-compra.reciente");
+            const vecino = item && [...item.parentElement.querySelectorAll(".item-compra:not(.reciente) input")]
+                .sort((a, b) => esAnterior(a, item) - esAnterior(b, item))[0];
+            setRecientes(new Map());
+            if (item) enfocarSiSePerdio(vecino);
+        }, ESPERA_EN_SU_LUGAR_MS);
+        return () => clearTimeout(temporizador);
+    }, [recientes]);
 
     function plegar(pasillo, plegado) {
         const otros = (plegados[semana] ?? []).filter(otro => otro !== pasillo);
@@ -195,29 +215,32 @@ function ContenidoLista({ ejemplo, semana, actual, soloDespensa, onLimpiar, sinR
     // El ingrediente cambia de grupo: el foco pasa al que quedó al lado, para seguir con el teclado
     function alternar(e, ingrediente) {
         const item = e.currentTarget.closest(".item-compra");
-        const vecino = item.nextElementSibling ?? item.previousElementSibling;
-        onToggleCompra(ingrediente);
-        requestAnimationFrame(() => {
-            if (document.activeElement !== document.body) return;
-            const campo = vecino?.isConnected ? vecino.querySelector("input") : document.querySelector(".lista-compras summary");
-            campo?.focus({ preventScroll: true });
-        });
+        const vecino = (item.nextElementSibling ?? item.previousElementSibling)?.querySelector("input");
+        if (esMovil) {
+            const nuevos = new Map(recientes);
+            if (estaMarcado(ingrediente)) nuevos.delete(ingrediente.clave);
+            else nuevos.set(ingrediente.clave, item.offsetHeight);
+            setRecientes(nuevos);
+        }
+        onToggleCompra(ingrediente, { enSuRenglon: esMovil });
+        enfocarSiSePerdio(vecino);
     }
 
     const estaMarcado = ingrediente => marcadas.includes(ingrediente.clave);
+    const esReciente = ingrediente => estaMarcado(ingrediente) && recientes.has(ingrediente.clave);
     const lista = (items) => items.map(ingrediente => (
-        <ItemCompra key={ingrediente.clave} ingrediente={ingrediente} marcado={estaMarcado(ingrediente)} faltaMas={faltaMas.includes(ingrediente.clave)} onAlternar={alternar} />
+        <ItemCompra key={ingrediente.clave} ingrediente={ingrediente} marcado={estaMarcado(ingrediente)} altoReciente={esReciente(ingrediente) ? recientes.get(ingrediente.clave) : null} faltaMas={faltaMas.includes(ingrediente.clave)} onAlternar={alternar} />
     ));
-    const comprados = ingredientes.filter(estaMarcado);
+    const comprados = ingredientes.filter(ingrediente => estaMarcado(ingrediente) && !esReciente(ingrediente));
 
     return (
         <div className="lista-compras">
             {agruparPorPasillo(ingredientes).map(grupo => {
-                const pendientes = grupo.ingredientes.filter(ingrediente => !estaMarcado(ingrediente));
+                const enSuLugar = grupo.ingredientes.filter(ingrediente => !estaMarcado(ingrediente) || esReciente(ingrediente));
                 const total = grupo.ingredientes.length;
-                return pendientes.length > 0 && (
-                    <GrupoCompras key={grupo.pasillo} {...plegable(grupo.pasillo)} titulo={grupo.pasillo} contador={`${total - pendientes.length} de ${total}`}>
-                        {lista(pendientes)}
+                return enSuLugar.length > 0 && (
+                    <GrupoCompras key={grupo.pasillo} {...plegable(grupo.pasillo)} titulo={grupo.pasillo} contador={`${grupo.ingredientes.filter(estaMarcado).length} de ${total}`}>
+                        {lista(enSuLugar)}
                     </GrupoCompras>
                 );
             })}
@@ -229,6 +252,16 @@ function ContenidoLista({ ejemplo, semana, actual, soloDespensa, onLimpiar, sinR
             )}
         </div>
     );
+}
+
+const esAnterior = (campo, item) => Boolean(item.compareDocumentPosition(campo) & Node.DOCUMENT_POSITION_PRECEDING);
+
+// Lo que tenía el foco se fue de su lugar. Espera a que se dibuje el cambio
+function enfocarSiSePerdio(campo) {
+    requestAnimationFrame(() => {
+        if (document.activeElement !== document.body) return;
+        (campo?.isConnected ? campo : document.querySelector(".lista-compras summary"))?.focus({ preventScroll: true });
+    });
 }
 
 // El navegador avisa también cuando se abre solo, al dibujarlo
@@ -244,11 +277,12 @@ function GrupoCompras({ titulo, contador, clase = "", plegado, onPlegar, childre
     );
 }
 
-function ItemCompra({ ingrediente, marcado, faltaMas, onAlternar }) {
+// `altoReciente`: recién se tildó y sigue en su lugar. "Deshacer" es parte del renglón: tocarlo lo destilda
+function ItemCompra({ ingrediente, marcado, altoReciente, faltaMas, onAlternar }) {
     const detalle = describirUso(ingrediente);
 
     return (
-        <label className={`item-compra ${marcado ? "comprado" : ""}`}>
+        <label className={`item-compra ${marcado ? "comprado" : ""} ${altoReciente ? "reciente" : ""}`} style={altoReciente ? { minHeight: altoReciente } : undefined}>
             <input
                 type="checkbox"
                 className="check-compra"
@@ -258,9 +292,9 @@ function ItemCompra({ ingrediente, marcado, faltaMas, onAlternar }) {
             <span className="item-compra-texto">
                 <span className="item-compra-nombre">{ingrediente.nombre}</span>
                 {faltaMas && <span className="item-compra-falta">Ahora hace falta más</span>}
-                {detalle && <small>{detalle}</small>}
+                {detalle && !altoReciente && <small>{detalle}</small>}
             </span>
-            {ingrediente.comprar && <strong>{ingrediente.comprar}</strong>}
+            {altoReciente ? <span className="item-compra-deshacer" aria-hidden="true">Deshacer</span> : ingrediente.comprar && <strong>{ingrediente.comprar}</strong>}
         </label>
     );
 }

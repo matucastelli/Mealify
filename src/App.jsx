@@ -24,6 +24,7 @@ import { useNavegacion } from "./hooks/useNavegacion.js";
 import { useSesion } from "./hooks/useSesion.js";
 import { terminarDeGuardar, useSincronizacion } from "./hooks/useSincronizacion.js";
 import Landing from "./components/Landing.jsx";
+import EnlacesPie from "./components/EnlacesPie.jsx";
 import Header from "./components/Header.jsx";
 import Buscar from "./components/Buscar.jsx";
 import Favoritos from "./components/Favoritos.jsx";
@@ -575,12 +576,12 @@ export default function App() {
         });
     }
 
-    // Desmarcar no avisa, y cierra el aviso de lo último que se tildó
-    function tildarCompra(ingrediente) {
+    // Desmarcar no avisa, y cierra el aviso de lo último que se tildó. `enSuRenglon`: en la lista ya se ve cómo deshacerlo
+    function tildarCompra(ingrediente, { enSuRenglon = false } = {}) {
         const { clave, nombre, esDespensa } = ingrediente;
         const seTilda = !marcadas.includes(clave);
         alternarCompra(ingrediente);
-        if (!seTilda) {
+        if (!seTilda || enSuRenglon) {
             setAviso(anterior => anterior?.tildado ? null : anterior);
             return;
         }
@@ -927,6 +928,7 @@ export default function App() {
                         </>
                     )}
                 </main>
+                <footer className="pie-app"><EnlacesPie /></footer>
             </div>
 
             <ModalReceta

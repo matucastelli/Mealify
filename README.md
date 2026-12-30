@@ -23,7 +23,7 @@ Aplicación web para buscar recetas, guardar tus favoritas y planificar tus comi
   - Resaltado visual de la zona de destino mientras arrastrás.
 - **Lista de compras** — genera automáticamente los ingredientes de todo el plan semanal, agrupa cantidades repetidas de un mismo ingrediente entre recetas distintas, los separa en pasillos que se pliegan y pasa lo marcado a "Ya comprados".
 - **Landing page** — sección de presentación con animaciones de scroll, mockup de la app con imágenes reales, y diseño responsive.
-- **Estado inicial inteligente** — la sección de búsqueda precarga recetas al azar mientras el usuario todavía está en la landing, para que nunca se sienta vacía.
+- **Estado inicial inteligente** — la sección de búsqueda abre con recetas que cambian cada día, para que nunca se sienta vacía.
 - **Header sticky** y microinteracciones (hover, transiciones) en toda la interfaz.
 
 ## 🛠️ Stack técnico
@@ -50,7 +50,6 @@ Mealify/
 ├── api/
 │   ├── buscar.js        # Proxy a Spoonacular complexSearch
 │   ├── detalle.js       # Proxy a Spoonacular recipe information
-│   ├── random.js        # Proxy a Spoonacular recipes/random
 │   ├── cuenta.js        # Borra la cuenta de la sesión
 │   ├── mantener.js      # Consulta diaria para que Supabase no pause el proyecto
 │   └── _lib/
@@ -64,7 +63,8 @@ Mealify/
     ├── components/      # Landing, Header, Buscar, Favoritos, Planificador, ListaCompras, modales
     ├── hooks/           # useFavoritos, usePlanSemanal, useCompras, useRecetasDetalle
     └── lib/
-        ├── api.js       # Llamadas fetch a los endpoints propios (/api/buscar, /api/detalle, /api/random)
+        ├── api.js       # Llamadas fetch a los endpoints propios (/api/buscar, /api/detalle)
+        ├── almacen.js   # localStorage a prueba de fallas (bloqueado, lleno o con datos dañados)
         ├── storage.js   # Persistencia en localStorage (favoritos, plan, lista de compras)
         ├── sincronizar.js # Mantiene iguales localStorage y la cuenta
         ├── migracion.js # Pasa a la cuenta los datos que ya había en el dispositivo
@@ -102,4 +102,4 @@ Proyecto realizado con fines de portfolio y aprendizaje.
    npm run dev
    ```
 
-**Nota técnica:** en desarrollo, la primera vez que se pide una búsqueda/receta/random se llama a la API real y la respuesta se guarda en `mocks/`; las siguientes veces se lee de ahí, para no agotar la cuota diaria del plan free (50 puntos/día). Para forzar una llamada real ignorando el mock guardado, agregá `FORCE_REAL=true` al `.env`.
+**Nota técnica:** en desarrollo, la primera vez que se pide una búsqueda o una receta se llama a la API real y la respuesta se guarda en `mocks/`; las siguientes veces se lee de ahí, para no agotar la cuota diaria del plan free (50 puntos/día). Para forzar una llamada real ignorando el mock guardado, agregá `FORCE_REAL=true` al `.env`.
