@@ -2511,32 +2511,59 @@ button.dia-kcal[aria-expanded="true"] i {
     flex: 1 1 100%;
 }
 
+.en-tabla .porciones-plan-abierta > span {
+    flex-basis: 100%;
+}
+
+/* Si la columna es angosta, baja a su propio renglón */
+.btn-listo {
+    flex: 0 1 auto;
+    min-height: 40px;
+    padding: 0 14px;
+    background-color: var(--color-primario);
+    border: none;
+    border-radius: var(--radio-borde);
+    color: var(--color-fondo);
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-listo:hover {
+    text-decoration: underline;
+}
+
 /* Al lado del "+" de las porciones, el de agregar otra comida confunde */
 .en-tabla .franja:has(.abierto) .btn-agregar-franja {
     visibility: hidden;
 }
 
-/* Repetir, mover y quitar: al pasar el mouse o al llegar con el teclado */
+/* Repetir, mover y quitar: al pasar el mouse o al llegar con el teclado, apoyadas en el borde de arriba para no
+   tapar el nombre. Por encima de las comidas fijas, que en la primera fila quedan justo ahí */
 .en-tabla .receta-plan-acciones {
     position: absolute;
-    z-index: 2;
-    top: 1px;
-    right: 2px;
-    padding-left: 24px;
-    background: linear-gradient(to right, transparent, var(--color-fondo) 24px);
+    z-index: 6;
+    top: -21px;
+    right: 6px;
+    background-color: var(--color-fondo);
+    border: 1px solid #D5C5BB;
     border-radius: var(--radio-borde);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
     opacity: 0;
+    /* Sin verse, no puede recibir un clic que era para la comida de arriba */
+    pointer-events: none;
     transition: opacity 0.12s ease;
 }
 
 .en-tabla .receta-plan-card:hover .receta-plan-acciones,
 .en-tabla .receta-plan-acciones:focus-within {
     opacity: 1;
+    pointer-events: auto;
 }
 
-/* Bajas, para no tapar las porciones cuando el nombre entra en un renglón */
+/* Bajas, para tapar lo menos posible de lo que está arriba */
 .en-tabla .btn-plan-accion {
-    width: 30px;
+    width: 32px;
     height: 24px;
     font-size: 0.9rem;
 }

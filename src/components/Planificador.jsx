@@ -108,7 +108,6 @@ export default function Planificador({ oculto, semana, actual, personas, onCambi
             id="planificador"
             className={`seccion ${oculto ? "oculto" : ""}`}
             onDragOver={(e) => e.preventDefault()}
-            onClick={(e) => { if (!e.target.closest(".porciones-plan")) cerrarPorciones(); }}
         >
             <div className="plan-cabecera">
                 <div className="seccion-cabecera">
