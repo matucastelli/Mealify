@@ -81,5 +81,7 @@ La 15 y la 18 se eligieron con `prototipo-semanas-porciones.html`. El diseño co
 | 39c. Ventanas y márgenes en el celular | **Sí**: todas suben desde abajo, y 16 px de margen en todas las secciones (`39-encabezado-celular.html`) |
 | 40. Las últimas búsquedas | **1**: las últimas tres, debajo del campo al tocarlo (`40-ultimas-busquedas.html`) |
 | 41. La foto de las recetas en el celular | **A, sin estar seguro**: cuadrada, siempre igual, con el botón abajo a lo ancho. La otra: B, a lo ancho como en la compu (`41-foto-celular.html`) |
+| 42, 42b y 42c. Con la letra al doble | Por elegir (`42-letra-grande.html`) |
+| 43. Abrir la app sin internet | Por elegir (`43-sin-conexion.html`) |
 
 La 20 (`20-porciones-y-personas.html`) quedó con dudas y puede cambiar. Las otras opciones del mismo archivo: A, las personas se eligen en el plan; C, "Los demás comen: 1 porción / lo mismo que yo"; D, una cantidad para vos y otra para los demás. La C y la D guardan un dato más por comida, así que necesitan un cambio en la base. En la app, "Cocino para 2 personas" pasó a "¿Para cuántos comprás?" y el aviso de porción chica va debajo de los botones, para que no se corran al tocarlos.
