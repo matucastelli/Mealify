@@ -88,11 +88,13 @@ export function revisarComprados({ ingredientes, marcadas, ocultas, comprado }) 
     return { comprado: cambio ? revisado : comprado, faltan, alcanzan };
 }
 
-function compararPasillos(a, b) {
+// En el orden de PASILLOS. Después, los que no conocemos, y al final "Otros"
+const RECORRIDO = Object.values(PASILLOS);
+const lugarDe = (pasillo) => pasillo === SIN_PASILLO ? Infinity : RECORRIDO.includes(pasillo) ? RECORRIDO.indexOf(pasillo) : RECORRIDO.length;
+
+export function compararPasillos(a, b) {
     if (a === b) return 0;
-    if (a === SIN_PASILLO) return 1;
-    if (b === SIN_PASILLO) return -1;
-    return a.localeCompare(b, "es");
+    return lugarDe(a) < lugarDe(b) ? -1 : lugarDe(a) > lugarDe(b) ? 1 : a.localeCompare(b, "es");
 }
 
 // La lista ya viene ordenada por pasillo: [{ pasillo, ingredientes }]

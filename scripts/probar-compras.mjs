@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { actualizarClaves, claveIngrediente, nombreIngrediente, seCompra } from "../src/lib/ingredientes.js";
 import { esPorcionChica, PASOS_PORCIONES, porcionesACocinar, siguienteParaCocinar, siguientePorcion, textoPorciones } from "../src/lib/porciones.js";
-import { armarListaCompras, porcionesEnElPlan, revisarComprados, separarDespensa } from "../src/lib/listaCompras.js";
+import { armarListaCompras, compararPasillos, porcionesEnElPlan, revisarComprados, separarDespensa } from "../src/lib/listaCompras.js";
 
 let fallas = 0;
 function caso(nombre, prueba) {
@@ -305,6 +305,11 @@ caso("porciones para cocinar de la receta abierta: de a una, de 1 a 144", () => 
     assert.deepEqual([siguienteParaCocinar(0.5, 1), siguienteParaCocinar(0.5, -1)], [1, null]);
     assert.deepEqual([siguienteParaCocinar(4.5, 1), siguienteParaCocinar(4.5, -1)], [5, 4]);
     assert.deepEqual([siguienteParaCocinar(1, -1), siguienteParaCocinar(144, 1), siguienteParaCocinar(143, 1)], [null, null, 144]);
+});
+
+caso("los pasillos van en el orden en que se recorren", () => {
+    const pasillos = ["Otros", "Congelados", "Bebidas", "Pasillo nuevo", "Especias y condimentos", "Panadería", "Aderezos y salsas", "Lácteos y huevos", "Carnicería", "Verdulería"];
+    assert.deepEqual(pasillos.sort(compararPasillos), ["Verdulería", "Carnicería", "Lácteos y huevos", "Panadería", "Aderezos y salsas", "Especias y condimentos", "Bebidas", "Congelados", "Pasillo nuevo", "Otros"]);
 });
 
 console.log(fallas === 0 ? "\nTodo bien" : `\n${fallas} caso(s) con fallas`);

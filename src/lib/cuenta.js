@@ -1,3 +1,4 @@
+import { local } from "./almacen.js";
 import { CLAVE_SESION, supabase } from "./supabase.js";
 import { mensajeDeError } from "./ingreso.js";
 
@@ -76,7 +77,7 @@ export async function borrarCuenta() {
         await cerrarSesion();
     } catch {
         // La cuenta ya no existe: la sesión se saca a mano y la app arranca de nuevo sin ella
-        localStorage.removeItem(CLAVE_SESION);
+        local.borrar(CLAVE_SESION);
         window.location.reload();
     }
 }
@@ -87,6 +88,6 @@ export async function cerrarSesion() {
         await pedir(supabase.auth.signOut({ scope: "local" }));
     } catch (error) {
         // Sin conexión falla el pedido, pero la librería ya la sacó de este dispositivo
-        if (localStorage.getItem(CLAVE_SESION) != null) throw error;
+        if (local.leer(CLAVE_SESION) != null) throw error;
     }
 }

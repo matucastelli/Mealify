@@ -3,7 +3,7 @@ export const PASOS_PORCIONES = [0.5, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
 // `paso` es 1 o -1. null si ya está en el límite
 export function siguientePorcion(porciones, paso) {
-    return PASOS_PORCIONES[PASOS_PORCIONES.indexOf(porciones) + paso] ?? null;
+    return (paso > 0 ? PASOS_PORCIONES.find(otras => otras > porciones) : PASOS_PORCIONES.findLast(otras => otras < porciones)) ?? null;
 }
 
 // 0,5 → "½"; 4,5 → "4½"

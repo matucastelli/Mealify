@@ -2,7 +2,6 @@ import { useId, useRef } from "react";
 import { leerReceta } from "../lib/cacheRecetas.js";
 import { formatearNumero } from "../lib/macros.js";
 import { minutosDeReceta } from "../lib/textoReceta.js";
-import { traducirCategorias } from "../lib/traducciones.js";
 import Estrella from "./Estrella.jsx";
 import ImagenReceta from "./ImagenReceta.jsx";
 
@@ -43,7 +42,7 @@ export default function RecetaCard({ receta, esFavorito, cargandoDetalle, onTogg
                         ya no tiene a dónde devolverlo al cerrarse. Tocarlo de nuevo solo repite el pedido */}
                     <button ref={titulo} id={idTitulo} type="button" className="receta-abrir" aria-haspopup="dialog" aria-busy={cargandoDetalle} onClick={() => onVerReceta(receta.id)}>{receta.title}</button>
                 </h3>
-                {datos.length > 0 ? (
+                {datos.length > 0 && (
                     <ul className="receta-datos">
                         {datos.map(({ icono, texto, detalle }) => (
                             <li key={texto}>
@@ -52,7 +51,7 @@ export default function RecetaCard({ receta, esFavorito, cargandoDetalle, onTogg
                             </li>
                         ))}
                     </ul>
-                ) : receta.dishTypes?.length > 0 && <p>{traducirCategorias(receta.dishTypes)}</p>}
+                )}
             </div>
             <button
                 className={`btn-favorito ${esFavorito ? "activo" : ""}`}

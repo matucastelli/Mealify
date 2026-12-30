@@ -6,11 +6,11 @@ const CACHE_TRADUCIDA = "s-maxage=2592000, stale-while-revalidate=86400";
 
 // Devuelve la versión traducida (y la guarda como mock en desarrollo). Si DeepL falla o
 // no hay DEEPL_KEY, devuelve el original en inglés sin guardar nada.
-export async function traducirRespuesta(res, claveMock, original, traducir, { cachear = true } = {}) {
+export async function traducirRespuesta(res, claveMock, original, traducir) {
     if (!process.env.DEEPL_KEY) return original;
     try {
         const traducida = await withMock(claveMock, () => traducir(original));
-        if (cachear) res.setHeader("Cache-Control", CACHE_TRADUCIDA);
+        res.setHeader("Cache-Control", CACHE_TRADUCIDA);
         return traducida;
     } catch (error) {
         console.error("No se pudo traducir con DeepL:", error.message);

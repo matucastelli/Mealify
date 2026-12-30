@@ -13,7 +13,10 @@ export default function Aviso({ aviso, onCerrar }) {
     );
 }
 
-// Con el mouse o el foco encima no se va; al salir, el tiempo empieza de nuevo
+const escribe = (elemento) => elemento.isContentEditable || elemento.matches("textarea, select, input:not([type=checkbox], [type=radio], [type=range])");
+
+// Con el mouse o el foco encima no se va; al salir, y con cada tecla, el tiempo empieza de nuevo. Ctrl+Z (o Cmd+Z)
+// hace lo de "Deshacer" sin tener que llegar hasta el botón
 function AvisoVisible({ aviso, onCerrar }) {
     const caja = useRef(null);
     const focoAnterior = useRef(null);
@@ -32,9 +35,32 @@ function AvisoVisible({ aviso, onCerrar }) {
     // Cada aviso nuevo es otro objeto, así que el temporizador arranca de cero
     useEffect(() => {
         if (pausado) return;
-        const temporizador = setTimeout(() => alCerrar.current(), aviso.accion ? DURACION_CON_ACCION_MS : DURACION_MS);
-        return () => clearTimeout(temporizador);
+        let temporizador;
+        function contar() {
+            clearTimeout(temporizador);
+            temporizador = setTimeout(() => alCerrar.current(), aviso.accion || aviso.largo ? DURACION_CON_ACCION_MS : DURACION_MS);
+        }
+        contar();
+        if (aviso.accion) document.addEventListener("keydown", contar);
+        return () => {
+            clearTimeout(temporizador);
+            document.removeEventListener("keydown", contar);
+        };
     }, [aviso, pausado]);
+
+    const seDeshace = aviso.accion?.texto === "Deshacer";
+    useEffect(() => {
+        if (!seDeshace) return;
+        function alPresionarTecla(e) {
+            if (e.key.toLowerCase() !== "z" || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.repeat) return;
+            // Al escribir deshace lo escrito, y con una ventana abierta el foco no puede salir de ahí
+            if (escribe(e.target) || document.querySelector("[aria-modal=true]")) return;
+            e.preventDefault();
+            usarAccion();
+        }
+        document.addEventListener("keydown", alPresionarTecla);
+        return () => document.removeEventListener("keydown", alPresionarTecla);
+    }, [aviso]);
 
     function usarAccion() {
         aviso.accion.onClick();
@@ -56,7 +82,7 @@ function AvisoVisible({ aviso, onCerrar }) {
             onBlur={() => setConFoco(false)}
         >
             <span>{aviso.texto}</span>
-            {aviso.accion && <button className="aviso-accion" onClick={usarAccion}>{aviso.accion.texto}</button>}
+            {aviso.accion && <button className="aviso-accion" aria-keyshortcuts={seDeshace ? "Control+Z Meta+Z" : undefined} onClick={usarAccion}>{aviso.accion.texto}</button>}
         </div>
     );
 }

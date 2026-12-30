@@ -1,8 +1,7 @@
 import { useRef } from "react";
 import DestinoElegido from "./DestinoElegido.jsx";
-import FranjaAlergias from "./FranjaAlergias.jsx";
+import { FranjaSinFiltrar } from "./FranjaAlergias.jsx";
 import RecetaCard from "./RecetaCard.jsx";
-import { nombrarAlergias } from "../lib/alergias.js";
 
 export default function Favoritos({ oculto, favoritos, alergias, eleccion, idCargandoDetalle, accionesReceta, onQuitar, onIrABuscar }) {
     const lista = useRef(null);
@@ -33,9 +32,7 @@ export default function Favoritos({ oculto, favoritos, alergias, eleccion, idCar
                 </div>
             </div>
             <DestinoElegido {...eleccion} />
-            {alergias.length > 0 && favoritos.length > 0 && (
-                <FranjaAlergias alerta>Acá no filtramos por tus alergias ({nombrarAlergias(alergias)}). Revisá los ingredientes de cada receta.</FranjaAlergias>
-            )}
+            {favoritos.length > 0 && <FranjaSinFiltrar alergias={alergias}>Revisá los ingredientes de cada receta.</FranjaSinFiltrar>}
             <div id="listaFavoritos" ref={lista}>
                 {favoritos.length === 0 ? (
                     <div className="estado-vacio">

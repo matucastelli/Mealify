@@ -2,7 +2,7 @@
 // compara con lo último que se sabe de la cuenta (`base`) y se manda la diferencia.
 // Hace una cosa por vez: así los cambios llegan en orden y nunca se trae a mitad de un guardado.
 //   nube:   { traer(usuarioId), guardar(usuarioId, cambio) }
-//   copia:  { leer(), escribir(datos), dueno(), cambiarDueno(usuarioId) }
+//   copia:  { leer(), escribir(datos), dueno(), cambiarDueno(usuarioId), danada() }
 //   alTraer: la copia cambió, hay que volver a leerla. alFallar: no se pudo guardar un cambio
 //   alCargar(usuarioId): la copia ya es la de la cuenta (una vez por conexión)
 import { aplicarCambio, diferencias, filasDesdeLocal, localDesdeFilas } from "./datosCuenta.js";
@@ -16,9 +16,10 @@ export function crearSincronizador({ nube, copia, alTraer, alFallar, alCargar = 
         return c === conexion && (dueno == null || dueno === c.usuarioId);
     }
 
-    // Una copia vacía por fuera de la app no significa que haya que vaciar la cuenta
+    // Una copia vacía por fuera de la app, o con algo dañado que se leyó como vacío, no significa que haya que
+    // vaciar la cuenta. Se mira después de leer la copia: al leerla se descubre el daño
     function copiaBorrada(c) {
-        return c.cargada && copia.dueno() == null;
+        return c.cargada && (copia.dueno() == null || copia.danada());
     }
 
     function cambiosPendientes(c) {
@@ -39,7 +40,8 @@ export function crearSincronizador({ nube, copia, alTraer, alFallar, alCargar = 
         const filas = await nube.traer(c.usuarioId);
         if (!sigueVigente(c)) return;
         // Lo que se cambió mientras tanto se suma a lo que llegó
-        const pendientes = copiaBorrada(c) ? [] : cambiosPendientes(c);
+        const cambios = cambiosPendientes(c);
+        const pendientes = copiaBorrada(c) ? [] : cambios;
         mostrar(c, pendientes.reduce(aplicarCambio, filas));
         const primeraVez = !c.cargada;
         c.base = filas;
@@ -50,9 +52,10 @@ export function crearSincronizador({ nube, copia, alTraer, alFallar, alCargar = 
     }
 
     async function guardar(c) {
-        if (copiaBorrada(c)) throw new Error("La copia local se borró");
+        const cambios = cambiosPendientes(c);
+        if (copiaBorrada(c)) throw new Error("La copia local se borró o se dañó");
         c.hayCambios = false;
-        for (const cambio of cambiosPendientes(c)) {
+        for (const cambio of cambios) {
             await nube.guardar(c.usuarioId, cambio);
             if (!sigueVigente(c)) return;
             c.base = aplicarCambio(c.base, cambio);
@@ -61,8 +64,9 @@ export function crearSincronizador({ nube, copia, alTraer, alFallar, alCargar = 
 
     // No se pudo guardar: se vuelve a lo último que se sabe de la cuenta y se avisa
     function deshacer(c) {
+        const cambios = cambiosPendientes(c);
         const borrada = copiaBorrada(c);
-        const sinGuardar = borrada ? c.hayCambios : cambiosPendientes(c).length > 0;
+        const sinGuardar = borrada ? c.hayCambios : cambios.length > 0;
         c.hayCambios = false;
         if (!sinGuardar) return;
         c.fallas++;

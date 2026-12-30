@@ -1,54 +1,21 @@
 import { useEffect, useState } from "react";
-import { buscarRecetas, obtenerRecetasRandom } from "../lib/api.js";
+import { buscarRecetas } from "../lib/api.js";
 import { conSugerencia, filtrosElegidos, parametrosDeFiltros, repartirAlergias, SIN_FILTROS } from "../lib/filtros.js";
-import { lugarDesdeHash } from "../lib/ruta.js";
-import { getAlergias } from "../lib/storage.js";
 
 const CANTIDAD_INICIAL = 4;
 
-// Las recetas al azar no se pueden pedir sin una alergia. Son las primeras de una búsqueda sin texto: cambian
-// cada día y la CDN las guarda, así casi no gastan cuota
-async function cargarInicialesSin(alergias) {
+// Las primeras de una búsqueda sin texto. Cambian cada día y son las mismas para todos: la CDN las guarda, así casi no
+// gastan cuota
+async function cargarIniciales(alergias) {
     const desde = (new Date().getDate() % 5) * 10;
     const { recetas } = await buscarRecetas("", desde, parametrosDeFiltros(SIN_FILTROS, alergias));
     return recetas.slice(0, CANTIDAD_INICIAL);
 }
 
-async function cargarRecetasIniciales() {
-    const claveCache = "recetasIniciales";
-    const recetasGuardadas = JSON.parse(sessionStorage.getItem(claveCache) ?? "[]");
-    if (recetasGuardadas.length > 0) {
-        return recetasGuardadas;
-    }
-    const recetasRandoms = await obtenerRecetasRandom(CANTIDAD_INICIAL);
-    // Si la API no devolvió nada no se guarda la lista vacía, así se reintenta en la próxima carga
-    if (recetasRandoms.length > 0) {
-        sessionStorage.setItem(claveCache, JSON.stringify(recetasRandoms));
-    }
-    return recetasRandoms;
-}
-
-const recetasIniciales = new Map();
-
-// Un pedido por cada lista de alergias. Si el anterior falló, se vuelve a intentar
-function obtenerRecetasIniciales(alergias) {
-    const clave = alergias.join();
-    const cargar = () => alergias.length > 0 ? cargarInicialesSin(alergias) : cargarRecetasIniciales();
-    const promesa = recetasIniciales.get(clave)?.catch(cargar) ?? cargar();
-    // Evita el aviso de "promesa rechazada sin manejar" si falla antes de que alguien la espere
-    promesa.catch(() => {});
-    recetasIniciales.set(clave, promesa);
-    return promesa;
-}
-
-// Se piden apenas carga la página, mientras el usuario todavía está en la landing. Si la dirección ya trae una
-// búsqueda, no hacen falta
-if (!lugarDesdeHash(window.location.hash)?.termino) obtenerRecetasIniciales(getAlergias());
-
 // Las recetas de Buscar para lo que hay elegido: `termino`, `filtros`, las `alergias` propias y `franja` (la comida
 // del plan para la que se elige, o null). Se piden solas cuando algo cambia y Buscar está a la vista (`activa`), y
 // quedan en memoria: al volver a una búsqueda se ve igual, sin gastar cuota.
-//   inicial: no hay nada elegido, y se ven unas recetas al azar
+//   inicial: no hay nada elegido, y se ven algunas recetas para empezar
 //   estado: "inicial", "buscando", "listo", "error" o "sinConexion"
 export function useBusqueda({ activa, termino, filtros, alergias, franja, alFallarMas }) {
     const [pedidas, setPedidas] = useState({});
@@ -66,7 +33,7 @@ export function useBusqueda({ activa, termino, filtros, alergias, franja, alFall
         anotar({ estado: "buscando" });
         try {
             const resultado = inicial
-                ? { recetas: await obtenerRecetasIniciales(repartirAlergias(filtros, alergias).aplicadas) }
+                ? { recetas: await cargarIniciales(repartirAlergias(filtros, alergias).aplicadas) }
                 : await buscarRecetas(termino, 0, parametros);
             anotar({ estado: "listo", ...resultado });
         } catch (error) {

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { cuentasPrendidas } from "../lib/supabase.js";
+import EnlacesPie from "./EnlacesPie.jsx";
 import PlanPortada from "./PlanPortada.jsx";
 
 const TITULO = "Todas tus comidas de la semana, en un solo plan";
@@ -93,27 +94,7 @@ export default function Landing({ oculto, onEmpezar, onYaTengoCuenta }) {
             </main>
             <footer>
                 <p>Mealify — Proyecto de portfolio</p>
-                <div className="footer-links">
-                    <a href="https://github.com/matucastelli" target="_blank" rel="noopener noreferrer">
-                        <i className="fa-brands fa-github" aria-hidden="true"></i> GitHub
-                    </a>
-                    <a href="https://www.linkedin.com/in/matias-castelli-68a2342a2" target="_blank" rel="noopener noreferrer">
-                        <i className="fa-brands fa-linkedin" aria-hidden="true"></i> LinkedIn
-                    </a>
-                    <a href="mailto:mealifyapp16@gmail.com">
-                        <i className="fa-solid fa-envelope" aria-hidden="true"></i> Contacto
-                    </a>
-                    <a href="/privacidad.html">
-                        <i className="fa-solid fa-shield-halved" aria-hidden="true"></i> Privacidad
-                    </a>
-                    <a href="/terminos.html">
-                        <i className="fa-solid fa-file-lines" aria-hidden="true"></i> Términos
-                    </a>
-                    {/* El plan gratis de Spoonacular exige este link: no sacarlo */}
-                    <a href="https://spoonacular.com/food-api" target="_blank" rel="noopener noreferrer">
-                        <i className="fa-solid fa-utensils" aria-hidden="true"></i> Recetas de spoonacular
-                    </a>
-                </div>
+                <EnlacesPie />
             </footer>
         </div>
     );

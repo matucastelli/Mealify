@@ -36,6 +36,11 @@
     --alto-barra: calc(60px + env(safe-area-inset-bottom));
 }
 
+/* Lo que recibe el foco con el teclado no queda detrás del encabezado ni de la barra del celular */
+html {
+    scroll-padding: 70px 0 calc(var(--alto-barra) + 12px);
+}
+
 body {
     font-family: 'Poppins', 'Reserva Poppins', sans-serif;
     color: var(--color-texto);
@@ -54,7 +59,7 @@ button, input, select, textarea {
 }
 
 /* Sobre fondo oscuro */
-footer :focus-visible,
+#landing footer :focus-visible,
 .aviso :focus-visible {
     outline-color: var(--color-fondo);
 }
@@ -2981,7 +2986,7 @@ button.dia-kcal[aria-expanded="true"] i {
     font-weight: 700;
 }
 
-footer {
+#landing footer {
     display: flex;
     flex-direction: column;
     font-weight: 500;
@@ -3009,6 +3014,25 @@ footer {
     min-height: 44px;
     text-decoration: none;
     color: var(--color-secundario);
+}
+
+/* Al final de cada sección de la app: los mismos enlaces, más chicos */
+.pie-app {
+    max-width: calc(900px - 2 * var(--espaciado-medio));
+    margin: var(--espaciado-medio) auto 0;
+    border-top: 1px solid var(--color-terciario);
+}
+
+.pie-app .footer-links {
+    gap: 0 var(--espaciado-medio);
+    padding: var(--espaciado-chico) var(--espaciado-medio);
+}
+
+.pie-app .footer-links a {
+    font-size: 0.85rem;
+    color: var(--color-primario);
+    text-decoration: underline;
+    text-underline-offset: 3px;
 }
 
 #btnEmpezar {
@@ -3190,6 +3214,14 @@ footer {
     margin-bottom: var(--espaciado-medio);
 }
 
+.limite-contacto {
+    margin-top: var(--espaciado-medio);
+}
+
+.limite-contacto a {
+    color: var(--color-primario);
+}
+
 .pregunta-inicio {
     margin: var(--espaciado-chico) var(--espaciado-medio) 0;
     font-size: 1.1rem;
@@ -3298,10 +3330,19 @@ footer {
 }
 
 @media (max-width: 660px) {
-    #buscar .franja-alergias,
-    #favoritos .franja-alergias {
+    .seccion > .franja-alergias {
         margin-inline: var(--espaciado-chico);
     }
+}
+
+/* Alineada con "¿Para cuántos comprás?", que va debajo */
+#compras > .franja-alergias {
+    max-width: none;
+    margin: 0 max(var(--espaciado-medio), calc((100% - 900px) / 2 + var(--espaciado-medio))) var(--espaciado-medio);
+}
+
+#modal-simple .franja-alergias {
+    margin-top: var(--espaciado-chico);
 }
 
 #modal-receta .franja-alergias {
@@ -3400,6 +3441,11 @@ footer {
 @media (min-width: 768px) {
     .tarjeta-alergias {
         grid-column: 1 / -1;
+    }
+
+    #planificador > .franja-alergias {
+        width: fit-content;
+        max-width: calc(100% - 2 * var(--espaciado-medio));
     }
 
     #favoritos > .franja-alergias {
@@ -4010,6 +4056,19 @@ footer {
 
 .item-compra.comprado small {
     opacity: 1;
+}
+
+/* Celular: recién tildado, todavía en su lugar */
+.item-compra.reciente {
+    margin-inline: calc(-1 * var(--espaciado-chico));
+    padding-inline: var(--espaciado-chico);
+    background-color: var(--color-suave);
+}
+
+.item-compra-deshacer {
+    font-weight: 600;
+    color: var(--color-primario);
+    text-decoration: underline;
 }
 
 .icono-lista-vacia {

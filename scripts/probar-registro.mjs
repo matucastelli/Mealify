@@ -12,7 +12,6 @@ process.env.VERCEL_ENV = "production";
 
 const { default: buscar } = await import("../api/buscar.js");
 const { default: detalle } = await import("../api/detalle.js");
-const { default: random } = await import("../api/random.js");
 const { registrarError } = await import("../api/_lib/registrarError.js");
 
 let fallas = 0;
@@ -52,7 +51,6 @@ async function pedir(handler, query) {
 for (const [nombre, handler, query] of [
     ["buscar", buscar, { query: "pollo" }],
     ["detalle", detalle, { id: "1" }],
-    ["random", random, { cantidad: "4" }],
 ]) {
     await caso(`${nombre}: sin cuota, registra el código y el motivo pero no la clave`, async () => {
         axios.defaults.adapter = async config => {

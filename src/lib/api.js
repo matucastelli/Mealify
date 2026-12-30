@@ -2,12 +2,16 @@ import { adaptarReceta } from "./textoReceta.js";
 
 // Si falla la red o el servidor, las funciones lanzan un error; así quien llama puede
 // distinguir "no hubo respuesta" de "la respuesta vino vacía". `sinConexion` en el error: el
-// pedido no llegó al servidor.
+// pedido no llegó al servidor. Si llegó y tarda demasiado, es una falla nuestra.
+const ESPERA_MAXIMA_MS = 15000;
+
 async function pedirJson(url) {
     let respuesta;
     try {
-        respuesta = await fetch(url);
+        // Los navegadores de antes de 2022 no lo tienen: ahí se espera sin límite
+        respuesta = await fetch(url, { signal: AbortSignal.timeout?.(ESPERA_MAXIMA_MS) });
     } catch (causa) {
+        if (causa.name === "TimeoutError") throw new Error(`Demasiada espera al pedir ${url}`, { cause: causa });
         throw Object.assign(new Error(`Sin conexión al pedir ${url}`, { cause: causa }), { sinConexion: true });
     }
     if (!respuesta.ok) {
@@ -29,9 +33,4 @@ export async function buscarRecetas(query, desde = 0, filtros = "") {
 export async function obtenerDetalleReceta(id) {
     const receta = await pedirJson(`/api/detalle?id=${encodeURIComponent(id)}&v=2`);
     return receta.id == null ? null : adaptarReceta(receta);
-}
-
-export async function obtenerRecetasRandom(cantidad) {
-    const datos = await pedirJson(`/api/random?cantidad=${cantidad}`);
-    return (datos.recipes ?? []).map(adaptarReceta);
 }
