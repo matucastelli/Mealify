@@ -1,12 +1,18 @@
 # Progreso de Mealify
 
-> Última actualización: 2026-12-30 · Rama de trabajo: `mejoras-critica` · Último commit de código: `feat: los errores de la app y del servidor quedan anotados, para avisarlos por mail`
+> Última actualización: 2026-12-30 · Rama de trabajo: `mejoras-critica` · Último commit de código: `feat: imagen y título nuevos al compartir el link`
 
 ## Estado actual
 El 2026-10-21 se armó el plan **Mealify fitness**, que suma recetas propias y macros con objetivo, y lo mezcla con lo que quedó pendiente de la crítica. La etapa 1 (contraste del naranja) está mergeada (PR #13). La etapa 2 (macros, objetivo y peso) tiene el diseño aprobado (`docs/superpowers/specs/2026-10-21-macros-objetivo-design.md`) y el plan de implementación (`docs/superpowers/plans/2026-10-26-macros-objetivo.md`). El 2.1 (nutrición en el detalle, PR #14) y el 2.2 (perfil, objetivo y bienvenida) junto con la entrada más dinámica (portada en cascada, cortina, bienvenida animada; PR #15) están mergeados y en producción. El 2.3 (registro de peso) y dos arreglos de Buscar (título en celular, recetas centradas) están mergeados (PR #16) y en producción. El 2.4 (macros en el planificador) está mergeado (PR #17) y en producción. El 2.5 (lista de compras por porción y personas) está mergeado (PR #18) y en producción: **la etapa 2 está terminada**. La etapa 3 (cuentas y base de datos) tiene el diseño aprobado (`docs/superpowers/specs/2026-12-26-cuentas-base-datos-design.md`) y el plan en 6 PRs (`docs/superpowers/plans/2026-12-26-cuentas-base-datos.md`); el 3.1 (base de datos y seguridad) está mergeado (PR #19) y en producción, sin cambios visibles en la app. El 3.2 (ingreso y cuenta) está mergeado (PR #20). El 3.3 (los datos se guardan en la cuenta) está mergeado (PR #21). El 3.4 (migración de los datos del dispositivo) está mergeado (PR #22). El 3.5 (app limitada sin cuenta) y el 3.6 (borrar la cuenta y página de privacidad) están mergeados (PR #23). Falta la revisión de detalles y el lanzamiento. Las cuentas siguen apagadas en producción. No hay código a medias.
 
 ## Próximo paso
-**Para retomar (2026-12-30):** todo lo hecho está en producción (hasta el PR #58): la imagen para compartir y el README nuevo con capturas (`docs/capturas/`, con dibujos en lugar de las fotos de Spoonacular). Los textos para el CV y LinkedIn se le pasaron al usuario por el chat; los publica el usuario. El análisis de la cuota de Spoonacular está hecho y el usuario decidió **seguir como está** mientras no haya usuarios reales. Sigue la visibilidad, empezando por el portfolio (sección D de `docs/superpowers/plans/2026-12-28-hallazgos-restantes.md`).
+**Para retomar (2026-12-30):** todo lo hecho está en producción (hasta el PR #58): la imagen para compartir y el README nuevo con capturas (`docs/capturas/`, con dibujos en lugar de las fotos de Spoonacular). Los textos para el CV y LinkedIn se le pasaron al usuario por el chat; los publica el usuario. El análisis de la cuota de Spoonacular está hecho y el usuario decidió **seguir como está** mientras no haya usuarios reales.
+
+**Para el portfolio, Mealify está terminada.** Lo que queda:
+1. **Al retomar:** mirar si los avisos y la copia de seguridad corren solos (ver más abajo).
+2. **Del usuario:** cargar los textos en el CV y en la descripción del repositorio; probar en producción una cuenta con mail en dos dispositivos y borrarla; poner al día LAPTOP-2UJ4PI2A.
+3. **Solo antes de publicitarla** (LinkedIn ya cuenta como publicidad): el plan para estudiantes de Spoonacular con el permiso para guardar una hora, y lo legal (domicilio y AAIP).
+4. **Opcional:** que cada persona cargue sus recetas (etapa 4) y lo de "Para repensar más adelante".
 
 **Análisis de la cuota (2026-12-30), para retomar cuando haya usuarios reales o antes de publicitar la página:**
 - Armar una semana gasta unos 25 puntos (6 búsquedas, 3 "Ver más" y 18 recetas): con recetas que nadie abrió antes, dos personas agotan los 50 del día. Volver al plan hoy no gasta, porque las recetas quedan guardadas 30 días.
@@ -196,6 +202,9 @@ Las cinco partes están terminadas. La tercera crítica dio **29/40** con 90 hal
 
 ## Bitácora
 ### 2026-12-30
+- PR #58 (README nuevo, con capturas y decisiones técnicas) mergeado. Textos para el CV, la descripción del repositorio y LinkedIn, pasados al usuario por el chat.
+- PR #57 (imagen y título nuevos al compartir el link, boceto 44 A) mergeado y publicado. Comprobado en producción que se sirve la imagen nueva; falta verla en un chat.
+- Análisis de la cuota de Spoonacular: se sigue como está, y el plan para estudiantes si hay público.
 - PR #56 (avisos de caídas y errores por mail) mergeado y publicado. La revisión corre cada tres horas en `mealify-copia`; el mail de prueba llegó y un error provocado en producción quedó anotado. El usuario corrió el SQL 007 y `probar-rls` pasa.
 - PR #55 (copia de seguridad semanal, con el cambio en Privacidad) mergeado y publicado. La primera copia se restauró completa en una base vacía.
 - El usuario publicó la app en Google y sacó de Google Cloud la dirección de Supabase. Comprobado: Google acepta las tres de Mealify y rechaza la vieja.
