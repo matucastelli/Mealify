@@ -12,7 +12,8 @@ El 2026-10-21 se armó el plan **Mealify fitness**, que suma recetas propias y m
 - Armar una semana gasta unos 25 puntos (6 búsquedas, 3 "Ver más" y 18 recetas): con recetas que nadie abrió antes, dos personas agotan los 50 del día. Volver al plan hoy no gasta, porque las recetas quedan guardadas 30 días.
 - Los términos de Spoonacular (versión del 2026-04-16) solo dejan guardar una hora y con permiso escrito; el nombre, la foto y el id, siempre. Sin guardar, abrir un plan de 10 recetas gasta 11 puntos cada vez. Pagar no cambia esa regla: el plan de US$ 29 por mes da 1.500 puntos por día.
 - Otras fuentes: Edamam no da los pasos en los planes de US$ 9 y US$ 99; FatSecret deja guardar 24 horas, en inglés, y prohíbe dar consejos de dieta; TheMealDB deja copiar, pero está en inglés y no trae nutrición. Los valores del USDA (FoodData Central) son de dominio público.
-- **Recomendación:** recetas propias en español, con la nutrición calculada con el USDA, y Spoonacular aparte mientras haya planes que lo usen. Un límite de pedidos por persona se puede poner gratis en el panel de Vercel (una regla).
+- **Decidido por el usuario:** seguir con Spoonacular, sin recetas propias en su lugar (serían muchísimas) ni otra fuente (ninguna es tan completa). Primero el portfolio; si la página consigue público, pagar el [plan para estudiantes](https://spoonacular.com/food-api/pricing): US$ 10 por mes, hasta 5.000 pedidos por día, con mail de la universidad, por RapidAPI y por unos 3 meses que se pueden extender; contestan en hasta 72 horas. No dicen si sirve para una página abierta al público (preguntarlo en el formulario) ni qué pasa al pasarse. La regla de guardar una hora sigue igual.
+- Recomendado: pedirlo antes de publicitar, no después, porque con 50 puntos la página se queda sin recetas con las primeras visitas. Un límite de pedidos por persona se puede poner gratis en el panel de Vercel (una regla).
 
 Preguntar al empezar si llegó el resumen de errores del 31 a la mañana, y desde el lunes 2027-01-04, mirar que la copia de seguridad haya corrido sola.
 
@@ -59,6 +60,7 @@ Las cinco partes están terminadas. La tercera crítica dio **29/40** con 90 hal
 - **Porciones y personas** (boceto 20): quedó la B, con las porciones propias en el plan y "¿Para cuántos comprás?" en Compras, pero al usuario no lo termina de convencer. Volver a verlo después de usarla un tiempo. Las otras opciones (personas en el plan, o elegir cuánto comen los demás en cada comida) están en `docs/bocetos/20-porciones-y-personas.html`.
 
 ## Decisiones
+- 2026-12-30: se sigue con Spoonacular y, si hay público, se paga el plan para estudiantes. La visibilidad empieza por el portfolio: imagen para compartir (boceto 44, por elegir), README y textos.
 - 2026-12-30: la cuota de Spoonacular queda como está, también el guardado de 30 días: todavía no hay usuarios reales. Se vuelve a analizar cuando los haya.
 - 2026-12-30: avisos de caídas y errores (opción B), sin servicios nuevos: los errores van a la tabla `errores`, sin decir de quién son, y GitHub manda un resumen por día y un aviso si algo no responde.
 - 2026-12-30: la copia de seguridad es automática, una vez por semana, cifrada y en un repositorio privado de GitHub que la borra a los 30 días (opción A). GitHub entra a la base con un usuario que solo puede leer, y cada copia se prueba restaurándola en una base vacía.
