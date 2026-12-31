@@ -60,7 +60,7 @@ Las cinco partes están terminadas. La tercera crítica dio **29/40** con 90 hal
 - **Porciones y personas** (boceto 20): quedó la B, con las porciones propias en el plan y "¿Para cuántos comprás?" en Compras, pero al usuario no lo termina de convencer. Volver a verlo después de usarla un tiempo. Las otras opciones (personas en el plan, o elegir cuánto comen los demás en cada comida) están en `docs/bocetos/20-porciones-y-personas.html`.
 
 ## Decisiones
-- 2026-12-30: se sigue con Spoonacular y, si hay público, se paga el plan para estudiantes. La visibilidad empieza por el portfolio: imagen para compartir (boceto 44, por elegir), README y textos.
+- 2026-12-30: se sigue con Spoonacular y, si hay público, se paga el plan para estudiantes. La visibilidad empieza por el portfolio: imagen para compartir (boceto 44, elegida la A; hecha, falta el PR), README con capturas y textos para el CV y LinkedIn.
 - 2026-12-30: la cuota de Spoonacular queda como está, también el guardado de 30 días: todavía no hay usuarios reales. Se vuelve a analizar cuando los haya.
 - 2026-12-30: avisos de caídas y errores (opción B), sin servicios nuevos: los errores van a la tabla `errores`, sin decir de quién son, y GitHub manda un resumen por día y un aviso si algo no responde.
 - 2026-12-30: la copia de seguridad es automática, una vez por semana, cifrada y en un repositorio privado de GitHub que la borra a los 30 días (opción A). GitHub entra a la base con un usuario que solo puede leer, y cada copia se prueba restaurándola en una base vacía.

@@ -85,5 +85,6 @@ La 15 y la 18 se eligieron con `prototipo-semanas-porciones.html`. El diseño co
 | 42b. La tira de días con la letra al doble | **1**: solo la inicial y el número (`42-letra-grande.html`) |
 | 42c. La compu con la letra al doble | **Sí**: el menú baja a un segundo renglón y el plan pasa a tarjetas (`42-letra-grande.html`) |
 | 43. Abrir la app sin internet | **A**: un aviso gris debajo del encabezado, que se va solo (`43-sin-conexion.html`) |
+| 44. La imagen para compartir | **A**: el plan y la lista, con platos dibujados (no se pueden usar las fotos de Spoonacular). Las otras: B, la app en el celular; C, la semana en naranja (`44-imagen-compartir.html`) |
 
 La 20 (`20-porciones-y-personas.html`) quedó con dudas y puede cambiar. Las otras opciones del mismo archivo: A, las personas se eligen en el plan; C, "Los demás comen: 1 porción / lo mismo que yo"; D, una cantidad para vos y otra para los demás. La C y la D guardan un dato más por comida, así que necesitan un cambio en la base. En la app, "Cocino para 2 personas" pasó a "¿Para cuántos comprás?" y el aviso de porción chica va debajo de los botones, para que no se corran al tocarlos.
