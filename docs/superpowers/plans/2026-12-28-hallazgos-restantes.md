@@ -99,8 +99,8 @@ Sin publicitar la página. Pasos en "Lanzamiento", `supabase/README.md`. Antes:
 - [x] Usuario: "Password requirements" en Supabase (2026-12-30, comprobado contra la base real).
 - [x] Usuario: cambiar la clave de Spoonacular (2026-12-30; producción y el `.env` de esta compu traen recetas).
 - [x] Correr `probar-rls`, `probar-nube` y `probar-borrar` contra la base real (2026-12-30, las tres bien).
-- [ ] Copia de seguridad: el plan gratis de Supabase no la incluye (confirmado el 2026-12-30 en su documentación, que recomienda exportar los datos cada tanto). Falta decidir cómo hacerla.
-- [ ] Enterarse si algo se rompe: hoy un error en producción solo queda en los registros de Vercel.
+- [x] Copia de seguridad: automática, los lunes, cifrada y probada en cada corrida, en el repositorio privado `mealify-copia` (2026-12-30, PR #55).
+- [x] Enterarse si algo se rompe: caídas y resumen diario de errores por mail (2026-12-30, PR #56).
 
 ## C. Cuota de Spoonacular
 Tiene que estar resuelta antes de la visibilidad: son 50 puntos por día para todos y una búsqueda nueva gasta unos 1,6. Para decidir con números:

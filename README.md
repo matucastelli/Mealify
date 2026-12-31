@@ -4,7 +4,7 @@ Aplicación web para buscar recetas, guardar tus favoritas y planificar tus comi
 
 **🔗 Demo en vivo:** [mealify-mtt.vercel.app](https://mealify-mtt.vercel.app/)
 
-![Mealify: organizá tu semana, un plato a la vez](public/compartir.png)
+![Mealify: todas tus comidas de la semana, en un solo plan](public/compartir.png)
 
 ## Funcionalidades
 
