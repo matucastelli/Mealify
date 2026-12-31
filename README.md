@@ -1,109 +1,86 @@
 # 🍽️ Mealify
 
-Aplicación web para buscar recetas, guardar tus favoritas y planificar tus comidas de la semana con drag & drop.
+App web para planificar las comidas de la semana. Buscás recetas en español, las ponés en el plan y la lista de compras se arma sola, con las cantidades en los paquetes que venden en el súper.
 
-**🔗 Demo en vivo:** [mealify-mtt.vercel.app](https://mealify-mtt.vercel.app/)
+**🔗 [Probala en mealify-mtt.vercel.app](https://mealify-mtt.vercel.app/)** (se puede recorrer sin crear una cuenta)
 
 ![Mealify: todas tus comidas de la semana, en un solo plan](public/compartir.png)
 
-## Funcionalidades
+## Cómo se ve
 
-- **Búsqueda de recetas** — consulta en tiempo real a la [Spoonacular API](https://spoonacular.com/food-api) a través de funciones serverless propias (la API key nunca se expone en el cliente), con manejo de errores y estados de carga.
-- **Favoritos** — guardá tus recetas preferidas.
-- **Cuentas** — ingreso con Google o con email, y tus datos en todos tus dispositivos (Supabase, con permisos por usuario en la base). `localStorage` queda como copia, para que la app abra al instante. Se puede borrar la cuenta con todos sus datos. Se prenden con una variable de entorno.
-- **Macros y objetivo diario** — calorías, proteínas, grasas y carbohidratos por receta y por día, comparados con tu objetivo, y registro de peso.
-- **Planificador semanal** — organizá desayuno, almuerzo, merienda, cena y colaciones para los 7 días de cada semana, con:
-  - Lista de comidas sin receta (una banana, un yogur) con sus calorías, que salen de FoodData Central (USDA) y de Open Food Facts (ODbL), o escritas a mano
-  - Calendario para planificar las semanas que vienen y volver a las anteriores, y copiar una semana ya armada
-  - En el celular, un día por vez o la semana en resumen; en escritorio, los siete días, con drag & drop para mover recetas entre franjas y días.
-  - Cuántas porciones comés en cada comida, desde media hasta 12: ajustan las calorías del día y la lista de compras.
-  - En cada receta, los ingredientes con las cantidades para las porciones que vas a cocinar.
-  - Repetir o mover una receta a otro día o a otra semana, y vaciar el plan (pregunta antes), con opción de deshacer.
-  - Las recetas que ya están en el plan lo dicen en Buscar, en Favoritos y al abrirlas.
-  - Validación de duplicados (no podés asignar la misma receta dos veces al mismo día/franja).
-  - Resaltado visual de la zona de destino mientras arrastrás.
-- **Lista de compras** — genera automáticamente los ingredientes de todo el plan semanal, agrupa cantidades repetidas de un mismo ingrediente entre recetas distintas, los separa en pasillos que se pliegan y pasa lo marcado a "Ya comprados". Se le agregan cosas a mano (papel, pan) y se comparte por mensaje.
-- **Landing page** — sección de presentación con animaciones de scroll, mockup de la app con imágenes reales, y diseño responsive.
-- **Sin conexión** — la app abre sin internet y deja seguir usando lo que ya está en el dispositivo; con cuenta, los cambios se suben cuando vuelve la conexión.
-- **Últimas búsquedas** — al tocar el buscador aparecen las últimas tres. Quedan solo en el dispositivo y se pueden borrar.
-- **Estado inicial inteligente** — la sección de búsqueda abre con recetas que cambian cada día, para que nunca se sienta vacía.
-- **Header sticky** y microinteracciones (hover, transiciones) en toda la interfaz.
+El plan de la semana en la compu, con las calorías de cada día contra el objetivo:
 
-## 🛠️ Stack técnico
+![Plan de la semana en la compu: siete días con desayuno, almuerzo, merienda, cena y colaciones](docs/capturas/plan.png)
 
-- **React + Vite** — componentes y hooks propios, sin router ni librerías de estado.
-- **CSS3** — una hoja de estilos global, sin preprocesadores.
-- **Vercel Serverless Functions (Node.js)** — actúan como proxy hacia Spoonacular, manteniendo la API key solo en el servidor.
-- **[Supabase](https://supabase.com)** — cuentas y base de datos Postgres con Row Level Security.
-- **[Spoonacular API](https://spoonacular.com/food-api)** — fuente de datos de recetas.
-- **Font Awesome** — iconografía (solo los íconos que usa la app, en `iconos.css`).
-- **Google Fonts** — Poppins.
-- **Deploy:** Vercel.
+En el celular, el día, la lista de compras y una receta:
 
-## 📁 Estructura del proyecto
+![Tres pantallas del celular: el plan de un día, la lista de compras y una receta con sus calorías](docs/capturas/celular.png)
 
-```
-Mealify/
-├── index.html           # Shell de Vite (monta React en #root)
-├── privacidad.html      # Página de privacidad
-├── terminos.html        # Términos de uso
-├── style.css
-├── vite.config.js       # Los plugins que sirven /api en desarrollo y arman /sw.js
-├── public/              # Logo, íconos e imagen para compartir
-├── api/
-│   ├── buscar.js        # Proxy a Spoonacular complexSearch
-│   ├── detalle.js       # Proxy a Spoonacular recipe information
-│   ├── cuenta.js        # Borra la cuenta de la sesión
-│   ├── mantener.js      # Consulta diaria para que Supabase no pause el proyecto
-│   └── _lib/
-│       └── mock.js      # Cache de respuestas en desarrollo (ver "Nota técnica" abajo)
-├── supabase/            # SQL de las tablas y permisos, plantillas de mail
-├── scripts/             # Pruebas (node scripts/probar-*.mjs)
-├── mocks/               # Respuestas de Spoonacular cacheadas para desarrollo
-└── src/
-    ├── main.jsx         # Punto de entrada
-    ├── sin-conexion.js  # Service worker: guarda la app para abrirla sin internet
-    ├── App.jsx          # Estado de la app y composición de secciones
-    ├── components/      # Landing, Header, Buscar, Favoritos, Planificador, ListaCompras, modales
-    ├── hooks/           # useFavoritos, usePlanSemanal, useCompras, useRecetasDetalle
-    └── lib/
-        ├── api.js       # Llamadas fetch a los endpoints propios (/api/buscar, /api/detalle)
-        ├── almacen.js   # localStorage a prueba de fallas (bloqueado, lleno o con datos dañados)
-        ├── storage.js   # Persistencia en localStorage (favoritos, plan, lista de compras)
-        ├── sincronizar.js # Mantiene iguales localStorage y la cuenta
-        ├── migracion.js # Pasa a la cuenta los datos que ya había en el dispositivo
-        └── listaCompras.js # Agrupa los ingredientes del plan semanal
-```
+<sub>En las capturas, las fotos de las recetas están reemplazadas por dibujos.</sub>
 
-## 👤 Autor
+## Qué hace
 
-**Matías Castelli**
-Estudiante de Ingeniería en Informática (UADE)
+- **Recetas en español**, con filtros por tiempo, dieta, tipo de comida, ingredientes y alergias. Las alergias se cargan una vez y se sacan de todas las búsquedas.
+- **Plan semanal** con arrastrar y soltar en la compu y un día por vez en el celular. Se puede repetir, mover, deshacer y copiar una semana ya armada.
+- **Lista de compras** que junta los ingredientes de todas las recetas, los separa por pasillo y se comparte por mensaje.
+- **Calorías y macros** por receta y por día, comparados con un objetivo propio, y registro de peso.
+- **Cuentas** con Google o email, con los mismos datos en todos los dispositivos. Se pueden borrar con todo lo guardado.
+- **Sin conexión:** la app abre igual, y los cambios se suben a la cuenta cuando vuelve internet.
 
-- GitHub: [@matucastelli](https://github.com/matucastelli)
-- LinkedIn: [matias-castelli](https://www.linkedin.com/in/matias-castelli-68a2342a2)
-- Email: castellimatias5@gmail.com
+## Decisiones técnicas
 
-## 📄 Licencia
+- **React y nada más en la interfaz.** Sin librerías de componentes, de rutas ni de estado. Los componentes, los hooks, la navegación (con la History API) y el arrastrar y soltar son propios.
+- **Las claves de Spoonacular y DeepL nunca llegan al navegador.** Las recetas se piden a través de funciones serverless propias, que además traducen la búsqueda al inglés y la receta al español.
+- **Cada persona ve solo sus datos.** Los permisos están en la base (Row Level Security de Postgres), no solo en la app, y tienen su propia prueba.
+- **Funciona primero en el dispositivo.** La app lee de `localStorage` y abre al instante; una capa aparte lo mantiene igual a la cuenta, también con cambios hechos sin conexión. Si el almacenamiento está lleno, bloqueado o dañado, sigue andando y avisa.
+- **La lista de compras piensa en el súper.** Junta sinónimos, pasa medidas de Estados Unidos a gramos y convierte cantidades en paquetes: "18 dientes de ajo" son 2 cabezas.
+- **Accesible.** Se puede usar con el teclado, respeta "reducir movimiento" y se prueba con la letra al 200 % en cuatro anchos de pantalla.
 
-Proyecto realizado con fines de portfolio y aprendizaje.
+## Tecnologías
 
-## Cómo correr en local
+React 19 · Vite · CSS propio · funciones serverless en Vercel (Node.js) · Supabase (Postgres y cuentas) · [Spoonacular API](https://spoonacular.com/food-api) para las recetas · DeepL para las traducciones
 
-1. Cloná el repo e instalá las dependencias:
+## Cómo correrla en tu compu
+
+1. Cloná el repositorio e instalá las dependencias:
    ```bash
    git clone https://github.com/matucastelli/Mealify.git
    cd Mealify
    npm install
    ```
-2. Creá un archivo `.env` en la raíz con tu API key de Spoonacular (gratis en [spoonacular.com/food-api](https://spoonacular.com/food-api)):
+2. Creá un archivo `.env` en la raíz con tu clave de Spoonacular (gratis en [spoonacular.com/food-api](https://spoonacular.com/food-api)):
    ```
-   SPOONACULAR_KEY=tu_api_key
+   SPOONACULAR_KEY=tu_clave
    ```
-   Opcional, para prender las cuentas: `VITE_CUENTAS=si` y las tres claves de Supabase (ver [supabase/README.md](supabase/README.md)).
-3. Levantá el servidor de desarrollo (sirve la app y también los endpoints de `/api`):
+   Opcionales: `DEEPL_KEY`, para traducir las recetas, y `VITE_CUENTAS=si` con las tres claves de Supabase, para las cuentas (ver [supabase/README.md](supabase/README.md)).
+3. Levantá la app, que incluye las funciones de `/api`:
    ```bash
    npm run dev
    ```
 
-**Nota técnica:** en desarrollo, la primera vez que se pide una búsqueda o una receta se llama a la API real y la respuesta se guarda en `mocks/`; las siguientes veces se lee de ahí, para no agotar la cuota diaria del plan free (50 puntos/día). Para forzar una llamada real ignorando el mock guardado, agregá `FORCE_REAL=true` al `.env`.
+En desarrollo, cada respuesta de Spoonacular se guarda en `mocks/` y después se lee de ahí, para no gastar la cuota diaria. Con `FORCE_REAL=true` en el `.env` se vuelve a pedir.
+
+Las pruebas son guiones de Node, sin librerías: `node scripts/probar-plan.mjs`, por ejemplo.
+
+## Cómo está organizado
+
+```
+├── src/
+│   ├── App.jsx        # Estado de la app y conexión entre secciones
+│   ├── components/    # Pantallas, tarjetas y ventanas
+│   ├── hooks/         # Plan, compras, favoritos, sesión, búsqueda y navegación
+│   ├── lib/           # Lógica sin interfaz: compras, macros, semanas, sincronización
+│   └── sin-conexion.js  # Service worker
+├── api/               # Funciones serverless: recetas, traducción, cuentas y errores
+├── supabase/          # Tablas, permisos y plantillas de mail
+├── scripts/           # Pruebas
+└── docs/              # Bocetos, planes y bitácora del proyecto
+```
+
+## Autor
+
+**Matías Castelli**, estudiante de Ingeniería en Informática (UADE)
+
+[GitHub](https://github.com/matucastelli) · [LinkedIn](https://www.linkedin.com/in/matias-castelli-68a2342a2) · castellimatias5@gmail.com
+
+Proyecto hecho para portfolio y aprendizaje. Algunas calorías de comidas sin receta salen de FoodData Central (USDA) y de Open Food Facts (ODbL).
